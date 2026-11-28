@@ -65,6 +65,7 @@ export default function AdminDashboard() {
   const [institutionalNoteText, setInstitutionalNoteText] = useState('')
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [showAuditModal, setShowAuditModal] = useState(false)
+  const [showWipeModal, setShowWipeModal] = useState(false)
   const [activeOfficial, setActiveOfficial] = useState(() => {
     try {
       const stored = localStorage.getItem('barrio_active_official')
@@ -85,12 +86,15 @@ export default function AdminDashboard() {
     })
   }
 
-  const handleWipeData = async () => {
-    if (window.confirm('¿Confirmas el barrido completo de datos? Todos los reportes serán eliminados de la base de datos para iniciar pruebas desde cero.')) {
-      await wipeIncidents()
-      reloadData()
-      addToast('🧹 Barrido de datos ejecutado. Base de datos en 0 reportes.', 'info')
-    }
+  const handleWipeData = () => {
+    setShowWipeModal(true)
+  }
+
+  const confirmWipeData = async () => {
+    setShowWipeModal(false)
+    await wipeIncidents()
+    reloadData()
+    addToast('🧹 Barrido de datos ejecutado. Base de datos en 0 reportes.', 'info')
   }
 
   useEffect(() => {
@@ -665,6 +669,34 @@ export default function AdminDashboard() {
           resolutionRate
         }}
       />
+
+      {showWipeModal && (
+        <div className="admin-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="wipe-modal-title">
+          <div className="admin-confirm-modal">
+            <h3 id="wipe-modal-title">Confirmar barrido de datos</h3>
+            <p>
+              Todos los reportes serán eliminados de la base de datos para iniciar pruebas desde cero.
+              Esta acción no se puede deshacer.
+            </p>
+            <div className="admin-confirm-actions">
+              <button
+                type="button"
+                className="btn-admin-cancel-modal"
+                onClick={() => setShowWipeModal(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-admin-confirm-wipe"
+                onClick={confirmWipeData}
+              >
+                Sí, ejecutar barrido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

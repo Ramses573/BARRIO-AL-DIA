@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { addIncident } from '../services/incidentService'
 import { isAuthenticated } from '../services/authService'
+import { compressImageFile } from '../utils/imageUtils'
 import { useToast } from '../components/Toast'
 import LocationPickerMap from '../components/LocationPickerMap'
 import './ReportIncident.css'
@@ -246,30 +247,31 @@ export default function ReportIncident() {
     }
 
     const filesToProcess = Array.from(files).slice(0, remainingSlots)
-    const newPhotos = []
-
-    filesToProcess.forEach((file) => {
+    const validFiles = filesToProcess.filter((file) => {
       if (!file.type.startsWith('image/')) {
         addToast(`"${file.name}" no es una imagen válida`, 'warning')
-        return
+        return false
       }
-
-      const previewUrl = URL.createObjectURL(file)
-      newPhotos.push({
-        id: Date.now() + Math.random(),
-        name: file.name,
-        preview: previewUrl,
-        sizeKb: Math.round(file.size / 1024)
-      })
+      return true
     })
 
-    if (newPhotos.length > 0) {
-      setForm(prev => ({
-        ...prev,
-        photos: [...prev.photos, ...newPhotos]
-      }))
-      addToast(`${newPhotos.length} ${newPhotos.length === 1 ? 'fotografía adjuntada' : 'fotografías adjuntadas'} con éxito`, 'success')
-    }
+    if (validFiles.length === 0) return
+
+    Promise.all(validFiles.map((file) => compressImageFile(file, { maxDimension: 1280, quality: 0.78 })))
+      .then((results) => {
+        const newPhotos = results.map((res) => ({
+          id: Date.now() + Math.random(),
+          name: res.file.name,
+          preview: res.previewUrl,
+          sizeKb: res.sizeKb
+        }))
+
+        setForm(prev => ({
+          ...prev,
+          photos: [...prev.photos, ...newPhotos]
+        }))
+        addToast(`${newPhotos.length} ${newPhotos.length === 1 ? 'fotografía optimizada y adjuntada' : 'fotografías optimizadas y adjuntadas'} con éxito`, 'success')
+      })
   }
 
   const handlePhotoSelect = (e) => {

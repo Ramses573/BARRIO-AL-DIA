@@ -966,3 +966,65 @@
     grid-template-columns: 1fr;
   }
 }
+
+.admin-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1200;
+}
+
+.admin-confirm-modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 14px;
+  padding: 1.5rem;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+}
+
+.admin-confirm-modal h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  color: #dc2626;
+}
+
+.admin-confirm-modal p {
+  margin: 0 0 1.25rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #475569);
+}
+
+.admin-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.btn-admin-cancel-modal,
+.btn-admin-confirm-wipe {
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-admin-cancel-modal {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.btn-admin-confirm-wipe {
+  background: #dc2626;
+  color: #ffffff;
+}

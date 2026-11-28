@@ -17,6 +17,7 @@ import {
   FileText
 } from 'lucide-react'
 import { updateOfficialProfile, uploadAvatar, resolveAvatarUrl } from '../services/authService'
+import { compressImageFile } from '../utils/imageUtils'
 import { useToast } from './Toast'
 import './ProfileModal.css'
 
@@ -43,13 +44,12 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
   if (!isOpen) return null
 
   const handleAvatarChange = async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const rawFile = e.target.files?.[0]
+    if (!rawFile) return
 
-    // Vista previa inmediata
-    const localUrl = URL.createObjectURL(file)
-    setAvatarPreview(localUrl)
     setUploadingPhoto(true)
+    const { file, previewUrl } = await compressImageFile(rawFile, { maxDimension: 512, quality: 0.82 })
+    setAvatarPreview(previewUrl)
 
     const uploaded = await uploadAvatar(file)
     setUploadingPhoto(false)
