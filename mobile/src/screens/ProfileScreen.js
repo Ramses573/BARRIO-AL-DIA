@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   StyleSheet,
   Text,
@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
-import { colors, shadows } from '../theme/colors'
+import { useAppTheme } from '../theme/colors'
 import {
   getCurrentUser,
   getRegisteredCitizens,
@@ -26,6 +26,8 @@ import {
 } from '../services/authService'
 
 export default function ProfileScreen({ navigation }) {
+  const { colors, shadows } = useAppTheme()
+  const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const [currentUser, setCurrentUser] = useState(null)
   const [resolvedAvatar, setResolvedAvatar] = useState('')
   const [citizens, setCitizens] = useState([])
@@ -724,7 +726,7 @@ export default function ProfileScreen({ navigation }) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors, shadows) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8fafc'

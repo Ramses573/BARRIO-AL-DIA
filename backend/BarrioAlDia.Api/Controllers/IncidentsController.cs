@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using BarrioAlDia.Api.Data;
+using BarrioAlDia.Api.Hubs;
 using BarrioAlDia.Api.Models;
 using BarrioAlDia.Api.DTOs;
 
@@ -12,10 +14,12 @@ namespace BarrioAlDia.Api.Controllers;
 public class IncidentsController : ControllerBase
 {
     private readonly BarrioDbContext _context;
+    private readonly IHubContext<ChatHub> _hubContext;
 
-    public IncidentsController(BarrioDbContext context)
+    public IncidentsController(BarrioDbContext context, IHubContext<ChatHub> hubContext)
     {
         _context = context;
+        _hubContext = hubContext;
     }
 
     // GET: api/incidents
@@ -272,6 +276,13 @@ public class IncidentsController : ControllerBase
         _context.Incidents.Add(incident);
         await _context.SaveChangesAsync();
 
+        await _hubContext.Clients.All.SendAsync("IncidentsUpdated", new
+        {
+            action = "created",
+            id = incident.Id,
+            status = incident.Status
+        });
+
         return CreatedAtAction(nameof(GetIncidentById), new { id = incident.Id }, new
         {
             incident.Id,
@@ -309,6 +320,13 @@ public class IncidentsController : ControllerBase
 
         await _context.SaveChangesAsync();
 
+        await _hubContext.Clients.All.SendAsync("IncidentsUpdated", new
+        {
+            action = "statusUpdated",
+            id = incident.Id,
+            status = incident.Status
+        });
+
         return Ok(new
         {
             incident.Id,
@@ -338,6 +356,13 @@ public class IncidentsController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("IncidentsUpdated", new
+        {
+            action = "voted",
+            id = incident.Id,
+            votes = incident.Votes
+        });
 
         return Ok(new
         {
@@ -370,6 +395,12 @@ public class IncidentsController : ControllerBase
         _context.IncidentComments.Add(comment);
         await _context.SaveChangesAsync();
 
+        await _hubContext.Clients.All.SendAsync("IncidentsUpdated", new
+        {
+            action = "commented",
+            id = incident.Id
+        });
+
         return Ok(new
         {
             comment.Id,
@@ -397,6 +428,11 @@ public class IncidentsController : ControllerBase
             await _context.Database.ExecuteSqlRawAsync("DBCC CHECKIDENT ('Incidents', RESEED, 0);");
         }
         catch { }
+
+        await _hubContext.Clients.All.SendAsync("IncidentsUpdated", new
+        {
+            action = "wiped"
+        });
 
         return Ok(new
         {

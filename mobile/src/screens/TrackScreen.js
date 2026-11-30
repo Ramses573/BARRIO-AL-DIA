@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   StyleSheet,
   Text,
@@ -10,10 +10,11 @@ import {
   Alert,
   Linking,
   Modal,
-  Image
+  Image,
+  RefreshControl
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, shadows } from '../theme/colors'
+import { useAppTheme } from '../theme/colors'
 import { getIncidentByTicket, getAllTrackableTickets } from '../services/incidentService'
 import { getWebMapUrl } from '../config'
 
@@ -25,16 +26,25 @@ const STAGES = [
 ]
 
 export default function TrackScreen({ route, navigation }) {
+  const { colors, shadows } = useAppTheme()
+  const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const initialCode = route?.params?.code || ''
   const [ticketInput, setTicketInput] = useState(initialCode)
   const [incident, setIncident] = useState(null)
   const [loading, setLoading] = useState(false)
   const [allTickets, setAllTickets] = useState([])
   const [showPicker, setShowPicker] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
     loadInitialData()
   }, [initialCode])
+
+  const onRefresh = async () => {
+    setRefreshing(true)
+    await loadInitialData()
+    setRefreshing(false)
+  }
 
   const loadInitialData = async () => {
     try {
@@ -93,7 +103,13 @@ export default function TrackScreen({ route, navigation }) {
   const currentStageIdx = incident ? getStageIndex(incident.status) : 0
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+      }
+    >
       {/* ComboBox Selector de Tickets */}
       <View style={styles.searchCard}>
         <Text style={styles.searchLabel}>Seleccionar Ticket Cantonal (ComboBox):</Text>
@@ -348,7 +364,7 @@ export default function TrackScreen({ route, navigation }) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors, shadows) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgPage,

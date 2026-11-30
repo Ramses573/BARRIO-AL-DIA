@@ -20,6 +20,7 @@ import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { getIncidents, getCategories, fetchIncidentsFromApi } from '../services/incidentService'
+import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
 import './Map.css'
 
@@ -38,12 +39,21 @@ export default function Map() {
   const layersDictRef = useRef({})
 
   const [incidents, setIncidents] = useState(getIncidents())
+  const [isLoading, setIsLoading] = useState(true)
   const [categories] = useState(getCategories())
 
   useEffect(() => {
-    fetchIncidentsFromApi().then(data => {
-      if (Array.isArray(data)) setIncidents(data)
-    }).catch(() => {})
+    const loadIncidents = () => {
+      fetchIncidentsFromApi()
+        .then(data => {
+          if (Array.isArray(data)) setIncidents(data)
+        })
+        .catch(() => {})
+        .finally(() => setIsLoading(false))
+    }
+
+    loadIncidents()
+    return subscribeToHubEvent('IncidentsUpdated', loadIncidents)
   }, [])
   const [selectedIncident, setSelectedIncident] = useState(null)
   const [activeFilter, setActiveFilter] = useState('todos')
@@ -619,7 +629,13 @@ export default function Map() {
             className={`leaflet-outer-box ${isFullscreen ? 'is-fullscreen' : ''}`}
           >
             <div ref={mapContainerRef} className="leaflet-map-element" />
-            
+
+            {isLoading && incidents.length === 0 && (
+              <div className="map-skeleton-overlay" aria-live="polite">
+                <div className="map-skeleton-badge">Cargando reportes en el mapa...</div>
+              </div>
+            )}
+
             <div className="map-live-badge">
               <MapPin size={12} className="inline-icon" /> Google Maps Live • Costa Rica
             </div>

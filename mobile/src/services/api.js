@@ -9,6 +9,43 @@ const DEFAULT_HOST = PUBLIC_HTTPS_URL || (Platform.OS === 'web'
 const CUSTOM_HOST_KEY = '@barrio_api_host'
 
 let cachedBaseUrl = null
+let isBackendReachable = true
+const connectionListeners = new Set()
+
+const notifyConnectionStatus = (reachable) => {
+  if (isBackendReachable !== reachable) {
+    isBackendReachable = reachable
+    connectionListeners.forEach((listener) => {
+      try {
+        listener(reachable)
+      } catch {
+        // Ignorar errores en listeners
+      }
+    })
+  }
+}
+
+export const subscribeConnectionStatus = (listener) => {
+  connectionListeners.add(listener)
+  listener(isBackendReachable)
+  return () => connectionListeners.delete(listener)
+}
+
+export const checkBackendHealth = async () => {
+  try {
+    const base = await getApiBase()
+    const res = await fetchWithTimeout(`${base}/health?_t=${Date.now()}`, {
+      method: 'GET',
+      headers: { 'Cache-Control': 'no-cache' }
+    }, 4000)
+    const ok = res.ok
+    notifyConnectionStatus(ok)
+    return ok
+  } catch {
+    notifyConnectionStatus(false)
+    return false
+  }
+}
 
 /**
  * Obtiene la URL base configurada o por defecto
@@ -80,8 +117,10 @@ export const apiGet = async (path, params = {}) => {
       }
     })
     if (!res.ok) return null
+    notifyConnectionStatus(true)
     return await res.json()
   } catch {
+    notifyConnectionStatus(false)
     return null
   }
 }
@@ -104,8 +143,10 @@ export const apiPost = async (path, body = {}) => {
       body: JSON.stringify(body)
     })
     if (!res.ok) return null
+    notifyConnectionStatus(true)
     return await res.json()
   } catch {
+    notifyConnectionStatus(false)
     return null
   }
 }

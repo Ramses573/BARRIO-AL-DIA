@@ -24,6 +24,7 @@ import './NewsFeed.css'
 export default function NewsFeed() {
   const navigate = useNavigate()
   const [news, setNews] = useState(getNews())
+  const [isLoading, setIsLoading] = useState(true)
   const [selectedCanton, setSelectedCanton] = useState('todos')
   const [selectedCategory, setSelectedCategory] = useState('todos')
   const [urgentOnly, setUrgentOnly] = useState(false)
@@ -41,6 +42,8 @@ export default function NewsFeed() {
       }
     } catch {
       // Fallback a caché
+    } finally {
+      setIsLoading(false)
     }
   }, [selectedCanton, selectedCategory, urgentOnly])
 
@@ -154,7 +157,20 @@ export default function NewsFeed() {
 
         {/* Listado de Noticias */}
         <div className="news-grid">
-          {news.length === 0 ? (
+          {isLoading && news.length === 0 ? (
+            [1, 2, 3].map((n) => (
+              <div key={n} className="skeleton-card" aria-hidden="true">
+                <div className="skeleton-media skeleton-shimmer" />
+                <div className="skeleton-pills-row">
+                  <div className="skeleton-pill skeleton-shimmer" />
+                  <div className="skeleton-pill skeleton-shimmer" />
+                </div>
+                <div className="skeleton-line skeleton-line--title skeleton-shimmer" />
+                <div className="skeleton-line skeleton-shimmer" />
+                <div className="skeleton-line skeleton-line--short skeleton-shimmer" />
+              </div>
+            ))
+          ) : news.length === 0 ? (
             <div className="news-empty-card">
               <Newspaper size={36} className="text-muted" />
               <h3>No hay avisos para los filtros seleccionados</h3>

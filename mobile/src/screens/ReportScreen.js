@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   StyleSheet,
   Text,
@@ -16,7 +16,8 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import * as Location from 'expo-location'
 import * as ImagePicker from 'expo-image-picker'
-import { colors, shadows } from '../theme/colors'
+import * as ImageManipulator from 'expo-image-manipulator'
+import { colors, useAppTheme } from '../theme/colors'
 import { addIncident } from '../services/incidentService'
 import { getWebMapUrl } from '../config'
 import { getCurrentUser, getRegisteredCitizens, login, DEFAULT_CITIZENS } from '../services/authService'
@@ -39,6 +40,8 @@ const URGENCIES = [
 const MAX_PHOTOS = 3
 
 export default function ReportScreen({ navigation }) {
+  const { colors: themeColors, shadows } = useAppTheme()
+  const styles = useMemo(() => createStyles(themeColors, shadows), [themeColors, shadows])
   const [category, setCategory] = useState('Inundación')
   const [urgency, setUrgency] = useState('Media')
   const [location, setLocation] = useState('Barrio El Carmen, 100 m norte del parque')
@@ -123,6 +126,19 @@ export default function ReportScreen({ navigation }) {
     }
   }
 
+  const compressPickedPhoto = async (uri) => {
+    try {
+      const manipulated = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 1200 } }],
+        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG }
+      )
+      return manipulated.uri || uri
+    } catch {
+      return uri
+    }
+  }
+
   // Capturar o elegir fotografía
   const handlePickPhoto = async (useCamera = false) => {
     if (photos.length >= MAX_PHOTOS) {
@@ -138,11 +154,12 @@ export default function ReportScreen({ navigation }) {
           return
         }
         const result = await ImagePicker.launchCameraAsync({
-          quality: 0.7,
+          quality: 0.85,
           allowsEditing: true
         })
         if (!result.canceled && result.assets && result.assets.length > 0) {
-          setPhotos(prev => [...prev, { uri: result.assets[0].uri, id: Date.now() + Math.random() }])
+          const compressedUri = await compressPickedPhoto(result.assets[0].uri)
+          setPhotos(prev => [...prev, { uri: compressedUri, id: Date.now() + Math.random() }])
         }
       } else {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -152,11 +169,12 @@ export default function ReportScreen({ navigation }) {
         }
         const result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          quality: 0.7,
+          quality: 0.85,
           allowsMultipleSelection: false
         })
         if (!result.canceled && result.assets && result.assets.length > 0) {
-          setPhotos(prev => [...prev, { uri: result.assets[0].uri, id: Date.now() + Math.random() }])
+          const compressedUri = await compressPickedPhoto(result.assets[0].uri)
+          setPhotos(prev => [...prev, { uri: compressedUri, id: Date.now() + Math.random() }])
         }
       }
     } catch {
@@ -727,7 +745,7 @@ export default function ReportScreen({ navigation }) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors, shadows) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgPage,

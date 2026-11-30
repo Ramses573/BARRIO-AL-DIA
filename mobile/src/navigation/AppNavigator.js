@@ -1,7 +1,9 @@
 import React from 'react'
+import { View } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
-import { colors } from '../theme/colors'
+import { useAppTheme } from '../theme/colors'
+import OfflineSyncBanner from '../components/OfflineSyncBanner'
 
 import NewsFeedScreen from '../screens/NewsFeedScreen'
 import MapScreen from '../screens/MapScreen'
@@ -13,30 +15,34 @@ import ProfileScreen from '../screens/ProfileScreen'
 const Tab = createBottomTabNavigator()
 
 export default function AppNavigator() {
+  const { colors, isDark } = useAppTheme()
+
   return (
-    <Tab.Navigator
-      initialRouteName="Noticias"
-      screenOptions={({ route }) => ({
-        headerStyle: {
-          backgroundColor: colors.primary,
-          elevation: 0,
-          shadowOpacity: 0,
-        },
-        headerTintColor: '#ffffff',
-        headerTitleStyle: {
-          fontWeight: '800',
-          fontSize: 17,
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
+    <View style={{ flex: 1, backgroundColor: colors.bgPage }}>
+      <OfflineSyncBanner />
+      <Tab.Navigator
+        initialRouteName="Noticias"
+        screenOptions={({ route }) => ({
+          headerStyle: {
+            backgroundColor: isDark ? colors.darkHeader : colors.primary,
+            elevation: 0,
+            shadowOpacity: 0,
+          },
+          headerTintColor: '#ffffff',
+          headerTitleStyle: {
+            fontWeight: '800',
+            fontSize: 17,
+          },
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarStyle: {
+            backgroundColor: colors.bgCard,
+            borderTopColor: colors.border,
+            borderTopWidth: 1,
+            height: 60,
+            paddingBottom: 8,
+            paddingTop: 6,
+          },
         tabBarLabelStyle: {
           fontSize: 10.5,
           fontWeight: '700',
@@ -108,6 +114,7 @@ export default function AppNavigator() {
           tabBarLabel: 'Perfil'
         }}
       />
-    </Tab.Navigator>
+      </Tab.Navigator>
+    </View>
   )
 }

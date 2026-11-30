@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   StyleSheet,
   Text,
@@ -14,13 +14,15 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
-import { colors, shadows } from '../theme/colors'
+import { useAppTheme } from '../theme/colors'
 import { getNews } from '../services/newsService'
 import { getWebMapUrl, DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
 const CANTONES = ['todos', 'Cartago', 'Turrialba', 'Tarrazú']
 
 export default function NewsFeedScreen() {
+  const { colors, shadows } = useAppTheme()
+  const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const [news, setNews] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -289,7 +291,7 @@ export default function NewsFeedScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors, shadows) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgPage,

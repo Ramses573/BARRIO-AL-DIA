@@ -96,3 +96,94 @@ button, input, select, textarea {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
+
+/* Skeletons de carga compartidos */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--border-color) 25%,
+    rgba(148, 163, 184, 0.25) 50%,
+    var(--border-color) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+.skeleton-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.skeleton-pills-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.skeleton-pill {
+  height: 22px;
+  width: 78px;
+  border-radius: 999px;
+}
+
+.skeleton-line {
+  height: 13px;
+  width: 100%;
+}
+
+.skeleton-line--title {
+  height: 20px;
+  width: 72%;
+}
+
+.skeleton-line--short {
+  width: 48%;
+}
+
+.skeleton-media {
+  height: 130px;
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-table-cell {
+  height: 16px;
+  width: 100%;
+}
+
+.map-skeleton-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.map-skeleton-badge {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 0.65rem 1.1rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+}

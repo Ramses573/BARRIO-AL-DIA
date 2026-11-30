@@ -21,17 +21,27 @@ import {
   Check
 } from 'lucide-react'
 import { getIncidents, fetchIncidentsFromApi } from '../services/incidentService'
+import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
 import './Incidents.css'
 
 export default function Incidents() {
   const { addToast } = useToast()
   const [incidentsList, setIncidentsList] = useState(getIncidents())
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    fetchIncidentsFromApi().then(data => {
-      if (Array.isArray(data)) setIncidentsList(data)
-    }).catch(() => {})
+    const loadIncidents = () => {
+      fetchIncidentsFromApi()
+        .then(data => {
+          if (Array.isArray(data)) setIncidentsList(data)
+        })
+        .catch(() => {})
+        .finally(() => setIsLoading(false))
+    }
+
+    loadIncidents()
+    return subscribeToHubEvent('IncidentsUpdated', loadIncidents)
   }, [])
   const [searchQuery, setSearchQuery] = useState('')
   const [filterCategory, setFilterCategory] = useState('Todas')
@@ -354,7 +364,21 @@ export default function Incidents() {
         </div>
       </div>
 
-      {sorted.length === 0 ? (
+      {isLoading && incidentsList.length === 0 ? (
+        <div className="incidents-cards-grid" aria-hidden="true">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="skeleton-card">
+              <div className="skeleton-pills-row">
+                <div className="skeleton-pill skeleton-shimmer" />
+                <div className="skeleton-pill skeleton-shimmer" />
+              </div>
+              <div className="skeleton-line skeleton-line--title skeleton-shimmer" />
+              <div className="skeleton-line skeleton-shimmer" />
+              <div className="skeleton-line skeleton-line--short skeleton-shimmer" />
+            </div>
+          ))}
+        </div>
+      ) : sorted.length === 0 ? (
         <div className="no-incidents-box">
           <p>No se encontraron incidentes con los filtros aplicados.</p>
           {isFiltered && (

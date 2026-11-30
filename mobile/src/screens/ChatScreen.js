@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import {
   StyleSheet,
   Text,
@@ -14,7 +14,7 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Audio } from 'expo-av'
-import { colors, shadows } from '../theme/colors'
+import { useAppTheme } from '../theme/colors'
 import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl } from '../services/chatService'
@@ -29,6 +29,8 @@ const DIRECT_CHANNELS = [
 ]
 
 export default function ChatScreen({ route }) {
+  const { colors, shadows } = useAppTheme()
+  const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const initialTicket = route?.params?.ticketCode || 'GENERAL'
   const [ticketCode, setTicketCode] = useState(initialTicket)
   const [messages, setMessages] = useState([])
@@ -615,7 +617,7 @@ export default function ChatScreen({ route }) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors, shadows) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f1f5f9',

@@ -24,6 +24,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { getIncidents, updateIncidentStatus, fetchIncidentsFromApi, wipeIncidents } from '../services/incidentService'
+import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
 import AuditReportModal from '../components/AuditReportModal'
 import './AdminDashboard.css'
@@ -78,12 +79,17 @@ export default function AdminDashboard() {
 
   const { addToast } = useToast()
 
+  const [isLoading, setIsLoading] = useState(true)
+
   const reloadData = () => {
-    fetchIncidentsFromApi().then(data => {
-      if (Array.isArray(data)) setIncidents(data)
-    }).catch(() => {
-      setIncidents(getIncidents())
-    })
+    fetchIncidentsFromApi()
+      .then(data => {
+        if (Array.isArray(data)) setIncidents(data)
+      })
+      .catch(() => {
+        setIncidents(getIncidents())
+      })
+      .finally(() => setIsLoading(false))
   }
 
   const handleWipeData = () => {
@@ -99,6 +105,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     reloadData()
+    return subscribeToHubEvent('IncidentsUpdated', reloadData)
   }, [])
 
   const handleStatusChange = (id, newStatus, currentNote = '') => {
@@ -522,7 +529,17 @@ export default function AdminDashboard() {
             </tr>
           </thead>
           <tbody>
-            {filtered.length === 0 ? (
+            {isLoading && incidents.length === 0 ? (
+              [1, 2, 3, 4].map((n) => (
+                <tr key={n} aria-hidden="true">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((col) => (
+                    <td key={col}>
+                      <div className="skeleton-table-cell skeleton-shimmer" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan="8" className="admin-empty-cell">
                   <AlertCircle size={24} style={{ marginBottom: '0.5rem', display: 'block', margin: '0 auto' }} />

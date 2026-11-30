@@ -1,8 +1,9 @@
+import { useColorScheme } from 'react-native'
+
 /**
  * Paleta de colores e identidad visual institucional: Barrio al Día
  */
-
-export const colors = {
+export const lightColors = {
   primary: '#0284c7',        // Azul institucional
   primaryDark: '#0369a1',    // Azul oscuro hover/pressed
   primaryLight: '#38bdf8',   // Azul claro de acento
@@ -41,6 +42,37 @@ export const colors = {
   community: '#059669',      // Comunal
 }
 
+export const darkColors = {
+  ...lightColors,
+  primary: '#38bdf8',
+  primaryDark: '#0284c7',
+  primaryLight: '#7dd3fc',
+  primarySubtle: '#0c4a6e',
+
+  darkHeader: '#020617',
+  darkCard: '#1e293b',
+
+  bgPage: '#0b1120',
+  bgCard: '#162032',
+  bgSubtle: '#1e293b',
+
+  textMain: '#f8fafc',
+  textMuted: '#94a3b8',
+  textLight: '#64748b',
+  textInverse: '#ffffff',
+
+  border: '#253349',
+  borderFocused: '#38bdf8',
+
+  urgencyLowBg: '#064e3b',
+  urgencyMediumBg: '#78350f',
+  urgencyHighBg: '#7f1d1d',
+}
+
+export const colors = lightColors
+
+export const getThemeColors = (scheme) => (scheme === 'dark' ? darkColors : lightColors)
+
 export const shadows = {
   sm: {
     shadowColor: '#000',
@@ -56,4 +88,14 @@ export const shadows = {
     shadowRadius: 6,
     elevation: 3,
   },
+}
+
+export const useAppTheme = () => {
+  const scheme = useColorScheme()
+  const isDark = scheme === 'dark'
+  return {
+    isDark,
+    colors: isDark ? darkColors : lightColors,
+    shadows,
+  }
 }
