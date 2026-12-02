@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Linking,
   ActivityIndicator,
-  RefreshControl,
   Platform,
   Alert
 } from 'react-native'
@@ -45,7 +44,7 @@ const MAP_LAYERS = [
 const TIME_FILTERS = [
   { id: 'todos', label: 'Todos' },
   { id: '24h', label: '24h' },
-  { id: 'semana', label: '7 días' },
+  { id: 'semana', label: '7d' },
 ]
 
 const getCategoryColor = (cat) => {
@@ -55,7 +54,7 @@ const getCategoryColor = (cat) => {
 
 export default function MapScreen({ navigation }) {
   const { colors, shadows, isDark } = useAppTheme()
-  const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
+  const styles = useMemo(() => createStyles(colors, shadows, isDark), [colors, shadows, isDark])
   const webViewRef = useRef(null)
 
   const [incidents, setIncidents] = useState([])
@@ -65,6 +64,7 @@ export default function MapScreen({ navigation }) {
   const [timeFilter, setTimeFilter] = useState('todos')
   const [activeCanton, setActiveCanton] = useState('Cartago')
   const [activeMapStyle, setActiveMapStyle] = useState('google-calles')
+  const [showLayerMenu, setShowLayerMenu] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
   const [userCoords, setUserCoords] = useState(null)
   const [pickedCoords, setPickedCoords] = useState(null)
@@ -115,7 +115,7 @@ export default function MapScreen({ navigation }) {
     }
   }, [loadIncidents])
 
-  const onRefresh = async () => {
+  const handleManualRefresh = async () => {
     setRefreshing(true)
     await loadIncidents()
     setRefreshing(false)
@@ -152,9 +152,19 @@ export default function MapScreen({ navigation }) {
 
   const handleSwitchLayer = (layerId) => {
     setActiveMapStyle(layerId)
+    setShowLayerMenu(false)
     if (webViewRef.current) {
       webViewRef.current.injectJavaScript(
         `if (window.switchMapLayer) { window.switchMapLayer('${layerId}'); } true;`
+      )
+    }
+  }
+
+  const handleClearPicked = () => {
+    setPickedCoords(null)
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(
+        `if (window.clearPickedLocation) { window.clearPickedLocation(); } true;`
       )
     }
   }
@@ -212,6 +222,8 @@ export default function MapScreen({ navigation }) {
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <style>
     html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: ${isDark ? '#0b1120' : '#f1f5f9'}; }
+    .leaflet-control-zoom { margin-top: 52px !important; margin-left: 10px !important; border: none !important; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; }
+    .leaflet-control-zoom a { border-radius: 8px !important; margin-bottom: 4px; color: #0f172a !important; font-weight: 700 !important; }
     .popup-card { font-family: -apple-system, BlinkMacSystemFont, sans-serif; min-width: 190px; }
     .popup-ticket { font-size: 11px; font-weight: 700; color: #0284c7; margin-bottom: 2px; }
     .popup-title { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
@@ -228,7 +240,7 @@ export default function MapScreen({ navigation }) {
 <body>
   <div id="map"></div>
   <script>
-    const map = L.map('map').setView([${initialCenter.lat}, ${initialCenter.lng}], ${initialCenter.zoom});
+    const map = L.map('map', { zoomControl: true }).setView([${initialCenter.lat}, ${initialCenter.lng}], ${initialCenter.zoom});
 
     const layers = {
       'google-calles': L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], maxZoom: 20, attribution: '&copy; Google' }),
@@ -321,16 +333,23 @@ export default function MapScreen({ navigation }) {
     ${userCoords ? `window.updateUserLocation(${userCoords.lat}, ${userCoords.lng}, ${userCoords.accuracy});` : ''}
 
     let pickMarker = null;
+    window.clearPickedLocation = function() {
+      if (pickMarker) {
+        map.removeLayer(pickMarker);
+        pickMarker = null;
+      }
+    };
+
     map.on('click', function(e) {
       const lat = Number(e.latlng.lat.toFixed(6));
       const lng = Number(e.latlng.lng.toFixed(6));
       if (pickMarker) map.removeLayer(pickMarker);
       pickMarker = L.circleMarker([lat, lng], {
-        radius: 7,
+        radius: 8,
         color: '#ffffff',
         fillColor: '#dc2626',
-        fillOpacity: 0.95,
-        weight: 2.5
+        fillOpacity: 0.96,
+        weight: 3
       }).addTo(map);
       window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pick_location', lat, lng }));
     });
@@ -364,117 +383,55 @@ export default function MapScreen({ navigation }) {
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-      }
-    >
-      {/* Cabecera de Cantón + Botón GPS */}
-      <View style={styles.sectionRow}>
-        <Text style={styles.sectionTitle}>Mapa Cantonal</Text>
-        <View style={styles.headerBadgesRow}>
-          <Text style={styles.countBadge}>{filteredIncidents.length} pines</Text>
-          <TouchableOpacity
-            style={styles.gpsBtn}
-            onPress={handleLocateMe}
-            disabled={isLocating}
-            activeOpacity={0.8}
-          >
-            {isLocating ? (
-              <ActivityIndicator size="small" color="#ffffff" />
-            ) : (
-              <Ionicons name="locate" size={14} color="#ffffff" />
-            )}
-            <Text style={styles.gpsBtnText}>Mi ubicación</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Selector de Cantón */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {CANTONES_MAP.map((c) => {
-          const active = activeCanton === c.name && !userCoords
-          return (
-            <TouchableOpacity
-              key={c.name}
-              style={[styles.chip, active && styles.chipActive]}
-              onPress={() => {
-                setUserCoords(null)
-                setActiveCanton(c.name)
-              }}
-            >
-              <Ionicons name="location" size={13} color={active ? '#ffffff' : colors.primary} />
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </ScrollView>
-
-      {/* Selector de Capas Google Maps */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {MAP_LAYERS.map((layer) => {
-          const active = activeMapStyle === layer.id
-          return (
-            <TouchableOpacity
-              key={layer.id}
-              style={[styles.chip, active && styles.chipLayerActive]}
-              onPress={() => handleSwitchLayer(layer.id)}
-            >
-              <Ionicons name={layer.icon} size={13} color={active ? '#ffffff' : colors.textMuted} />
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{layer.label}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </ScrollView>
-
-      {/* Filtros por categoría */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {CATEGORIES.map((cat) => {
-          const active = activeCategory === cat.name
-          return (
-            <TouchableOpacity
-              key={cat.name}
-              style={[
-                styles.chip,
-                active && { backgroundColor: cat.color, borderColor: cat.color }
-              ]}
-              onPress={() => setActiveCategory(cat.name)}
-            >
-              <View style={[styles.dot, { backgroundColor: active ? '#ffffff' : cat.color }]} />
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </ScrollView>
-
-      {/* Filtro por período de tiempo */}
-      <View style={styles.timeFilterRow}>
-        <View style={styles.timeFilterLabelWrap}>
-          <Ionicons name="time-outline" size={13} color={colors.textMuted} />
-          <Text style={styles.timeFilterLabel}>Período:</Text>
-        </View>
-        <View style={styles.timePillsWrap}>
-          {TIME_FILTERS.map((tf) => {
-            const active = timeFilter === tf.id
+    <View style={styles.screen}>
+      {/* Cabecera compacta: Cantones segmentados + contador */}
+      <View style={styles.topBar}>
+        <View style={styles.cantonSegment}>
+          {CANTONES_MAP.map((c) => {
+            const active = activeCanton === c.name && !userCoords
             return (
               <TouchableOpacity
-                key={tf.id}
-                style={[styles.timePill, active && styles.timePillActive]}
-                onPress={() => setTimeFilter(tf.id)}
+                key={c.name}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                onPress={() => {
+                  setUserCoords(null)
+                  setActiveCanton(c.name)
+                }}
               >
-                <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
-                  {tf.label}
-                </Text>
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{c.name}</Text>
               </TouchableOpacity>
             )
           })}
         </View>
+        <View style={styles.countBadge}>
+          <Text style={styles.countBadgeText}>{filteredIncidents.length}</Text>
+        </View>
       </View>
 
-      {/* Mapa Interactivo Embebido */}
-      <View style={styles.mapCard}>
+      {/* Fila única de filtros por categoría */}
+      <View style={styles.categoriesWrap}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          {CATEGORIES.map((cat) => {
+            const active = activeCategory === cat.name
+            return (
+              <TouchableOpacity
+                key={cat.name}
+                style={[
+                  styles.chip,
+                  active && { backgroundColor: cat.color, borderColor: cat.color }
+                ]}
+                onPress={() => setActiveCategory(cat.name)}
+              >
+                <View style={[styles.dot, { backgroundColor: active ? '#ffffff' : cat.color }]} />
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
+              </TouchableOpacity>
+            )
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Mapa protagonista con controles flotantes */}
+      <View style={styles.mapContainer}>
         {loading ? (
           <View style={styles.mapLoading}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -491,28 +448,113 @@ export default function MapScreen({ navigation }) {
             domStorageEnabled
           />
         )}
-      </View>
 
-      {/* Barra de punto marcado para reportar aquí */}
-      {pickedCoords && (
-        <View style={styles.pickedBanner}>
-          <View style={styles.pickedInfo}>
-            <Ionicons name="pin" size={16} color="#dc2626" />
-            <Text style={styles.pickedText}>
-              Punto marcado: {pickedCoords.lat.toFixed(4)}, {pickedCoords.lng.toFixed(4)}
-            </Text>
-          </View>
+        {/* Control flotante arriba-izquierda: Período */}
+        <View style={styles.floatingTimeBar}>
+          {TIME_FILTERS.map((tf) => {
+            const active = timeFilter === tf.id
+            return (
+              <TouchableOpacity
+                key={tf.id}
+                style={[styles.floatingTimePill, active && styles.floatingTimePillActive]}
+                onPress={() => setTimeFilter(tf.id)}
+              >
+                <Text style={[styles.floatingTimeText, active && styles.floatingTimeTextActive]}>
+                  {tf.label}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+
+        {/* Controles flotantes arriba-derecha: Capas, GPS, Refrescar */}
+        <View style={styles.floatingRightControls}>
           <TouchableOpacity
-            style={styles.pickedReportBtn}
-            onPress={() => handleReportAtCoords(pickedCoords)}
+            style={[styles.fabCircle, showLayerMenu && styles.fabCircleActive]}
+            onPress={() => setShowLayerMenu((prev) => !prev)}
+            activeOpacity={0.85}
           >
-            <Ionicons name="add-circle" size={14} color="#ffffff" />
-            <Text style={styles.pickedReportText}>Reportar aquí</Text>
+            <Ionicons name="layers" size={19} color={showLayerMenu ? '#ffffff' : colors.textMain} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.fabCircle, userCoords && styles.fabCircleActive]}
+            onPress={handleLocateMe}
+            disabled={isLocating}
+            activeOpacity={0.85}
+          >
+            {isLocating ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons name="locate" size={19} color={userCoords ? '#ffffff' : colors.primary} />
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.fabCircle}
+            onPress={handleManualRefresh}
+            disabled={refreshing}
+            activeOpacity={0.85}
+          >
+            {refreshing ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons name="refresh" size={18} color={colors.textMain} />
+            )}
           </TouchableOpacity>
         </View>
-      )}
 
-      {/* Tarjeta rápida del incidente seleccionado */}
+        {/* Menú desplegable de capas Google Maps */}
+        {showLayerMenu && (
+          <View style={styles.layerPopover}>
+            <Text style={styles.layerPopoverTitle}>Tipo de mapa</Text>
+            {MAP_LAYERS.map((layer) => {
+              const active = activeMapStyle === layer.id
+              return (
+                <TouchableOpacity
+                  key={layer.id}
+                  style={[styles.layerOption, active && styles.layerOptionActive]}
+                  onPress={() => handleSwitchLayer(layer.id)}
+                >
+                  <Ionicons
+                    name={layer.icon}
+                    size={15}
+                    color={active ? '#ffffff' : colors.textMain}
+                  />
+                  <Text style={[styles.layerOptionText, active && styles.layerOptionTextActive]}>
+                    {layer.label}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+          </View>
+        )}
+
+        {/* Pill flotante abajo del mapa cuando se marca un punto */}
+        {pickedCoords && (
+          <View style={styles.floatingPickedWrap}>
+            <TouchableOpacity
+              style={styles.floatingPickedAction}
+              onPress={() => handleReportAtCoords(pickedCoords)}
+              activeOpacity={0.9}
+            >
+              <Ionicons name="pin" size={16} color="#ffffff" />
+              <Text style={styles.floatingPickedText}>
+                Reportar aquí ({pickedCoords.lat.toFixed(4)}, {pickedCoords.lng.toFixed(4)})
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.floatingPickedClose}
+              onPress={handleClearPicked}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="close" size={16} color="#ffffff" />
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+
+      {/* Tarjeta de incidente seleccionado */}
       {selectedIncident && (
         <View style={styles.selectedCard}>
           <View style={styles.selectedHeader}>
@@ -522,10 +564,13 @@ export default function MapScreen({ navigation }) {
             <Text style={styles.selectedTicket}>
               {selectedIncident.ticketCode} • {selectedIncident.status}
             </Text>
+            <TouchableOpacity onPress={() => setSelectedIncident(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+            </TouchableOpacity>
           </View>
-          <Text style={styles.selectedTitle}>{selectedIncident.title}</Text>
+          <Text style={styles.selectedTitle} numberOfLines={1}>{selectedIncident.title}</Text>
           {!!selectedIncident.location && (
-            <Text style={styles.selectedLocation}>{selectedIncident.location}</Text>
+            <Text style={styles.selectedLocation} numberOfLines={1}>{selectedIncident.location}</Text>
           )}
           <View style={styles.selectedActions}>
             <TouchableOpacity
@@ -546,82 +591,91 @@ export default function MapScreen({ navigation }) {
         </View>
       )}
 
-      {/* Acciones inferiores */}
+      {/* Barra inferior fija con contraste garantizado */}
       <View style={styles.bottomActionsRow}>
         <TouchableOpacity
-          style={[styles.btnActionHalf, { backgroundColor: colors.danger }]}
+          style={styles.btnReportMain}
           onPress={() => handleReportAtCoords()}
-          activeOpacity={0.85}
+          activeOpacity={0.88}
         >
-          <Ionicons name="megaphone-outline" size={16} color="#ffffff" />
-          <Text style={styles.btnLaunchWebMapText}>Reportar Incidente</Text>
+          <Ionicons name="megaphone" size={16} color="#ffffff" />
+          <Text style={styles.btnBottomText}>Reportar Incidente</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.btnActionHalf, { backgroundColor: colors.primaryDark }]}
+          style={styles.btnOpenWeb}
           onPress={() => Linking.openURL(`${WEB_APP_URL}/map`)}
-          activeOpacity={0.85}
+          activeOpacity={0.88}
         >
           <Ionicons name="open-outline" size={16} color="#ffffff" />
-          <Text style={styles.btnLaunchWebMapText}>Abrir en Web</Text>
+          <Text style={styles.btnBottomText}>Abrir en Web</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </View>
   )
 }
 
-const createStyles = (colors, shadows) =>
+const createStyles = (colors, shadows, isDark) =>
   StyleSheet.create({
-    container: {
+    screen: {
       flex: 1,
       backgroundColor: colors.bgPage,
+      paddingHorizontal: 12,
+      paddingTop: 10,
+      paddingBottom: 12,
     },
-    content: {
-      padding: 14,
-      paddingBottom: 32,
-    },
-    sectionRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 10,
-    },
-    sectionTitle: {
-      fontSize: 16,
-      fontWeight: '800',
-      color: colors.textMain,
-    },
-    headerBadgesRow: {
+    topBar: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
+      marginBottom: 8,
+    },
+    cantonSegment: {
+      flex: 1,
+      flexDirection: 'row',
+      backgroundColor: colors.bgCard,
+      borderRadius: 12,
+      padding: 3,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    segmentBtn: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 6,
+      borderRadius: 9,
+    },
+    segmentBtnActive: {
+      backgroundColor: colors.primary,
+    },
+    segmentText: {
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: colors.textMuted,
+    },
+    segmentTextActive: {
+      color: '#ffffff',
     },
     countBadge: {
-      fontSize: 12,
-      fontWeight: '700',
-      color: colors.primary,
+      minWidth: 36,
+      height: 34,
+      borderRadius: 10,
       backgroundColor: colors.primarySubtle,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 999,
-    },
-    gpsBtn: {
-      flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
-      backgroundColor: colors.primary,
+      justifyContent: 'center',
       paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: 999,
     },
-    gpsBtnText: {
-      color: '#ffffff',
-      fontSize: 12,
-      fontWeight: '700',
+    countBadgeText: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.primary,
+    },
+    categoriesWrap: {
+      marginBottom: 8,
     },
     chipsRow: {
-      gap: 8,
-      paddingBottom: 8,
+      gap: 7,
+      paddingVertical: 2,
     },
     chip: {
       flexDirection: 'row',
@@ -630,20 +684,12 @@ const createStyles = (colors, shadows) =>
       backgroundColor: colors.bgCard,
       borderWidth: 1,
       borderColor: colors.border,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
       borderRadius: 999,
     },
-    chipActive: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
-    },
-    chipLayerActive: {
-      backgroundColor: colors.primaryDark,
-      borderColor: colors.primaryDark,
-    },
     chipText: {
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: '600',
       color: colors.textMain,
     },
@@ -651,59 +697,20 @@ const createStyles = (colors, shadows) =>
       color: '#ffffff',
     },
     dot: {
-      width: 8,
-      height: 8,
+      width: 7,
+      height: 7,
       borderRadius: 4,
     },
-    timeFilterRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 10,
-    },
-    timeFilterLabelWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    timeFilterLabel: {
-      fontSize: 12,
-      fontWeight: '700',
-      color: colors.textMuted,
-    },
-    timePillsWrap: {
-      flexDirection: 'row',
-      gap: 6,
-    },
-    timePill: {
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 8,
-      backgroundColor: colors.bgCard,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    timePillActive: {
-      backgroundColor: colors.primarySubtle,
-      borderColor: colors.primary,
-    },
-    timePillText: {
-      fontSize: 11.5,
-      fontWeight: '600',
-      color: colors.textMuted,
-    },
-    timePillTextActive: {
-      color: colors.primary,
-      fontWeight: '700',
-    },
-    mapCard: {
-      height: 390,
+    mapContainer: {
+      flex: 1,
+      minHeight: 320,
       borderRadius: 16,
       overflow: 'hidden',
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.bgCard,
-      marginBottom: 12,
+      position: 'relative',
+      marginBottom: 10,
       ...shadows.md,
     },
     webview: {
@@ -720,62 +727,150 @@ const createStyles = (colors, shadows) =>
       color: colors.textMuted,
       fontWeight: '600',
     },
-    pickedBanner: {
+    floatingTimeBar: {
+      position: 'absolute',
+      top: 10,
+      left: 10,
       flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: colors.bgCard,
+      backgroundColor: isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.94)',
+      borderRadius: 10,
+      padding: 3,
+      gap: 3,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      marginBottom: 12,
       ...shadows.sm,
     },
-    pickedInfo: {
+    floatingTimePill: {
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 7,
+    },
+    floatingTimePillActive: {
+      backgroundColor: colors.primary,
+    },
+    floatingTimeText: {
+      fontSize: 11.5,
+      fontWeight: '700',
+      color: colors.textMuted,
+    },
+    floatingTimeTextActive: {
+      color: '#ffffff',
+    },
+    floatingRightControls: {
+      position: 'absolute',
+      top: 10,
+      right: 10,
+      gap: 8,
+    },
+    fabCircle: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadows.md,
+    },
+    fabCircleActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    layerPopover: {
+      position: 'absolute',
+      top: 10,
+      right: 58,
+      width: 145,
+      backgroundColor: colors.bgCard,
+      borderRadius: 12,
+      padding: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 4,
+      ...shadows.md,
+    },
+    layerPopoverTitle: {
+      fontSize: 11,
+      fontWeight: '800',
+      color: colors.textMuted,
+      textTransform: 'uppercase',
+      paddingHorizontal: 6,
+      marginBottom: 2,
+    },
+    layerOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingVertical: 7,
+      paddingHorizontal: 8,
+      borderRadius: 8,
+    },
+    layerOptionActive: {
+      backgroundColor: colors.primary,
+    },
+    layerOptionText: {
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: colors.textMain,
+    },
+    layerOptionTextActive: {
+      color: '#ffffff',
+    },
+    floatingPickedWrap: {
+      position: 'absolute',
+      bottom: 12,
+      left: 12,
+      right: 12,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+    },
+    floatingPickedAction: {
       flex: 1,
-    },
-    pickedText: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: colors.textMain,
-    },
-    pickedReportBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      justifyContent: 'center',
+      gap: 7,
       backgroundColor: '#dc2626',
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 8,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      ...shadows.md,
     },
-    pickedReportText: {
+    floatingPickedText: {
       color: '#ffffff',
-      fontSize: 12,
-      fontWeight: '700',
+      fontSize: 12.5,
+      fontWeight: '800',
+    },
+    floatingPickedClose: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      backgroundColor: 'rgba(15, 23, 42, 0.85)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...shadows.md,
     },
     selectedCard: {
       backgroundColor: colors.bgCard,
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: 14,
-      padding: 14,
-      marginBottom: 12,
+      padding: 12,
+      marginBottom: 10,
       ...shadows.sm,
     },
     selectedHeader: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: 6,
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: 5,
     },
     selectedBadge: {
       paddingHorizontal: 8,
-      paddingVertical: 3,
+      paddingVertical: 2.5,
       borderRadius: 6,
     },
     selectedBadgeText: {
@@ -784,20 +879,21 @@ const createStyles = (colors, shadows) =>
       fontWeight: '700',
     },
     selectedTicket: {
+      flex: 1,
       fontSize: 12,
       fontWeight: '700',
       color: colors.primary,
     },
     selectedTitle: {
-      fontSize: 14.5,
+      fontSize: 14,
       fontWeight: '800',
       color: colors.textMain,
-      marginBottom: 3,
+      marginBottom: 2,
     },
     selectedLocation: {
-      fontSize: 12.5,
+      fontSize: 12,
       color: colors.textMuted,
-      marginBottom: 10,
+      marginBottom: 8,
     },
     selectedActions: {
       flexDirection: 'row',
@@ -810,7 +906,7 @@ const createStyles = (colors, shadows) =>
       justifyContent: 'center',
       gap: 6,
       backgroundColor: colors.primary,
-      paddingVertical: 9,
+      paddingVertical: 8,
       borderRadius: 9,
     },
     selectedBtnText: {
@@ -825,7 +921,7 @@ const createStyles = (colors, shadows) =>
       justifyContent: 'center',
       gap: 6,
       backgroundColor: colors.primarySubtle,
-      paddingVertical: 9,
+      paddingVertical: 8,
       borderRadius: 9,
     },
     selectedBtnSecondaryText: {
@@ -837,19 +933,31 @@ const createStyles = (colors, shadows) =>
       flexDirection: 'row',
       gap: 10,
     },
-    btnActionHalf: {
+    btnReportMain: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 13,
+      paddingVertical: 12,
       borderRadius: 12,
       gap: 7,
+      backgroundColor: colors.cne,
       ...shadows.sm,
     },
-    btnLaunchWebMapText: {
+    btnOpenWeb: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      borderRadius: 12,
+      gap: 7,
+      backgroundColor: colors.primaryDark,
+      ...shadows.sm,
+    },
+    btnBottomText: {
       color: '#ffffff',
       fontSize: 13.5,
-      fontWeight: '700',
+      fontWeight: '800',
     },
   })
