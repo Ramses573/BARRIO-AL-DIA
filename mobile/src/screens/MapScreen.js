@@ -44,7 +44,7 @@ const MAP_LAYERS = [
 const TIME_FILTERS = [
   { id: 'todos', label: 'Todos' },
   { id: '24h', label: '24h' },
-  { id: 'semana', label: '7d' },
+  { id: 'semana', label: '7 días' },
 ]
 
 const getCategoryColor = (cat) => {
@@ -126,7 +126,7 @@ export default function MapScreen({ navigation }) {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync()
       if (status !== 'granted') {
-        Alert.alert('Permiso de ubicación', 'Activa el permiso de ubicación para centrar el mapa en tu posición.')
+        Alert.alert('Permiso de ubicación', 'Activa el permiso de ubicación para centrar el mapa en tu posición actual.')
         setIsLocating(false)
         return
       }
@@ -222,9 +222,9 @@ export default function MapScreen({ navigation }) {
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <style>
     html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: ${isDark ? '#0b1120' : '#f1f5f9'}; }
-    .leaflet-control-zoom { margin-top: 52px !important; margin-left: 10px !important; border: none !important; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; }
-    .leaflet-control-zoom a { border-radius: 8px !important; margin-bottom: 4px; color: #0f172a !important; font-weight: 700 !important; }
-    .popup-card { font-family: -apple-system, BlinkMacSystemFont, sans-serif; min-width: 190px; }
+    .leaflet-control-zoom { margin-top: 10px !important; margin-left: 10px !important; border: none !important; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; }
+    .leaflet-control-zoom a { width: 32px !important; height: 32px !important; line-height: 32px !important; border-radius: 8px !important; margin-bottom: 4px; color: #0f172a !important; font-weight: 700 !important; }
+    .popup-card { font-family: -apple-system, BlinkMacSystemFont, sans-serif; min-width: 185px; }
     .popup-ticket { font-size: 11px; font-weight: 700; color: #0284c7; margin-bottom: 2px; }
     .popup-title { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
     .popup-meta { font-size: 11px; color: #475569; margin-bottom: 8px; }
@@ -384,7 +384,7 @@ export default function MapScreen({ navigation }) {
 
   return (
     <View style={styles.screen}>
-      {/* Cabecera compacta: Cantones segmentados + contador */}
+      {/* Fila 1: Selector de cantón + Mi ubicación + contador */}
       <View style={styles.topBar}>
         <View style={styles.cantonSegment}>
           {CANTONES_MAP.map((c) => {
@@ -398,39 +398,89 @@ export default function MapScreen({ navigation }) {
                   setActiveCanton(c.name)
                 }}
               >
-                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{c.name}</Text>
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]} numberOfLines={1}>
+                  {c.name}
+                </Text>
               </TouchableOpacity>
             )
           })}
+          <TouchableOpacity
+            style={[styles.segmentBtn, styles.segmentGpsBtn, userCoords && styles.segmentBtnActive]}
+            onPress={handleLocateMe}
+            disabled={isLocating}
+          >
+            {isLocating ? (
+              <ActivityIndicator size="small" color={userCoords ? '#ffffff' : colors.primary} />
+            ) : (
+              <Ionicons name="locate" size={13} color={userCoords ? '#ffffff' : colors.primary} />
+            )}
+            <Text style={[styles.segmentText, userCoords ? styles.segmentTextActive : { color: colors.primary }]} numberOfLines={1}>
+              GPS
+            </Text>
+          </TouchableOpacity>
         </View>
         <View style={styles.countBadge}>
           <Text style={styles.countBadgeText}>{filteredIncidents.length}</Text>
         </View>
       </View>
 
-      {/* Fila única de filtros por categoría */}
-      <View style={styles.categoriesWrap}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          {CATEGORIES.map((cat) => {
-            const active = activeCategory === cat.name
+      {/* Fila 2: Categorías horizontales */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.categoriesScroll}
+        contentContainerStyle={styles.chipsRow}
+      >
+        {CATEGORIES.map((cat) => {
+          const active = activeCategory === cat.name
+          return (
+            <TouchableOpacity
+              key={cat.name}
+              style={[
+                styles.chip,
+                active && { backgroundColor: cat.color, borderColor: cat.color }
+              ]}
+              onPress={() => setActiveCategory(cat.name)}
+            >
+              <View style={[styles.dot, { backgroundColor: active ? '#ffffff' : cat.color }]} />
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
+            </TouchableOpacity>
+          )
+        })}
+      </ScrollView>
+
+      {/* Fila 3: Período compacto + indicador de ubicación actual */}
+      <View style={styles.subBar}>
+        <View style={styles.timePillsWrap}>
+          {TIME_FILTERS.map((tf) => {
+            const active = timeFilter === tf.id
             return (
               <TouchableOpacity
-                key={cat.name}
-                style={[
-                  styles.chip,
-                  active && { backgroundColor: cat.color, borderColor: cat.color }
-                ]}
-                onPress={() => setActiveCategory(cat.name)}
+                key={tf.id}
+                style={[styles.timePill, active && styles.timePillActive]}
+                onPress={() => setTimeFilter(tf.id)}
               >
-                <View style={[styles.dot, { backgroundColor: active ? '#ffffff' : cat.color }]} />
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
+                <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                  {tf.label}
+                </Text>
               </TouchableOpacity>
             )
           })}
-        </ScrollView>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.myLocationPill, userCoords && styles.myLocationPillActive]}
+          onPress={handleLocateMe}
+          disabled={isLocating}
+        >
+          <Ionicons name="navigate" size={12} color={userCoords ? '#ffffff' : colors.primary} />
+          <Text style={[styles.myLocationPillText, userCoords && { color: '#ffffff' }]} numberOfLines={1}>
+            {userCoords ? `±${userCoords.accuracy}m` : 'Mi ubicación'}
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Mapa protagonista con controles flotantes */}
+      {/* Mapa protagonista */}
       <View style={styles.mapContainer}>
         {loading ? (
           <View style={styles.mapLoading}>
@@ -449,45 +499,14 @@ export default function MapScreen({ navigation }) {
           />
         )}
 
-        {/* Control flotante arriba-izquierda: Período */}
-        <View style={styles.floatingTimeBar}>
-          {TIME_FILTERS.map((tf) => {
-            const active = timeFilter === tf.id
-            return (
-              <TouchableOpacity
-                key={tf.id}
-                style={[styles.floatingTimePill, active && styles.floatingTimePillActive]}
-                onPress={() => setTimeFilter(tf.id)}
-              >
-                <Text style={[styles.floatingTimeText, active && styles.floatingTimeTextActive]}>
-                  {tf.label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-
-        {/* Controles flotantes arriba-derecha: Capas, GPS, Refrescar */}
+        {/* Controles flotantes derecha: Capas y Refrescar */}
         <View style={styles.floatingRightControls}>
           <TouchableOpacity
             style={[styles.fabCircle, showLayerMenu && styles.fabCircleActive]}
             onPress={() => setShowLayerMenu((prev) => !prev)}
             activeOpacity={0.85}
           >
-            <Ionicons name="layers" size={19} color={showLayerMenu ? '#ffffff' : colors.textMain} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.fabCircle, userCoords && styles.fabCircleActive]}
-            onPress={handleLocateMe}
-            disabled={isLocating}
-            activeOpacity={0.85}
-          >
-            {isLocating ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Ionicons name="locate" size={19} color={userCoords ? '#ffffff' : colors.primary} />
-            )}
+            <Ionicons name="layers" size={18} color={showLayerMenu ? '#ffffff' : colors.textMain} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -503,6 +522,20 @@ export default function MapScreen({ navigation }) {
             )}
           </TouchableOpacity>
         </View>
+
+        {/* Botón flotante abajo-derecha: Centrar en mi ubicación actual */}
+        <TouchableOpacity
+          style={[styles.fabGpsBottom, userCoords && styles.fabCircleActive]}
+          onPress={handleLocateMe}
+          disabled={isLocating}
+          activeOpacity={0.88}
+        >
+          {isLocating ? (
+            <ActivityIndicator size="small" color={userCoords ? '#ffffff' : colors.primary} />
+          ) : (
+            <Ionicons name="locate" size={20} color={userCoords ? '#ffffff' : colors.primary} />
+          )}
+        </TouchableOpacity>
 
         {/* Menú desplegable de capas Google Maps */}
         {showLayerMenu && (
@@ -530,7 +563,7 @@ export default function MapScreen({ navigation }) {
           </View>
         )}
 
-        {/* Pill flotante abajo del mapa cuando se marca un punto */}
+        {/* Pill flotante cuando se marca un punto en el mapa */}
         {pickedCoords && (
           <View style={styles.floatingPickedWrap}>
             <TouchableOpacity
@@ -538,9 +571,9 @@ export default function MapScreen({ navigation }) {
               onPress={() => handleReportAtCoords(pickedCoords)}
               activeOpacity={0.9}
             >
-              <Ionicons name="pin" size={16} color="#ffffff" />
-              <Text style={styles.floatingPickedText}>
-                Reportar aquí ({pickedCoords.lat.toFixed(4)}, {pickedCoords.lng.toFixed(4)})
+              <Ionicons name="pin" size={15} color="#ffffff" />
+              <Text style={styles.floatingPickedText} numberOfLines={1}>
+                Reportar en este punto
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -554,14 +587,14 @@ export default function MapScreen({ navigation }) {
         )}
       </View>
 
-      {/* Tarjeta de incidente seleccionado */}
+      {/* Tarjeta compacta del incidente seleccionado */}
       {selectedIncident && (
         <View style={styles.selectedCard}>
           <View style={styles.selectedHeader}>
             <View style={[styles.selectedBadge, { backgroundColor: selectedIncident.color }]}>
               <Text style={styles.selectedBadgeText}>{selectedIncident.category}</Text>
             </View>
-            <Text style={styles.selectedTicket}>
+            <Text style={styles.selectedTicket} numberOfLines={1}>
               {selectedIncident.ticketCode} • {selectedIncident.status}
             </Text>
             <TouchableOpacity onPress={() => setSelectedIncident(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -578,7 +611,7 @@ export default function MapScreen({ navigation }) {
               onPress={() => navigation.navigate('Rastrear', { code: selectedIncident.ticketCode })}
             >
               <Ionicons name="search" size={14} color="#ffffff" />
-              <Text style={styles.selectedBtnText}>Ver seguimiento</Text>
+              <Text style={styles.selectedBtnText}>Seguimiento</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.selectedBtnSecondary}
@@ -591,7 +624,7 @@ export default function MapScreen({ navigation }) {
         </View>
       )}
 
-      {/* Barra inferior fija con contraste garantizado */}
+      {/* Barra inferior fija que cabe holgada en cualquier ancho */}
       <View style={styles.bottomActionsRow}>
         <TouchableOpacity
           style={styles.btnReportMain}
@@ -599,7 +632,7 @@ export default function MapScreen({ navigation }) {
           activeOpacity={0.88}
         >
           <Ionicons name="megaphone" size={16} color="#ffffff" />
-          <Text style={styles.btnBottomText}>Reportar Incidente</Text>
+          <Text style={styles.btnBottomText} numberOfLines={1}>Reportar</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -608,7 +641,7 @@ export default function MapScreen({ navigation }) {
           activeOpacity={0.88}
         >
           <Ionicons name="open-outline" size={16} color="#ffffff" />
-          <Text style={styles.btnBottomText}>Abrir en Web</Text>
+          <Text style={styles.btnBottomText} numberOfLines={1}>Mapa Web</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -620,21 +653,21 @@ const createStyles = (colors, shadows, isDark) =>
     screen: {
       flex: 1,
       backgroundColor: colors.bgPage,
-      paddingHorizontal: 12,
-      paddingTop: 10,
-      paddingBottom: 12,
+      paddingHorizontal: 10,
+      paddingTop: 8,
+      paddingBottom: 10,
     },
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      marginBottom: 8,
+      gap: 6,
+      marginBottom: 6,
     },
     cantonSegment: {
       flex: 1,
       flexDirection: 'row',
       backgroundColor: colors.bgCard,
-      borderRadius: 12,
+      borderRadius: 11,
       padding: 3,
       borderWidth: 1,
       borderColor: colors.border,
@@ -642,14 +675,20 @@ const createStyles = (colors, shadows, isDark) =>
     segmentBtn: {
       flex: 1,
       alignItems: 'center',
+      justifyContent: 'center',
       paddingVertical: 6,
-      borderRadius: 9,
+      paddingHorizontal: 4,
+      borderRadius: 8,
+    },
+    segmentGpsBtn: {
+      flexDirection: 'row',
+      gap: 3,
     },
     segmentBtnActive: {
       backgroundColor: colors.primary,
     },
     segmentText: {
-      fontSize: 12.5,
+      fontSize: 11.5,
       fontWeight: '700',
       color: colors.textMuted,
     },
@@ -657,39 +696,40 @@ const createStyles = (colors, shadows, isDark) =>
       color: '#ffffff',
     },
     countBadge: {
-      minWidth: 36,
-      height: 34,
-      borderRadius: 10,
+      minWidth: 32,
+      height: 32,
+      borderRadius: 9,
       backgroundColor: colors.primarySubtle,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 10,
+      paddingHorizontal: 8,
     },
     countBadgeText: {
-      fontSize: 13,
+      fontSize: 12.5,
       fontWeight: '800',
       color: colors.primary,
     },
-    categoriesWrap: {
-      marginBottom: 8,
+    categoriesScroll: {
+      flexGrow: 0,
+      marginBottom: 6,
     },
     chipsRow: {
-      gap: 7,
+      gap: 6,
       paddingVertical: 2,
     },
     chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: 5,
       backgroundColor: colors.bgCard,
       borderWidth: 1,
       borderColor: colors.border,
-      paddingHorizontal: 11,
-      paddingVertical: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
       borderRadius: 999,
     },
     chipText: {
-      fontSize: 12,
+      fontSize: 11.5,
       fontWeight: '600',
       color: colors.textMain,
     },
@@ -701,16 +741,66 @@ const createStyles = (colors, shadows, isDark) =>
       height: 7,
       borderRadius: 4,
     },
+    subBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 6,
+      gap: 8,
+    },
+    timePillsWrap: {
+      flexDirection: 'row',
+      gap: 5,
+    },
+    timePill: {
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 8,
+      backgroundColor: colors.bgCard,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    timePillActive: {
+      backgroundColor: colors.primarySubtle,
+      borderColor: colors.primary,
+    },
+    timePillText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textMuted,
+    },
+    timePillTextActive: {
+      color: colors.primary,
+    },
+    myLocationPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: colors.primarySubtle,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    myLocationPillActive: {
+      backgroundColor: colors.primary,
+    },
+    myLocationPillText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primary,
+    },
     mapContainer: {
       flex: 1,
-      minHeight: 320,
-      borderRadius: 16,
+      minHeight: 240,
+      borderRadius: 14,
       overflow: 'hidden',
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.bgCard,
       position: 'relative',
-      marginBottom: 10,
+      marginBottom: 8,
       ...shadows.md,
     },
     webview: {
@@ -727,46 +817,31 @@ const createStyles = (colors, shadows, isDark) =>
       color: colors.textMuted,
       fontWeight: '600',
     },
-    floatingTimeBar: {
-      position: 'absolute',
-      top: 10,
-      left: 10,
-      flexDirection: 'row',
-      backgroundColor: isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.94)',
-      borderRadius: 10,
-      padding: 3,
-      gap: 3,
-      borderWidth: 1,
-      borderColor: colors.border,
-      ...shadows.sm,
-    },
-    floatingTimePill: {
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-      borderRadius: 7,
-    },
-    floatingTimePillActive: {
-      backgroundColor: colors.primary,
-    },
-    floatingTimeText: {
-      fontSize: 11.5,
-      fontWeight: '700',
-      color: colors.textMuted,
-    },
-    floatingTimeTextActive: {
-      color: '#ffffff',
-    },
     floatingRightControls: {
       position: 'absolute',
       top: 10,
       right: 10,
-      gap: 8,
+      gap: 7,
     },
     fabCircle: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       backgroundColor: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadows.md,
+    },
+    fabGpsBottom: {
+      position: 'absolute',
+      bottom: 60,
+      right: 10,
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)',
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
@@ -780,18 +855,18 @@ const createStyles = (colors, shadows, isDark) =>
     layerPopover: {
       position: 'absolute',
       top: 10,
-      right: 58,
-      width: 145,
+      right: 54,
+      width: 140,
       backgroundColor: colors.bgCard,
       borderRadius: 12,
-      padding: 8,
+      padding: 7,
       borderWidth: 1,
       borderColor: colors.border,
-      gap: 4,
+      gap: 3,
       ...shadows.md,
     },
     layerPopoverTitle: {
-      fontSize: 11,
+      fontSize: 10.5,
       fontWeight: '800',
       color: colors.textMuted,
       textTransform: 'uppercase',
@@ -802,7 +877,7 @@ const createStyles = (colors, shadows, isDark) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingVertical: 7,
+      paddingVertical: 6,
       paddingHorizontal: 8,
       borderRadius: 8,
     },
@@ -810,7 +885,7 @@ const createStyles = (colors, shadows, isDark) =>
       backgroundColor: colors.primary,
     },
     layerOptionText: {
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: '700',
       color: colors.textMain,
     },
@@ -819,9 +894,9 @@ const createStyles = (colors, shadows, isDark) =>
     },
     floatingPickedWrap: {
       position: 'absolute',
-      bottom: 12,
-      left: 12,
-      right: 12,
+      bottom: 10,
+      left: 10,
+      right: 60,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
@@ -831,22 +906,22 @@ const createStyles = (colors, shadows, isDark) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 7,
+      gap: 6,
       backgroundColor: '#dc2626',
-      paddingVertical: 10,
-      paddingHorizontal: 14,
-      borderRadius: 12,
+      paddingVertical: 9,
+      paddingHorizontal: 12,
+      borderRadius: 11,
       ...shadows.md,
     },
     floatingPickedText: {
       color: '#ffffff',
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: '800',
     },
     floatingPickedClose: {
-      width: 38,
-      height: 38,
-      borderRadius: 12,
+      width: 36,
+      height: 36,
+      borderRadius: 11,
       backgroundColor: 'rgba(15, 23, 42, 0.85)',
       alignItems: 'center',
       justifyContent: 'center',
@@ -856,42 +931,42 @@ const createStyles = (colors, shadows, isDark) =>
       backgroundColor: colors.bgCard,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 14,
-      padding: 12,
-      marginBottom: 10,
+      borderRadius: 12,
+      padding: 10,
+      marginBottom: 8,
       ...shadows.sm,
     },
     selectedHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 8,
-      marginBottom: 5,
+      gap: 6,
+      marginBottom: 4,
     },
     selectedBadge: {
-      paddingHorizontal: 8,
-      paddingVertical: 2.5,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
       borderRadius: 6,
     },
     selectedBadgeText: {
       color: '#ffffff',
-      fontSize: 11,
+      fontSize: 10.5,
       fontWeight: '700',
     },
     selectedTicket: {
       flex: 1,
-      fontSize: 12,
+      fontSize: 11.5,
       fontWeight: '700',
       color: colors.primary,
     },
     selectedTitle: {
-      fontSize: 14,
+      fontSize: 13.5,
       fontWeight: '800',
       color: colors.textMain,
       marginBottom: 2,
     },
     selectedLocation: {
-      fontSize: 12,
+      fontSize: 11.5,
       color: colors.textMuted,
       marginBottom: 8,
     },
@@ -904,14 +979,14 @@ const createStyles = (colors, shadows, isDark) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      gap: 5,
       backgroundColor: colors.primary,
-      paddingVertical: 8,
-      borderRadius: 9,
+      paddingVertical: 7,
+      borderRadius: 8,
     },
     selectedBtnText: {
       color: '#ffffff',
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: '700',
     },
     selectedBtnSecondary: {
@@ -919,28 +994,28 @@ const createStyles = (colors, shadows, isDark) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      gap: 5,
       backgroundColor: colors.primarySubtle,
-      paddingVertical: 8,
-      borderRadius: 9,
+      paddingVertical: 7,
+      borderRadius: 8,
     },
     selectedBtnSecondaryText: {
       color: colors.primary,
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: '700',
     },
     bottomActionsRow: {
       flexDirection: 'row',
-      gap: 10,
+      gap: 8,
     },
     btnReportMain: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 12,
-      borderRadius: 12,
-      gap: 7,
+      paddingVertical: 11,
+      borderRadius: 11,
+      gap: 6,
       backgroundColor: colors.cne,
       ...shadows.sm,
     },
@@ -949,15 +1024,15 @@ const createStyles = (colors, shadows, isDark) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 12,
-      borderRadius: 12,
-      gap: 7,
+      paddingVertical: 11,
+      borderRadius: 11,
+      gap: 6,
       backgroundColor: colors.primaryDark,
       ...shadows.sm,
     },
     btnBottomText: {
       color: '#ffffff',
-      fontSize: 13.5,
+      fontSize: 13,
       fontWeight: '800',
     },
   })
