@@ -39,7 +39,7 @@ const URGENCIES = [
 
 const MAX_PHOTOS = 3
 
-export default function ReportScreen({ navigation }) {
+export default function ReportScreen({ navigation, route }) {
   const { colors: themeColors, shadows } = useAppTheme()
   const styles = useMemo(() => createStyles(themeColors, shadows), [themeColors, shadows])
   const [category, setCategory] = useState('Inundación')
@@ -62,6 +62,17 @@ export default function ReportScreen({ navigation }) {
   useEffect(() => {
     loadUser()
   }, [])
+
+  useEffect(() => {
+    const paramLat = Number(route?.params?.lat)
+    const paramLng = Number(route?.params?.lng)
+    if (Number.isFinite(paramLat) && Number.isFinite(paramLng)) {
+      setLat(paramLat)
+      setLng(paramLng)
+      setGpsAccuracy(15)
+      setLocation(`Ubicación marcada en mapa (${paramLat.toFixed(4)}, ${paramLng.toFixed(4)})`)
+    }
+  }, [route?.params?.lat, route?.params?.lng])
 
   const loadUser = async () => {
     const user = await getCurrentUser()
