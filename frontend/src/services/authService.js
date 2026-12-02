@@ -150,6 +150,7 @@ export const uploadAvatar = async (file) => {
     formData.append('file', file)
     const res = await fetch(`${getApiOrigin()}/api/auth/upload-avatar`, {
       method: 'POST',
+      headers: getAuthHeaders(),
       body: formData
     })
     if (res.ok) {
@@ -165,7 +166,10 @@ export const updateOfficialProfile = async (profileData) => {
   try {
     const res = await fetch(`${API_BASE}/auth/profile`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
       body: JSON.stringify(profileData)
     })
 

@@ -67,7 +67,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("OfficialOnly", policy =>
+        policy.RequireAuthenticatedUser()
+              .RequireClaim("userType", "Official"));
+});
 
 // Swagger / OpenAPI
 builder.Services.AddEndpointsApiExplorer();
@@ -135,7 +140,7 @@ contentTypeProvider.Mappings[".mp3"] = "audio/mpeg";
 app.UseStaticFiles(new StaticFileOptions
 {
     ContentTypeProvider = contentTypeProvider,
-    ServeUnknownFileTypes = true,
+    ServeUnknownFileTypes = false,
     OnPrepareResponse = ctx =>
     {
         ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = "*";

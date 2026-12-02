@@ -30,7 +30,7 @@ public class NotificationsController : ControllerBase
     }
 
     // DELETE: api/notifications/5
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DismissNotification(int id)
     {
@@ -47,7 +47,7 @@ public class NotificationsController : ControllerBase
     }
 
     // POST: api/notifications/reset
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPost("reset")]
     public async Task<IActionResult> ResetNotifications()
     {
@@ -104,7 +104,7 @@ public class NotificationsController : ControllerBase
     }
 
     // POST: api/notifications/wipe
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPost("wipe")]
     public async Task<IActionResult> WipeNotifications()
     {

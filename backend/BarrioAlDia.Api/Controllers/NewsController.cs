@@ -108,7 +108,7 @@ public class NewsController : ControllerBase
     }
 
     // POST: api/news
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPost]
     public async Task<IActionResult> CreateNews([FromBody] CreateNewsDto dto)
     {
@@ -161,7 +161,7 @@ public class NewsController : ControllerBase
     }
 
     // POST: api/news/wipe
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPost("wipe")]
     public async Task<IActionResult> WipeAllNews()
     {
@@ -171,7 +171,7 @@ public class NewsController : ControllerBase
     }
 
     // DELETE: api/news/{id}
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteNews(int id)
     {

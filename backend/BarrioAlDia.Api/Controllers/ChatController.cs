@@ -134,7 +134,7 @@ public class ChatController : ControllerBase
     }
 
     // POST: api/chat/wipe
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPost("wipe")]
     public async Task<IActionResult> WipeAllChatMessages()
     {

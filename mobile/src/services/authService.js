@@ -33,8 +33,19 @@ export const uploadAvatar = async (imageUri) => {
       type: 'image/jpeg'
     })
 
+    const headers = {}
+    try {
+      const token = await AsyncStorage.getItem(TOKEN_KEY)
+      if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+        headers.Authorization = `Bearer ${token}`
+      }
+    } catch {
+      // Ignorar
+    }
+
     const res = await fetch(`${base}/auth/upload-avatar`, {
       method: 'POST',
+      headers,
       body: formData
     })
     if (res.ok) {
@@ -243,9 +254,19 @@ export const updateUserProfile = async (profileData) => {
       userType: merged.userType || (merged.badgeNumber ? 'Official' : 'Citizen')
     }
 
+    const headers = { 'Content-Type': 'application/json' }
+    try {
+      const token = await AsyncStorage.getItem(TOKEN_KEY)
+      if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+        headers.Authorization = `Bearer ${token}`
+      }
+    } catch {
+      // Ignorar
+    }
+
     const res = await fetch(`${base}/auth/profile`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload)
     })
 

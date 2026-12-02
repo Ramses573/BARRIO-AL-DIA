@@ -302,7 +302,7 @@ public class IncidentsController : ControllerBase
     }
 
     // PATCH: api/incidents/5/status
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateIncidentStatus(int id, [FromBody] UpdateIncidentStatusDto dto)
     {
@@ -414,7 +414,7 @@ public class IncidentsController : ControllerBase
 
     // POST: api/incidents/wipe
     // Permite realizar un barrido completo de datos para pruebas limpias de flujo
-    [Authorize]
+    [Authorize(Policy = "OfficialOnly")]
     [HttpPost("wipe")]
     public async Task<IActionResult> WipeIncidents()
     {

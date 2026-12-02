@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -60,47 +61,42 @@ public class AuthController : ControllerBase
     }
 
     // PUT: api/auth/profile
+    [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
     {
-        var username = dto.Username?.Trim().ToLower();
+        var currentUsername = (User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name)?.Trim().ToLower();
+        var isOfficial = string.Equals(User.FindFirstValue("userType"), "Official", StringComparison.OrdinalIgnoreCase);
+
+        if (string.IsNullOrEmpty(currentUsername))
+        {
+            return Unauthorized(new { message = "Token sin identidad válida." });
+        }
+
+        var requestedUsername = dto.Username?.Trim().ToLower();
+        var targetUsername = isOfficial && !string.IsNullOrEmpty(requestedUsername)
+            ? requestedUsername
+            : currentUsername;
+
         var user = await _context.OfficialUsers.FirstOrDefaultAsync(u =>
-            (dto.Id.HasValue && u.Id == dto.Id.Value) ||
-            (!string.IsNullOrEmpty(username) && u.Username.ToLower() == username));
+            (isOfficial && dto.Id.HasValue && u.Id == dto.Id.Value) ||
+            u.Username.ToLower() == targetUsername);
 
         if (user == null)
         {
-            if (string.IsNullOrEmpty(username))
-            {
-                return NotFound(new { message = "Usuario no encontrado en la base de datos." });
-            }
+            return NotFound(new { message = "Usuario no encontrado en la base de datos." });
+        }
 
-            // Crear perfil comunitario o de funcionario si aún no existe en SQL Server
-            user = new Models.OfficialUser
-            {
-                Username = username,
-                FullName = string.IsNullOrWhiteSpace(dto.FullName) ? username : dto.FullName.Trim(),
-                Role = string.IsNullOrWhiteSpace(dto.Role) ? "Vecino Comunitario" : dto.Role.Trim(),
-                Entity = string.IsNullOrWhiteSpace(dto.Entity) ? "Comunidad Barrio al Día" : dto.Entity.Trim(),
-                Email = string.IsNullOrWhiteSpace(dto.Email) ? $"{username}@comunidad.cr" : dto.Email.Trim(),
-                BadgeNumber = string.IsNullOrWhiteSpace(dto.BadgeNumber) ? $"VEC-{DateTime.UtcNow.Ticks % 10000}" : dto.BadgeNumber.Trim(),
-                PasswordHash = string.Empty,
-                UserType = string.IsNullOrWhiteSpace(dto.UserType) ? "Citizen" : dto.UserType.Trim(),
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            user.PasswordHash = _passwordHasher.HashPassword(
-                user,
-                string.IsNullOrWhiteSpace(dto.Password) ? Guid.NewGuid().ToString("N") : dto.Password
-            );
-            _context.OfficialUsers.Add(user);
+        if (!isOfficial && !string.Equals(user.Username, currentUsername, StringComparison.OrdinalIgnoreCase))
+        {
+            return Forbid();
         }
 
         if (!string.IsNullOrWhiteSpace(dto.FullName)) user.FullName = dto.FullName.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.Role)) user.Role = dto.Role.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.Entity)) user.Entity = dto.Entity.Trim();
+        if (isOfficial && !string.IsNullOrWhiteSpace(dto.Role)) user.Role = dto.Role.Trim();
+        if (isOfficial && !string.IsNullOrWhiteSpace(dto.Entity)) user.Entity = dto.Entity.Trim();
         if (!string.IsNullOrWhiteSpace(dto.Email)) user.Email = dto.Email.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.BadgeNumber)) user.BadgeNumber = dto.BadgeNumber.Trim();
+        if (isOfficial && !string.IsNullOrWhiteSpace(dto.BadgeNumber)) user.BadgeNumber = dto.BadgeNumber.Trim();
         if (!string.IsNullOrWhiteSpace(dto.Password)) user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
         if (dto.AvatarUrl != null) user.AvatarUrl = dto.AvatarUrl.Trim();
         if (dto.PhoneNumber != null) user.PhoneNumber = dto.PhoneNumber.Trim();
@@ -110,14 +106,21 @@ public class AuthController : ControllerBase
         if (dto.Bio != null) user.Bio = dto.Bio.Trim();
         if (dto.WorkSchedule != null) user.WorkSchedule = dto.WorkSchedule.Trim();
         if (dto.EmergencyContact != null) user.EmergencyContact = dto.EmergencyContact.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.UserType)) user.UserType = dto.UserType.Trim();
+        if (isOfficial && !string.IsNullOrWhiteSpace(dto.UserType)) user.UserType = dto.UserType.Trim();
 
         await _context.SaveChangesAsync();
 
         return Ok(MapToDto(user));
     }
 
+    private static readonly HashSet<string> AllowedAvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp"
+    };
+    private const long MaxAvatarBytes = 5 * 1024 * 1024;
+
     // POST: api/auth/upload-avatar
+    [Authorize]
     [HttpPost("upload-avatar")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadAvatar([FromForm] IFormFile? file)
@@ -127,15 +130,25 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = "Imagen no provista o vacía." });
         }
 
+        if (file.Length > MaxAvatarBytes)
+        {
+            return BadRequest(new { message = "La imagen supera el tamaño máximo permitido de 5 MB." });
+        }
+
+        var ext = Path.GetExtension(file.FileName);
+        if (string.IsNullOrEmpty(ext)) ext = ".jpg";
+        if (!AllowedAvatarExtensions.Contains(ext))
+        {
+            return BadRequest(new { message = "Formato no permitido. Usa JPG, PNG o WebP." });
+        }
+
         var avatarsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "avatars");
         if (!Directory.Exists(avatarsDir))
         {
             Directory.CreateDirectory(avatarsDir);
         }
 
-        var ext = Path.GetExtension(file.FileName);
-        if (string.IsNullOrEmpty(ext)) ext = ".jpg";
-        var fileName = $"avatar_{DateTime.UtcNow.Ticks}_{Guid.NewGuid().ToString()[..6]}{ext}";
+        var fileName = $"avatar_{DateTime.UtcNow.Ticks}_{Guid.NewGuid().ToString()[..6]}{ext.ToLowerInvariant()}";
         var filePath = Path.Combine(avatarsDir, fileName);
 
         using (var stream = new FileStream(filePath, FileMode.Create))
@@ -151,6 +164,7 @@ public class AuthController : ControllerBase
     }
 
     // GET: api/auth/officials
+    [Authorize(Policy = "OfficialOnly")]
     [HttpGet("officials")]
     public async Task<IActionResult> GetOfficials()
     {
@@ -267,7 +281,10 @@ public class AuthController : ControllerBase
         {
             new Claim(JwtRegisteredClaimNames.Sub, official.Username),
             new Claim(JwtRegisteredClaimNames.Email, official.Email),
+            new Claim(ClaimTypes.NameIdentifier, official.Id.ToString()),
+            new Claim(ClaimTypes.Name, official.Username),
             new Claim("role", official.Role),
+            new Claim("userType", official.UserType ?? "Official"),
             new Claim("entity", official.Entity),
             new Claim("fullName", official.FullName),
             new Claim("badge", official.BadgeNumber)
