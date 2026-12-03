@@ -257,11 +257,11 @@ public class IncidentsController : ControllerBase
         {
             Title = dto.Title,
             Category = dto.Category,
-            Location = dto.Location,
+            Location = cleanLocation,
             Lat = lat,
             Lng = lng,
             Date = DateTime.Now.ToString("yyyy-MM-dd"),
-            Description = dto.Description,
+            Description = cleanDescription,
             Priority = dto.Priority,
             Status = "Pendiente",
             IsAnonymous = dto.IsAnonymous,
