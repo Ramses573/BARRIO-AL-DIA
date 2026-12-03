@@ -120,9 +120,9 @@
 
 .thor-quick-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.55rem 0.75rem;
-  overflow-x: auto;
   border-bottom: 1px solid var(--border-color, #e2e8f0);
   background: var(--bg-page, #f8fafc);
 }
