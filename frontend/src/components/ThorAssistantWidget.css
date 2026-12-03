@@ -11,14 +11,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 76px;
-  height: 76px;
+  width: 112px;
+  height: 112px;
   padding: 0;
   border-radius: 50%;
   border: 3px solid #ffffff;
   background: #ffffff;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(109, 40, 217, 0.38);
+  box-shadow: 0 12px 30px rgba(109, 40, 217, 0.42);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -54,9 +54,9 @@
 .thor-window {
   position: absolute;
   bottom: 0;
-  left: 90px;
+  left: 126px;
   width: 350px;
-  max-width: calc(100vw - 116px);
+  max-width: calc(100vw - 148px);
   height: 470px;
   max-height: 76vh;
   background: var(--bg-card, #ffffff);
@@ -231,12 +231,12 @@
   }
 
   .thor-fab-btn {
-    width: 64px;
-    height: 64px;
+    width: 88px;
+    height: 88px;
   }
 
   .thor-window {
-    bottom: 78px;
+    bottom: 100px;
     left: 0;
     max-width: calc(100vw - 28px);
   }
