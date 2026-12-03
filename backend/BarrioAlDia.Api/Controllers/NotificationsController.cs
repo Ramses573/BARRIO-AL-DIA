@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using BarrioAlDia.Api.Data;
+using BarrioAlDia.Api.Hubs;
 using BarrioAlDia.Api.Models;
 
 namespace BarrioAlDia.Api.Controllers;
@@ -11,10 +13,12 @@ namespace BarrioAlDia.Api.Controllers;
 public class NotificationsController : ControllerBase
 {
     private readonly BarrioDbContext _context;
+    private readonly IHubContext<ChatHub> _hubContext;
 
-    public NotificationsController(BarrioDbContext context)
+    public NotificationsController(BarrioDbContext context, IHubContext<ChatHub> hubContext)
     {
         _context = context;
+        _hubContext = hubContext;
     }
 
     // GET: api/notifications
@@ -27,6 +31,37 @@ public class NotificationsController : ControllerBase
             .ToListAsync();
 
         return Ok(list);
+    }
+
+    // POST: api/notifications
+    [Authorize(Policy = "OfficialOnly")]
+    [HttpPost]
+    public async Task<IActionResult> CreateNotification([FromBody] Notification dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Title) || string.IsNullOrWhiteSpace(dto.Location))
+        {
+            return BadRequest(new { message = "Título y ubicación son obligatorios." });
+        }
+
+        var item = new Notification
+        {
+            Title = dto.Title.Trim(),
+            Category = string.IsNullOrWhiteSpace(dto.Category) ? "Comunal" : dto.Category.Trim(),
+            Location = dto.Location.Trim(),
+            Date = string.IsNullOrWhiteSpace(dto.Date) ? DateTime.Now.ToString("yyyy-MM-dd") : dto.Date.Trim(),
+            Time = string.IsNullOrWhiteSpace(dto.Time) ? DateTime.Now.ToString("h:mm tt") : dto.Time.Trim(),
+            RiskLevel = string.IsNullOrWhiteSpace(dto.RiskLevel) ? "RIESGO MEDIO" : dto.RiskLevel.Trim(),
+            Description = dto.Description?.Trim() ?? string.Empty,
+            Recommendation = dto.Recommendation?.Trim() ?? "Seguir las indicaciones de las autoridades locales.",
+            Status = string.IsNullOrWhiteSpace(dto.Status) ? "Reporte reciente" : dto.Status.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.Notifications.Add(item);
+        await _context.SaveChangesAsync();
+        await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
+
+        return Ok(item);
     }
 
     // DELETE: api/notifications/5
@@ -42,6 +77,7 @@ public class NotificationsController : ControllerBase
 
         _context.Notifications.Remove(item);
         await _context.SaveChangesAsync();
+        await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
 
         return Ok(new { message = $"Alerta comunitaria #{id} descartada del sistema." });
     }
@@ -53,6 +89,7 @@ public class NotificationsController : ControllerBase
     {
         _context.Notifications.RemoveRange(_context.Notifications);
         await _context.SaveChangesAsync();
+        await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
 
         var initialList = new List<Notification>
         {
@@ -99,6 +136,7 @@ public class NotificationsController : ControllerBase
 
         _context.Notifications.AddRange(initialList);
         await _context.SaveChangesAsync();
+        await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
 
         return Ok(initialList);
     }
@@ -110,6 +148,7 @@ public class NotificationsController : ControllerBase
     {
         _context.Notifications.RemoveRange(_context.Notifications);
         await _context.SaveChangesAsync();
+        await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
 
         try
         {

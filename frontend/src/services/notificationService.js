@@ -90,6 +90,21 @@ export const addNotification = (item) => {
   }
   const updated = [newNotif, ...current]
   saveNotifications(updated)
+
+  // Sincronizar con backend .NET 9 en segundo plano
+  try {
+    fetch(`${API_BASE}/notifications`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify(newNotif)
+    }).catch(() => {})
+  } catch {
+    // Fallback offline
+  }
+
   return newNotif
 }
 

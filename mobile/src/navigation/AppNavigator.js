@@ -7,6 +7,7 @@ import OfflineSyncBanner from '../components/OfflineSyncBanner'
 import { isAuthenticated, logout } from '../services/authService'
 
 import NewsFeedScreen from '../screens/NewsFeedScreen'
+import AlertsScreen from '../screens/AlertsScreen'
 import MapScreen from '../screens/MapScreen'
 import ReportScreen from '../screens/ReportScreen'
 import TrackScreen from '../screens/TrackScreen'
@@ -90,6 +91,8 @@ export default function AppNavigator() {
           let iconName
           if (route.name === 'Noticias') {
             iconName = focused ? 'newspaper' : 'newspaper-outline'
+          } else if (route.name === 'Alertas') {
+            iconName = focused ? 'notifications' : 'notifications-outline'
           } else if (route.name === 'Mapa') {
             iconName = focused ? 'map' : 'map-outline'
           } else if (route.name === 'Reportar') {
@@ -111,6 +114,14 @@ export default function AppNavigator() {
         options={{
           title: 'Boletín Cantonal',
           tabBarLabel: 'Noticias'
+        }}
+      />
+      <Tab.Screen
+        name="Alertas"
+        component={AlertsScreen}
+        options={{
+          title: 'Alertas en Vivo',
+          tabBarLabel: 'Alertas'
         }}
       />
       <Tab.Screen

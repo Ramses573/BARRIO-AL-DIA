@@ -16,7 +16,8 @@ import {
   Bell,
   Sparkles
 } from 'lucide-react'
-import { getNotifications, dismissNotification, resetNotifications, fetchNotificationsFromApi } from '../services/notificationService'
+import { getNotifications, addNotification, dismissNotification, resetNotifications, fetchNotificationsFromApi } from '../services/notificationService'
+import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
 import './Notifications.css'
 
@@ -26,6 +27,13 @@ export default function Notifications() {
   const [selectedNotif, setSelectedNotif] = useState(notifications[0] || null)
   const [isVibrating, setIsVibrating] = useState(false)
   const [showPreferences, setShowPreferences] = useState(false)
+  const [showCreateAlert, setShowCreateAlert] = useState(false)
+  const [newAlertTitle, setNewAlertTitle] = useState('')
+  const [newAlertLocation, setNewAlertLocation] = useState('')
+  const [newAlertCategory, setNewAlertCategory] = useState('Inundación')
+  const [newAlertRisk, setNewAlertRisk] = useState('RIESGO MEDIO')
+  const [newAlertDesc, setNewAlertDesc] = useState('')
+  const [newAlertRec, setNewAlertRec] = useState('')
 
   // Preferencias comunitarias guardadas
   const [preferences, setPreferences] = useState(() => {
@@ -53,13 +61,46 @@ export default function Notifications() {
   }, [preferences])
 
   useEffect(() => {
-    fetchNotificationsFromApi().then(data => {
-      if (data && data.length) {
-        setNotifications(data)
-        if (!selectedNotif) setSelectedNotif(data[0])
-      }
-    }).catch(() => {})
+    const loadAlerts = () => {
+      fetchNotificationsFromApi().then(data => {
+        if (Array.isArray(data)) {
+          setNotifications(data)
+          setSelectedNotif(prev => prev || data[0] || null)
+        }
+      }).catch(() => {})
+    }
+
+    loadAlerts()
+    const unsubscribe = subscribeToHubEvent('NotificationsUpdated', loadAlerts)
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe()
+    }
   }, [])
+
+  const handleEmitAlert = (e) => {
+    e.preventDefault()
+    if (!newAlertTitle.trim() || !newAlertLocation.trim()) {
+      addToast('Ingresa título y ubicación para emitir la alerta.', 'warning')
+      return
+    }
+    const created = addNotification({
+      title: newAlertTitle.trim(),
+      category: newAlertCategory,
+      location: newAlertLocation.trim(),
+      riskLevel: newAlertRisk,
+      description: newAlertDesc.trim() || 'Alerta emitida por despacho municipal.',
+      recommendation: newAlertRec.trim() || 'Tomar precauciones y seguir rutas alternas.'
+    })
+    setNotifications(prev => [created, ...prev])
+    setSelectedNotif(created)
+    setNewAlertTitle('')
+    setNewAlertLocation('')
+    setNewAlertDesc('')
+    setNewAlertRec('')
+    setShowCreateAlert(false)
+    playPushAlertSound()
+    addToast('Alerta comunitaria emitida en tiempo real.', 'success')
+  }
 
   // Reproductor de sonido sintético de alerta push
   const playPushAlertSound = () => {
@@ -180,6 +221,14 @@ export default function Notifications() {
               <button
                 type="button"
                 className="btn-play-sound"
+                onClick={() => setShowCreateAlert(!showCreateAlert)}
+                title="Publicar una alerta comunitaria real en tiempo real (Web y Móvil)"
+              >
+                <Bell size={16} className="inline-icon" /> {showCreateAlert ? 'Cerrar Formulario' : 'Emitir Alerta Real'}
+              </button>
+              <button
+                type="button"
+                className="btn-play-sound"
                 onClick={playPushAlertSound}
                 title="Probar sonido sintetizado de notificación y pulso háptico"
               >
@@ -195,6 +244,71 @@ export default function Notifications() {
               </button>
             </div>
           </div>
+
+          {showCreateAlert && (
+            <form onSubmit={handleEmitAlert} className="prefs-panel" style={{ marginTop: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                <input
+                  type="text"
+                  placeholder="Título de la alerta (ej. Paso cerrado en El Carmen)"
+                  value={newAlertTitle}
+                  onChange={(e) => setNewAlertTitle(e.target.value)}
+                  style={{ padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid var(--border-color)' }}
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Ubicación (ej. Cartago Centro, Calle 4)"
+                  value={newAlertLocation}
+                  onChange={(e) => setNewAlertLocation(e.target.value)}
+                  style={{ padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid var(--border-color)' }}
+                  required
+                />
+                <select
+                  value={newAlertCategory}
+                  onChange={(e) => setNewAlertCategory(e.target.value)}
+                  style={{ padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid var(--border-color)' }}
+                >
+                  <option value="Inundación">Inundación</option>
+                  <option value="Accidente">Accidente</option>
+                  <option value="Calles dañadas">Calles dañadas</option>
+                  <option value="Poste sin luz">Poste sin luz</option>
+                  <option value="Incendio">Incendio</option>
+                  <option value="Inseguridad">Inseguridad</option>
+                </select>
+                <select
+                  value={newAlertRisk}
+                  onChange={(e) => setNewAlertRisk(e.target.value)}
+                  style={{ padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid var(--border-color)' }}
+                >
+                  <option value="RIESGO ALTO">RIESGO ALTO</option>
+                  <option value="RIESGO MEDIO">RIESGO MEDIO</option>
+                  <option value="RIESGO BAJO">RIESGO BAJO</option>
+                </select>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
+                <input
+                  type="text"
+                  placeholder="Descripción breve de la situación"
+                  value={newAlertDesc}
+                  onChange={(e) => setNewAlertDesc(e.target.value)}
+                  style={{ padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid var(--border-color)' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Recomendación oficial para vecinos"
+                  value={newAlertRec}
+                  onChange={(e) => setNewAlertRec(e.target.value)}
+                  style={{ padding: '0.55rem 0.75rem', borderRadius: 8, border: '1px solid var(--border-color)' }}
+                />
+              </div>
+              <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="submit" className="btn-play-sound">
+                  <BellRing size={15} className="inline-icon" /> Publicar Alerta en Vivo
+                </button>
+              </div>
+            </form>
+          )}
         </div>
 
         {/* Tira Selectora de Alertas Activas */}
