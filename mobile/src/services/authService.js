@@ -69,51 +69,118 @@ export const login = async (identifier, password) => {
   if (!passClean) return { success: false, error: 'Ingresa tu contraseña.' }
 
   try {
-    const res = await apiPost('/auth/login', { username: idClean, password: passClean })
-    const userObj = res?.official || res?.user
-    if (res && res.token && userObj) {
+    const base = await getApiBase()
+    const response = await fetch(`${base}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: idClean, password: passClean })
+    })
+    const res = await response.json().catch(() => ({}))
+
+    if (response.ok && res && res.token) {
+      const userObj = res.official || res.user
       await AsyncStorage.setItem(TOKEN_KEY, res.token)
-      await AsyncStorage.setItem(USER_KEY, JSON.stringify(userObj))
+      if (userObj) {
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(userObj))
+      }
       return { success: true, user: userObj }
     }
-    return { success: false, error: 'Credenciales incorrectas.' }
+
+    if (response.status === 403 && res?.requiresVerification) {
+      return {
+        success: false,
+        requiresVerification: true,
+        email: res.email || idClean,
+        error: res.message || 'Debes verificar tu correo electrónico antes de ingresar.'
+      }
+    }
+
+    return { success: false, error: res?.message || 'Credenciales incorrectas.' }
   } catch {
     return { success: false, error: 'No se pudo conectar con el servidor.' }
   }
 }
 
-export const registerCitizen = async ({ fullName, username, email, phone, canton, barrio, password }) => {
+export const registerCitizen = async ({ fullName, username, email, phone, canton, barrio }) => {
   if (!fullName || !fullName.trim()) return { success: false, error: 'El nombre completo es obligatorio.' }
   if (!email || !email.trim() || !email.includes('@')) return { success: false, error: 'Ingresa un correo electrónico válido.' }
   if (!canton || !canton.trim()) return { success: false, error: 'Selecciona tu cantón.' }
-  if (!password || !password.trim()) return { success: false, error: 'La contraseña es requerida.' }
 
   const cleanUser = (username || fullName.toLowerCase().replace(/\s+/g, '.')).trim()
-  const cleanPass = password.trim()
 
   try {
-    const res = await apiPost('/auth/register', {
-      username: cleanUser,
-      password: cleanPass,
-      fullName: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      phoneNumber: (phone || '').trim(),
-      canton: canton.trim(),
-      neighborhood: (barrio || '').trim(),
-      role: 'Vecino Comunitario',
-      entity: 'Comunidad Barrio al Día',
-      userType: 'Citizen'
+    const base = await getApiBase()
+    const response = await fetch(`${base}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: cleanUser,
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phoneNumber: (phone || '').trim(),
+        canton: canton.trim(),
+        neighborhood: (barrio || '').trim(),
+        role: 'Vecino Comunitario',
+        entity: 'Comunidad Barrio al Día',
+        userType: 'Citizen'
+      })
     })
+    const res = await response.json().catch(() => ({}))
 
-    const userObj = res?.official || res?.user
-    if (res && res.token && userObj) {
-      await AsyncStorage.setItem(TOKEN_KEY, res.token)
-      await AsyncStorage.setItem(USER_KEY, JSON.stringify(userObj))
-      return { success: true, user: userObj }
+    if (response.ok && res?.requiresVerification) {
+      return {
+        success: true,
+        requiresVerification: true,
+        email: res.email,
+        username: res.username,
+        message: res.message
+      }
     }
-    return { success: false, error: 'No se pudo completar el registro en el servidor.' }
+
+    return { success: false, error: res?.message || 'No se pudo completar el registro en el servidor.' }
   } catch {
     return { success: false, error: 'No se pudo conectar con el servidor para registrar la cuenta.' }
+  }
+}
+
+export const verifyEmail = async (email, code) => {
+  try {
+    const base = await getApiBase()
+    const response = await fetch(`${base}/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim(), code: code.trim() })
+    })
+    const res = await response.json().catch(() => ({}))
+    if (response.ok) {
+      return { success: true, ...res }
+    }
+    return { success: false, error: res?.message || 'Código inválido o expirado.' }
+  } catch {
+    return { success: false, error: 'No se pudo conectar con el servidor.' }
+  }
+}
+
+export const changePassword = async (currentPassword, newPassword) => {
+  try {
+    const base = await getApiBase()
+    const token = await AsyncStorage.getItem(TOKEN_KEY)
+    const response = await fetch(`${base}/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ currentPassword, newPassword })
+    })
+    const res = await response.json().catch(() => ({}))
+    if (response.ok && res?.official) {
+      await AsyncStorage.setItem(USER_KEY, JSON.stringify(res.official))
+      return { success: true, user: res.official, message: res.message }
+    }
+    return { success: false, error: res?.message || 'No se pudo cambiar la contraseña.' }
+  } catch {
+    return { success: false, error: 'No se pudo conectar con el servidor.' }
   }
 }
 

@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Mail;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -52,6 +53,16 @@ public class AuthController : ControllerBase
         {
             official.PasswordHash = _passwordHasher.HashPassword(official, dto.Password);
             await _context.SaveChangesAsync();
+        }
+
+        if (!official.EmailVerified)
+        {
+            return StatusCode(403, new
+            {
+                requiresVerification = true,
+                email = official.Email,
+                message = "Debes verificar tu correo electrónico con el código enviado antes de iniciar sesión."
+            });
         }
 
         // Generar Token JWT
@@ -183,9 +194,9 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterOfficialDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Username) || string.IsNullOrWhiteSpace(dto.Password) || string.IsNullOrWhiteSpace(dto.Email))
+        if (string.IsNullOrWhiteSpace(dto.Username) || string.IsNullOrWhiteSpace(dto.Email))
         {
-            return BadRequest(new { message = "Nombre de usuario, correo electrónico y contraseña requeridos." });
+            return BadRequest(new { message = "Nombre de usuario y correo electrónico requeridos." });
         }
 
         var username = dto.Username.Trim().ToLower();
@@ -206,6 +217,9 @@ public class AuthController : ControllerBase
             return Conflict(new { message = $"El correo '{email}' ya se encuentra registrado." });
         }
 
+        var verificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        var tempPassword = GenerateTempPassword();
+
         var official = new Models.OfficialUser
         {
             Username = username,
@@ -225,22 +239,142 @@ public class AuthController : ControllerBase
             UserType = string.IsNullOrWhiteSpace(dto.UserType) ? "Official" : dto.UserType.Trim(),
             PasswordHash = string.Empty,
             IsActive = true,
+            EmailVerified = false,
+            VerificationCode = verificationCode,
+            VerificationExpiresAt = DateTime.UtcNow.AddHours(24),
+            MustChangePassword = true,
             CreatedAt = DateTime.UtcNow
         };
-        official.PasswordHash = _passwordHasher.HashPassword(official, dto.Password);
+        official.PasswordHash = _passwordHasher.HashPassword(official, tempPassword);
 
         _context.OfficialUsers.Add(official);
         await _context.SaveChangesAsync();
 
-        await _emailService.SendWelcomeEmailAsync(official.Email, official.FullName, official.Username, official.UserType);
+        var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
+        var verificationLink = $"{publicWeb.TrimEnd('/')}/verify?email={Uri.EscapeDataString(official.Email)}&code={verificationCode}";
 
-        var token = GenerateJwtToken(official);
+        var emailSent = await _emailService.SendWelcomeEmailAsync(
+            official.Email,
+            official.FullName,
+            official.Username,
+            official.UserType,
+            verificationCode,
+            tempPassword,
+            verificationLink
+        );
 
-        return Ok(new AuthResponseDto
+        return Ok(new
         {
-            Token = token,
-            Official = MapToDto(official)
+            requiresVerification = true,
+            emailSent,
+            email = official.Email,
+            username = official.Username,
+            message = "Cuenta creada. Revisa tu correo para verificar la cuenta con el enlace/código y obtener tu contraseña temporal."
         });
+    }
+
+    // POST: api/auth/verify-email
+    [HttpPost("verify-email")]
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Code))
+        {
+            return BadRequest(new { message = "Correo y código de verificación requeridos." });
+        }
+
+        var emailClean = dto.Email.Trim().ToLower();
+        var codeClean = dto.Code.Trim();
+
+        var user = await _context.OfficialUsers.FirstOrDefaultAsync(u =>
+            u.Email.ToLower() == emailClean || u.Username.ToLower() == emailClean);
+
+        if (user == null)
+        {
+            return NotFound(new { message = "No existe ninguna cuenta asociada a ese correo." });
+        }
+
+        if (user.EmailVerified)
+        {
+            return Ok(new { verified = true, message = "La cuenta ya estaba verificada. Inicia sesión con tu contraseña temporal." });
+        }
+
+        if (user.VerificationCode != codeClean || !user.VerificationExpiresAt.HasValue || user.VerificationExpiresAt.Value < DateTime.UtcNow)
+        {
+            return BadRequest(new { message = "El código de verificación es incorrecto o ha expirado." });
+        }
+
+        user.EmailVerified = true;
+        user.VerificationCode = null;
+        user.VerificationExpiresAt = null;
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            verified = true,
+            email = user.Email,
+            username = user.Username,
+            message = "Cuenta verificada correctamente. Ya puedes iniciar sesión con tu contraseña temporal."
+        });
+    }
+
+    // POST: api/auth/change-password
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.CurrentPassword) || string.IsNullOrWhiteSpace(dto.NewPassword))
+        {
+            return BadRequest(new { message = "Debes ingresar la contraseña actual y la nueva contraseña." });
+        }
+
+        if (dto.NewPassword.Trim().Length < 6)
+        {
+            return BadRequest(new { message = "La nueva contraseña debe tener al menos 6 caracteres." });
+        }
+
+        if (dto.CurrentPassword == dto.NewPassword)
+        {
+            return BadRequest(new { message = "La nueva contraseña debe ser distinta de la temporal." });
+        }
+
+        var usernameClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        if (string.IsNullOrWhiteSpace(usernameClaim))
+        {
+            return Unauthorized(new { message = "Sesión inválida." });
+        }
+
+        var user = await _context.OfficialUsers.FirstOrDefaultAsync(u => u.Username.ToLower() == usernameClaim.ToLower());
+        if (user == null)
+        {
+            return NotFound(new { message = "Usuario no encontrado." });
+        }
+
+        if (!VerifyPassword(user, dto.CurrentPassword, out _))
+        {
+            return BadRequest(new { message = "La contraseña actual/temporal no es correcta." });
+        }
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, dto.NewPassword.Trim());
+        user.MustChangePassword = false;
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            success = true,
+            official = MapToDto(user),
+            message = "Contraseña actualizada correctamente."
+        });
+    }
+
+    private static string GenerateTempPassword()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        var suffix = new char[6];
+        for (var i = 0; i < suffix.Length; i++)
+        {
+            suffix[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
+        }
+        return $"Barrio#{new string(suffix)}!";
     }
 
     private static OfficialDto MapToDto(Models.OfficialUser u) => new()
@@ -260,7 +394,9 @@ public class AuthController : ControllerBase
         Bio = u.Bio,
         WorkSchedule = u.WorkSchedule,
         EmergencyContact = u.EmergencyContact,
-        UserType = u.UserType
+        UserType = u.UserType,
+        EmailVerified = u.EmailVerified,
+        MustChangePassword = u.MustChangePassword
     };
 
     private static bool VerifyPassword(Models.OfficialUser official, string password, out bool needsRehash)

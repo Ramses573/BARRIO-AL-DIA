@@ -36,7 +36,6 @@ export default function Login() {
   const [regRole, setRegRole] = useState('Administrador Municipal')
   const [regEntity, setRegEntity] = useState('Municipalidad de Cartago')
   const [regEmail, setRegEmail] = useState('')
-  const [regPassword, setRegPassword] = useState('')
 
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -60,8 +59,15 @@ export default function Login() {
 
       if (result.success) {
         addToast(`¡Bienvenido, ${result.official.fullName}! Sesión autorizada.`, 'success')
-        const destination = location.state?.from?.pathname || '/'
-        navigate(destination, { replace: true })
+        if (result.official?.mustChangePassword) {
+          navigate('/change-password', { replace: true })
+        } else {
+          const destination = location.state?.from?.pathname || '/'
+          navigate(destination, { replace: true })
+        }
+      } else if (result.requiresVerification) {
+        addToast('Debes verificar tu correo antes de iniciar sesión.', 'warning')
+        navigate(`/verify?email=${encodeURIComponent(result.email || username.trim())}`)
       } else {
         setErrorMsg(result.message || 'Credenciales institucionales incorrectas.')
         addToast('No se pudo iniciar sesión. Verifica tus credenciales.', 'error')
@@ -76,7 +82,7 @@ export default function Login() {
     e.preventDefault()
     setErrorMsg('')
 
-    if (!regUsername || !regPassword || !regFullName || !regEmail) {
+    if (!regUsername || !regFullName || !regEmail) {
       setErrorMsg('Por favor completa todos los campos obligatorios, incluido el correo.')
       return
     }
@@ -86,7 +92,6 @@ export default function Login() {
     try {
       const result = await register({
         username: regUsername.trim(),
-        password: regPassword,
         fullName: regFullName.trim(),
         role: regRole.trim(),
         entity: regEntity,
@@ -95,12 +100,11 @@ export default function Login() {
       setLoading(false)
 
       if (result.success) {
-        addToast(`¡Administrador ${result.official.fullName} creado con éxito!`, 'success')
-        const destination = location.state?.from?.pathname || '/'
-        navigate(destination, { replace: true })
+        addToast('Cuenta creada. Revisa tu correo para verificarla y obtener tu contraseña temporal.', 'success')
+        navigate(`/verify?email=${encodeURIComponent(result.email || regEmail.trim())}`)
       } else {
-        setErrorMsg(result.message || 'No se pudo registrar el administrador.')
-        addToast('Error al registrar administrador.', 'error')
+        setErrorMsg(result.message || 'No se pudo registrar la cuenta.')
+        addToast('Error al registrar cuenta.', 'error')
       }
     } catch {
       setLoading(false)
@@ -271,26 +275,16 @@ export default function Login() {
               />
             </div>
 
-            <div className="login-input-group">
-              <label htmlFor="reg-password">
-                <Lock size={14} className="inline-icon text-blue" /> Contraseña *
-              </label>
-              <input
-                id="reg-password"
-                type="password"
-                value={regPassword}
-                onChange={(e) => setRegPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                required
-              />
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', background: 'var(--bg-page)', padding: '0.65rem 0.85rem', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+              Recibirás un enlace/código de verificación y una <strong>contraseña temporal</strong> en tu correo. Al iniciar sesión deberás cambiarla.
             </div>
 
             <button type="submit" className="btn-login-submit" disabled={loading}>
               {loading ? (
-                'Registrando administrador...'
+                'Creando cuenta...'
               ) : (
                 <>
-                  <UserPlus size={16} className="inline-icon" /> Registrar Administrador y Entrar <ArrowRight size={15} />
+                  <UserPlus size={16} className="inline-icon" /> Crear Cuenta y Enviar Código <ArrowRight size={15} />
                 </>
               )}
             </button>

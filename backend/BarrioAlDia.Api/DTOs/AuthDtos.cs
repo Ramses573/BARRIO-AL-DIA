@@ -35,6 +35,8 @@ public class OfficialDto
     public string WorkSchedule { get; set; } = string.Empty;
     public string EmergencyContact { get; set; } = string.Empty;
     public string UserType { get; set; } = "Official";
+    public bool EmailVerified { get; set; }
+    public bool MustChangePassword { get; set; }
 }
 
 public class RegisterOfficialDto
@@ -42,8 +44,7 @@ public class RegisterOfficialDto
     [Required]
     public string Username { get; set; } = string.Empty;
 
-    [Required]
-    public string Password { get; set; } = string.Empty;
+    public string? Password { get; set; }
 
     public string FullName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
@@ -80,4 +81,28 @@ public class UpdateProfileDto
     public string? WorkSchedule { get; set; }
     public string? EmergencyContact { get; set; }
     public string? UserType { get; set; }
+}
+
+public class VerifyEmailDto
+{
+    [Required]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    public string Code { get; set; } = string.Empty;
+}
+
+public class ResendVerificationDto
+{
+    [Required]
+    public string Email { get; set; } = string.Empty;
+}
+
+public class ChangePasswordDto
+{
+    [Required]
+    public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required]
+    public string NewPassword { get; set; } = string.Empty;
 }

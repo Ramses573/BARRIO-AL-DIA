@@ -204,6 +204,10 @@ using (var scope = app.Services.CreateScope())
             IF COL_LENGTH('OfficialUsers', 'WorkSchedule') IS NULL ALTER TABLE OfficialUsers ADD WorkSchedule NVARCHAR(100) NOT NULL DEFAULT '';
             IF COL_LENGTH('OfficialUsers', 'EmergencyContact') IS NULL ALTER TABLE OfficialUsers ADD EmergencyContact NVARCHAR(120) NOT NULL DEFAULT '';
             IF COL_LENGTH('OfficialUsers', 'UserType') IS NULL ALTER TABLE OfficialUsers ADD UserType NVARCHAR(30) NOT NULL DEFAULT 'Official';
+            IF COL_LENGTH('OfficialUsers', 'EmailVerified') IS NULL ALTER TABLE OfficialUsers ADD EmailVerified BIT NOT NULL DEFAULT 1;
+            IF COL_LENGTH('OfficialUsers', 'VerificationCode') IS NULL ALTER TABLE OfficialUsers ADD VerificationCode NVARCHAR(20) NULL;
+            IF COL_LENGTH('OfficialUsers', 'VerificationExpiresAt') IS NULL ALTER TABLE OfficialUsers ADD VerificationExpiresAt DATETIME2 NULL;
+            IF COL_LENGTH('OfficialUsers', 'MustChangePassword') IS NULL ALTER TABLE OfficialUsers ADD MustChangePassword BIT NOT NULL DEFAULT 0;
         ");
     }
     catch (Exception ex)

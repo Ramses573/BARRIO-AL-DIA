@@ -62,5 +62,14 @@ public class OfficialUser
 
     public bool IsActive { get; set; } = true;
 
+    public bool EmailVerified { get; set; } = true;
+
+    [MaxLength(20)]
+    public string? VerificationCode { get; set; }
+
+    public DateTime? VerificationExpiresAt { get; set; }
+
+    public bool MustChangePassword { get; set; } = false;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

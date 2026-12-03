@@ -18,6 +18,8 @@ import {
   getRegisteredCitizens,
   login,
   registerCitizen,
+  verifyEmail,
+  changePassword,
   logout,
   updateUserProfile,
   uploadAvatar,
@@ -57,8 +59,16 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
   const [regCanton, setRegCanton] = useState('Cartago')
   const [regBarrio, setRegBarrio] = useState('')
   const [regPhone, setRegPhone] = useState('')
-  const [regPassword, setRegPassword] = useState('')
   const [loadingReg, setLoadingReg] = useState(false)
+
+  // Verificación de correo y cambio obligatorio de contraseña temporal
+  const [verifyEmailAddr, setVerifyEmailAddr] = useState('')
+  const [verifyCode, setVerifyCode] = useState('')
+  const [loadingVerify, setLoadingVerify] = useState(false)
+  const [currTempPass, setCurrTempPass] = useState('')
+  const [newPersonalPass, setNewPersonalPass] = useState('')
+  const [confirmPersonalPass, setConfirmPersonalPass] = useState('')
+  const [loadingPassChange, setLoadingPassChange] = useState(false)
 
   useEffect(() => {
     loadUserData()
@@ -88,6 +98,9 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
     if (user) {
       setCurrentUser(user)
       await syncEditFields(user)
+      if (user.mustChangePassword) {
+        setActiveTab('change_password')
+      }
     } else {
       setCurrentUser(null)
       setActiveTab('login')
@@ -190,10 +203,20 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       const res = await login(loginIdentifier.trim(), loginPassword.trim())
       if (res.success) {
         setCurrentUser(res.user)
-        Alert.alert('¡Bienvenido!', `Has iniciado sesión como ${res.user.fullName}`)
         setLoginIdentifier('')
-        if (typeof onAuthChange === 'function') onAuthChange(true)
-        setActiveTab('perfil')
+        setLoginPassword('')
+        if (res.user?.mustChangePassword) {
+          setActiveTab('change_password')
+          Alert.alert('Cambio obligatorio', 'Ingresaste con una contraseña temporal. Define tu nueva contraseña para continuar.')
+        } else {
+          Alert.alert('¡Bienvenido!', `Has iniciado sesión como ${res.user.fullName}`)
+          if (typeof onAuthChange === 'function') onAuthChange(true)
+          setActiveTab('perfil')
+        }
+      } else if (res.requiresVerification) {
+        setVerifyEmailAddr(res.email || loginIdentifier.trim())
+        setActiveTab('verify')
+        Alert.alert('Verificación pendiente', res.error || 'Ingresa el código de verificación enviado a tu correo.')
       } else {
         Alert.alert('Error de acceso', res.error || 'Credenciales inválidas.')
       }
@@ -217,10 +240,6 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Campo requerido', 'Por favor ingresa tu barrio o comunidad.')
       return
     }
-    if (!regPassword.trim() || regPassword.trim().length < 6) {
-      Alert.alert('Contraseña requerida', 'Ingresa una contraseña de al menos 6 caracteres.')
-      return
-    }
     setLoadingReg(true)
     try {
       const res = await registerCitizen({
@@ -228,22 +247,21 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         email: regEmail.trim().toLowerCase(),
         canton: regCanton,
         barrio: regBarrio.trim(),
-        phone: regPhone.trim(),
-        password: regPassword.trim()
+        phone: regPhone.trim()
       })
 
       if (res.success) {
-        setCurrentUser(res.user)
-        const updated = await getRegisteredCitizens()
-        setCitizens(updated)
-        if (typeof onAuthChange === 'function') onAuthChange(true)
-        Alert.alert('¡Registro Exitoso!', `Bienvenido a Barrio al Día, ${res.user.fullName}. Te enviamos un correo de bienvenida a ${res.user.email}.`)
+        setVerifyEmailAddr(res.email || regEmail.trim().toLowerCase())
+        setVerifyCode('')
+        setActiveTab('verify')
+        Alert.alert(
+          'Revisa tu correo',
+          `Enviamos un código de verificación y tu contraseña temporal a ${res.email || regEmail}.`
+        )
         setRegFullName('')
         setRegEmail('')
         setRegBarrio('')
         setRegPhone('')
-        setRegPassword('')
-        setActiveTab('perfil')
       } else {
         Alert.alert('Error', res.error || 'No se pudo completar el registro.')
       }
@@ -251,6 +269,55 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Error', 'Error inesperado al registrar el vecino.')
     } finally {
       setLoadingReg(false)
+    }
+  }
+
+  const handleVerifySubmit = async () => {
+    if (!verifyEmailAddr.trim() || !verifyCode.trim()) {
+      Alert.alert('Datos requeridos', 'Ingresa tu correo y el código de 6 dígitos.')
+      return
+    }
+    setLoadingVerify(true)
+    const res = await verifyEmail(verifyEmailAddr, verifyCode)
+    setLoadingVerify(false)
+    if (res.success) {
+      Alert.alert('¡Cuenta verificada!', 'Ahora inicia sesión con tu correo/usuario y la contraseña temporal que llegó a tu correo.')
+      setLoginIdentifier(verifyEmailAddr.trim())
+      setLoginPassword('')
+      setVerifyCode('')
+      setActiveTab('login')
+    } else {
+      Alert.alert('Verificación fallida', res.error || 'Código incorrecto o expirado.')
+    }
+  }
+
+  const handleChangeTempPassword = async () => {
+    if (!currTempPass.trim() || !newPersonalPass.trim() || !confirmPersonalPass.trim()) {
+      Alert.alert('Campos requeridos', 'Completa todos los campos.')
+      return
+    }
+    if (newPersonalPass.trim().length < 6) {
+      Alert.alert('Contraseña corta', 'La nueva contraseña debe tener al menos 6 caracteres.')
+      return
+    }
+    if (newPersonalPass !== confirmPersonalPass) {
+      Alert.alert('No coinciden', 'La confirmación debe coincidir con tu nueva contraseña.')
+      return
+    }
+    setLoadingPassChange(true)
+    const res = await changePassword(currTempPass, newPersonalPass.trim())
+    setLoadingPassChange(false)
+    if (res.success) {
+      setCurrentUser(res.user)
+      await syncEditFields(res.user)
+      setCurrTempPass('')
+      setNewPersonalPass('')
+      setConfirmPersonalPass('')
+      setActiveTab('perfil')
+      Alert.alert('¡Listo!', 'Tu contraseña ha sido actualizada.')
+      if (typeof onAuthChange === 'function') onAuthChange(true)
+    } else {
+      Alert.alert('Error', res.error || 'No se pudo actualizar la contraseña.')
     }
   }
 
@@ -695,15 +762,9 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
             onChangeText={setRegPhone}
           />
 
-          <Text style={styles.inputLabel}>Contraseña de Acceso:</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Contraseña"
-            placeholderTextColor={colors.textMuted}
-            value={regPassword}
-            onChangeText={setRegPassword}
-            secureTextEntry
-          />
+          <Text style={[styles.formSubtitle, { marginBottom: 12, textAlign: 'left' }]}>
+            Te enviaremos un enlace/código de verificación y una contraseña temporal a tu correo.
+          </Text>
 
           <TouchableOpacity
             style={styles.btnPrimary}
@@ -716,7 +777,117 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
             ) : (
               <>
                 <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
-                <Text style={styles.btnPrimaryText}>Registrar y Activar Mi Cuenta</Text>
+                <Text style={styles.btnPrimaryText}>Crear Cuenta y Enviar Código</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* 4. VISTA DE VERIFICAR CORREO */}
+      {activeTab === 'verify' && (
+        <View style={styles.formCard}>
+          <View style={styles.formHeader}>
+            <Ionicons name="mail-open" size={32} color={colors.primary} />
+            <Text style={styles.formTitle}>Verificar Correo</Text>
+            <Text style={styles.formSubtitle}>
+              Ingresa el código de 6 dígitos que enviamos a tu correo junto con tu contraseña temporal.
+            </Text>
+          </View>
+
+          <Text style={styles.inputLabel}>Correo Electrónico (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="correo@gmail.com"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={verifyEmailAddr}
+            onChangeText={setVerifyEmailAddr}
+          />
+
+          <Text style={styles.inputLabel}>Código de Verificación (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ej: 482910"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            maxLength={10}
+            value={verifyCode}
+            onChangeText={setVerifyCode}
+          />
+
+          <TouchableOpacity
+            style={styles.btnPrimary}
+            onPress={handleVerifySubmit}
+            disabled={loadingVerify}
+            activeOpacity={0.8}
+          >
+            {loadingVerify ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <>
+                <Ionicons name="shield-checkmark" size={18} color="#ffffff" />
+                <Text style={styles.btnPrimaryText}>Verificar Cuenta</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* 5. CAMBIO OBLIGATORIO DE CONTRASEÑA TEMPORAL */}
+      {activeTab === 'change_password' && (
+        <View style={styles.formCard}>
+          <View style={styles.formHeader}>
+            <Ionicons name="key" size={32} color={colors.primary} />
+            <Text style={styles.formTitle}>Cambia tu contraseña temporal</Text>
+            <Text style={styles.formSubtitle}>
+              Por seguridad, define tu contraseña personal antes de usar la aplicación.
+            </Text>
+          </View>
+
+          <Text style={styles.inputLabel}>Contraseña Temporal Actual (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="La clave temporal del correo"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            value={currTempPass}
+            onChangeText={setCurrTempPass}
+          />
+
+          <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Mínimo 6 caracteres"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            value={newPersonalPass}
+            onChangeText={setNewPersonalPass}
+          />
+
+          <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Repite la nueva contraseña"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            value={confirmPersonalPass}
+            onChangeText={setConfirmPersonalPass}
+          />
+
+          <TouchableOpacity
+            style={styles.btnPrimary}
+            onPress={handleChangeTempPassword}
+            disabled={loadingPassChange}
+            activeOpacity={0.8}
+          >
+            {loadingPassChange ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <>
+                <Ionicons name="save" size={18} color="#ffffff" />
+                <Text style={styles.btnPrimaryText}>Guardar Contraseña y Entrar</Text>
               </>
             )}
           </TouchableOpacity>
