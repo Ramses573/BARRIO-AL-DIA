@@ -16,13 +16,19 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Audio } from 'expo-av'
+import * as Speech from 'expo-speech'
 import { useAppTheme } from '../theme/colors'
 import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl } from '../services/chatService'
 import { getAllTrackableTickets } from '../services/incidentService'
 import { getCurrentUser } from '../services/authService'
-import { askThorAssistant } from '../services/assistantService'
+import {
+  askThorAssistant,
+  loadThorHistory,
+  saveThorHistory,
+  clearThorHistory
+} from '../services/assistantService'
 
 const DIRECT_CHANNELS = [
   { code: 'GENERAL', title: '📢 Canal General Comunitario', subtitle: 'Avisos vecinales y coordinación abierta', icon: 'megaphone' },
@@ -31,7 +37,13 @@ const DIRECT_CHANNELS = [
   { code: 'EMERGENCIA-TARRAZU', title: '🚨 Brigada Cantonal Tarrazú', subtitle: 'Servicios públicos y tendido eléctrico', icon: 'warning' }
 ]
 
-export default function ChatScreen({ route }) {
+const THOR_WELCOME_MSG = {
+  id: 'thor-welcome',
+  role: 'assistant',
+  text: '¡Hola! Soy Thor 🐶🔍, tu perro guardián para ayudarte en lo que necesites. Pregúntame por alertas activas, tus reportes, noticias, un código TKT o cuéntame un problema para pre-llenar tu reporte.'
+}
+
+export default function ChatScreen({ route, navigation }) {
   const { colors, shadows } = useAppTheme()
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const initialTicket = route?.params?.ticketCode || 'GENERAL'
@@ -44,17 +56,51 @@ export default function ChatScreen({ route }) {
   const [showPicker, setShowPicker] = useState(false)
   const [currentUser, setCurrentUser] = useState(null)
 
-  const [thorMessages, setThorMessages] = useState([
-    {
-      id: 'thor-welcome',
-      role: 'assistant',
-      text: '¡Hola! Soy Thor 🐶🔍, tu perro guardián para ayudarte en lo que necesites. Pregúntame por el estado de un reporte (ej. TKT-2026-0001), alertas activas o cómo usar la app.'
-    }
-  ])
+  const [thorMessages, setThorMessages] = useState([THOR_WELCOME_MSG])
   const [thorInput, setThorInput] = useState('')
   const [thorLoading, setThorLoading] = useState(false)
   const thorScrollRef = useRef(null)
   const livePulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    let mounted = true
+    ;(async () => {
+      const user = await getCurrentUser()
+      const saved = await loadThorHistory(user)
+      if (mounted && saved) {
+        setThorMessages(saved)
+      }
+    })()
+    return () => {
+      mounted = false
+      Speech.stop()
+    }
+  }, [])
+
+  useEffect(() => {
+    saveThorHistory(currentUser, thorMessages)
+  }, [thorMessages, currentUser])
+
+  const handleClearThorHistory = async () => {
+    Speech.stop()
+    setThorMessages([THOR_WELCOME_MSG])
+    await clearThorHistory(currentUser)
+  }
+
+  const handleSpeakThor = (text) => {
+    Speech.stop()
+    const cleanText = String(text || '').replace(/[^\p{L}\p{N}\s.,:;!?¡¿\-()]/gu, '')
+    Speech.speak(cleanText, { language: 'es-CR', rate: 1.0 })
+  }
+
+  const handleThorAction = (action, reportDraft) => {
+    if (!action?.mobileTab || !navigation) return
+    if (action.mobileTab === 'Reportar' && reportDraft) {
+      navigation.navigate('Reportar', { thorDraft: reportDraft })
+      return
+    }
+    navigation.navigate(action.mobileTab, action.params || {})
+  }
 
   useEffect(() => {
     const anim = Animated.loop(
@@ -82,13 +128,15 @@ export default function ChatScreen({ route }) {
         .filter((m) => m.id !== 'thor-welcome')
         .slice(-8)
         .map((m) => ({ role: m.role, text: m.text }))
-      const res = await askThorAssistant(text, historyPayload)
+      const res = await askThorAssistant(text, historyPayload, currentUser)
       setThorMessages((prev) => [
         ...prev,
         {
           id: `t-${Date.now()}`,
           role: 'assistant',
-          text: res?.reply || 'No pude responder en este momento. Intenta de nuevo.'
+          text: res?.reply || 'No pude responder en este momento. Intenta de nuevo.',
+          actions: Array.isArray(res?.actions) ? res.actions : [],
+          reportDraft: res?.reportDraft || null
         }
       ])
     } catch {
@@ -421,13 +469,22 @@ export default function ChatScreen({ route }) {
             <View style={{ flex: 1 }}>
               <View style={styles.thorHeroTitleRow}>
                 <Text style={styles.thorHeroTitle}>Thor • Perro Guardián</Text>
-                <View style={styles.thorLivePill}>
-                  <Animated.View style={[styles.thorLiveDot, { opacity: livePulse }]} />
-                  <Text style={styles.thorLiveText}>En línea</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={styles.thorLivePill}>
+                    <Animated.View style={[styles.thorLiveDot, { opacity: livePulse }]} />
+                    <Text style={styles.thorLiveText}>En línea</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.thorClearBtn}
+                    onPress={handleClearThorHistory}
+                    accessibilityLabel="Limpiar historial"
+                  >
+                    <Ionicons name="trash-outline" size={14} color="#ffffff" />
+                  </TouchableOpacity>
                 </View>
               </View>
               <Text style={styles.thorHeroSubtitle}>
-                Consulta reportes, alertas activas o cómo usar la app
+                Consulta reportes, alertas activas o dicta un reporte
               </Text>
             </View>
           </View>
@@ -457,6 +514,31 @@ export default function ChatScreen({ route }) {
                     <Text style={[styles.msgText, isUser && styles.textWhite]}>
                       {msg.text}
                     </Text>
+
+                    {!isUser && Array.isArray(msg.actions) && msg.actions.length > 0 && (
+                      <View style={styles.thorActionsWrap}>
+                        {msg.actions.map((act) => (
+                          <TouchableOpacity
+                            key={`${msg.id}-${act.label}`}
+                            style={styles.thorActionBtn}
+                            onPress={() => handleThorAction(act, msg.reportDraft)}
+                          >
+                            <Text style={styles.thorActionBtnText}>{act.label}</Text>
+                            <Ionicons name="arrow-forward" size={12} color="#5b21b6" />
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
+
+                    {!isUser && (
+                      <TouchableOpacity
+                        style={styles.thorSpeakBtn}
+                        onPress={() => handleSpeakThor(msg.text)}
+                      >
+                        <Ionicons name="volume-high-outline" size={14} color="#6d28d9" />
+                        <Text style={styles.thorSpeakBtnText}>Escuchar</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               )
@@ -479,9 +561,9 @@ export default function ChatScreen({ route }) {
           >
             {[
               { label: '🚨 Alertas activas', query: '¿Qué alertas hay activas?' },
+              { label: '📋 Mis reportes', query: 'Mis reportes' },
               { label: '📰 Últimas noticias', query: 'Últimas noticias' },
-              { label: '📝 ¿Cómo reporto?', query: '¿Cómo reporto un incidente?' },
-              { label: '🔍 Ticket TKT-2026-0001', query: 'Estado del ticket TKT-2026-0001' }
+              { label: '📝 Reportar hueco', query: 'Hay un hueco en San Nicolás' }
             ].map((chip) => (
               <TouchableOpacity
                 key={chip.label}
@@ -1329,5 +1411,44 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#5b21b6',
+  },
+  thorClearBtn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 5,
+    borderRadius: 999,
+  },
+  thorActionsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  thorActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ede9fe',
+    borderWidth: 1,
+    borderColor: '#c4b5fd',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  thorActionBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#5b21b6',
+  },
+  thorSpeakBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 6,
+    alignSelf: 'flex-start',
+  },
+  thorSpeakBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6d28d9',
   },
 })

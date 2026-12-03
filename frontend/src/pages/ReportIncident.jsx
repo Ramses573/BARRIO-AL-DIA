@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import {
   Waves,
   AlertTriangle,
@@ -38,6 +38,7 @@ const MAX_DESC_LENGTH = 500
 
 export default function ReportIncident() {
   const navigate = useNavigate()
+  const routerLocation = useLocation()
   const { addToast } = useToast()
   const [searchParams] = useSearchParams()
   const queryLat = searchParams.get('lat')
@@ -83,6 +84,21 @@ export default function ReportIncident() {
     { id: 'Media', label: 'Media (Ordinaria)', desc: 'Afecta el paso o servicios vecinales', color: '#f59e0b' },
     { id: 'Alta', label: 'Alta (Crítica/Riesgo)', desc: 'Riesgo humano o bloqueo total de ruta', color: '#ef4444' }
   ]
+
+  // Pre-llenar borrador asistido por Thor
+  useEffect(() => {
+    const draft = routerLocation.state?.thorDraft
+    if (!draft) return
+    setForm((prev) => ({
+      ...prev,
+      category: draft.category || prev.category,
+      urgency: draft.priority || prev.urgency,
+      location: draft.location || prev.location,
+      description: draft.description || prev.description
+    }))
+    setHasDraftNotice(false)
+    addToast('Borrador preparado por Thor listo para revisar y enviar.', 'info')
+  }, [routerLocation.state, addToast])
 
   // Sincronizar coordenadas cuando vienen desde el mapa
   useEffect(() => {

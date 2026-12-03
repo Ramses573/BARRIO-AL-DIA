@@ -105,6 +105,12 @@
   opacity: 0.9;
 }
 
+.thor-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .thor-close-btn {
   background: rgba(255, 255, 255, 0.18);
   border: none;
@@ -222,6 +228,66 @@
 .thor-input-row button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.thor-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.thor-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
+  border-radius: 999px;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.thor-action-btn:hover {
+  background: #ddd6fe;
+}
+
+.thor-speak-btn {
+  margin-top: 0.35rem;
+  background: transparent;
+  border: none;
+  color: #6d28d9;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.75;
+}
+
+.thor-speak-btn:hover {
+  opacity: 1;
+}
+
+.thor-mic-btn {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.thor-mic-btn.is-listening {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #dc2626 !important;
+  animation: thorMicPulse 1s ease-in-out infinite;
+}
+
+@keyframes thorMicPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 
 @media (max-width: 600px) {

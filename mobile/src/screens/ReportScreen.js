@@ -74,6 +74,15 @@ export default function ReportScreen({ navigation, route }) {
     }
   }, [route?.params?.lat, route?.params?.lng])
 
+  useEffect(() => {
+    const draft = route?.params?.thorDraft
+    if (!draft) return
+    if (draft.category) setCategory(draft.category)
+    if (draft.priority) setUrgency(draft.priority)
+    if (draft.location) setLocation(draft.location)
+    if (draft.description) setDescription(draft.description)
+  }, [route?.params?.thorDraft])
+
   const loadUser = async () => {
     const user = await getCurrentUser()
     const allCitizens = await getRegisteredCitizens()

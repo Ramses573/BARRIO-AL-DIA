@@ -1,32 +1,123 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, X, Sparkles } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Send, X, Sparkles, Mic, MicOff, Volume2, Trash2, ArrowUpRight } from 'lucide-react'
 import { getApiBase } from '../services/chatService'
+import { getCurrentOfficial, getAuthHeaders } from '../services/authService'
 import './ThorAssistantWidget.css'
 
 const QUICK_PROMPTS = [
   '¿Hay alertas activas?',
   'Últimas noticias',
-  '¿Cómo reporto un problema?'
+  'Mis reportes',
+  'Hay un hueco en San Nicolás'
 ]
 
+const WELCOME_MESSAGE = {
+  id: 'welcome',
+  role: 'assistant',
+  content: '¡Hola! Soy Thor 🐶🔍, tu perro guardián para ayudarte en lo que necesites. Pregúntame por alertas activas, tus reportes, noticias del cantón, un código TKT o cuéntame un problema para pre-llenar tu reporte.'
+}
+
+function getStorageKey() {
+  const user = getCurrentOfficial()
+  const suffix = user?.id || user?.username || 'guest'
+  return `barrio_thor_history_${suffix}`
+}
+
 export default function ThorAssistantWidget() {
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [messages, setMessages] = useState([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content: '¡Hola! Soy Thor 🐶🔍, tu perro guardián para ayudarte en lo que necesites. Pregúntame por alertas activas, noticias del cantón, cómo reportar o un código de ticket (ej. TKT-CART-1234).'
+  const [listening, setListening] = useState(false)
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem(getStorageKey())
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      }
+    } catch {
+      // ignore storage errors
     }
-  ])
+    return [WELCOME_MESSAGE]
+  })
   const endRef = useRef(null)
+  const recognitionRef = useRef(null)
+
+  const speechSupported =
+    typeof window !== 'undefined' &&
+    ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(getStorageKey(), JSON.stringify(messages.slice(-20)))
+    } catch {
+      // ignore storage errors
+    }
+  }, [messages])
 
   useEffect(() => {
     if (isOpen && endRef.current) {
       endRef.current.scrollIntoView({ behavior: 'smooth' })
     }
   }, [messages, isOpen])
+
+  const speakText = (text) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const utter = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,:;!?¡¿\-()]/gu, ''))
+    utter.lang = 'es-CR'
+    utter.rate = 1.02
+    window.speechSynthesis.speak(utter)
+  }
+
+  const toggleDictation = () => {
+    if (!speechSupported) return
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop()
+      setListening(false)
+      return
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition
+    const rec = new SpeechRec()
+    rec.lang = 'es-CR'
+    rec.interimResults = false
+    rec.maxAlternatives = 1
+
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || ''
+      if (transcript) {
+        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript))
+      }
+    }
+    rec.onerror = () => setListening(false)
+    rec.onend = () => setListening(false)
+
+    recognitionRef.current = rec
+    setListening(true)
+    rec.start()
+  }
+
+  const clearHistory = () => {
+    setMessages([WELCOME_MESSAGE])
+    try {
+      localStorage.removeItem(getStorageKey())
+    } catch {
+      // ignore
+    }
+  }
+
+  const handleActionClick = (action, reportDraft) => {
+    if (!action?.route) return
+    setIsOpen(false)
+    if (action.route === '/report' && reportDraft) {
+      navigate('/report', { state: { thorDraft: reportDraft } })
+      return
+    }
+    navigate(action.route)
+  }
 
   const sendQuestion = async (text) => {
     const clean = (text || '').trim()
@@ -39,12 +130,17 @@ export default function ThorAssistantWidget() {
     setLoading(true)
 
     try {
+      const user = getCurrentOfficial()
+      const headers = { 'Content-Type': 'application/json', ...getAuthHeaders() }
+
       const res = await fetch(`${getApiBase()}/assistant/ask`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           message: clean,
-          history: nextHistory.slice(-6).map((m) => ({ role: m.role, content: m.content }))
+          history: nextHistory.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+          userName: user?.fullName || user?.username || '',
+          userCanton: user?.canton || ''
         })
       })
 
@@ -52,7 +148,13 @@ export default function ThorAssistantWidget() {
         const data = await res.json()
         setMessages((prev) => [
           ...prev,
-          { id: `b-${Date.now()}`, role: 'assistant', content: data.reply || '¡Aquí estoy para ayudarte!' }
+          {
+            id: `b-${Date.now()}`,
+            role: 'assistant',
+            content: data.reply || '¡Aquí estoy para ayudarte!',
+            actions: Array.isArray(data.actions) ? data.actions : [],
+            reportDraft: data.reportDraft || null
+          }
         ])
       } else {
         setMessages((prev) => [
@@ -82,14 +184,25 @@ export default function ThorAssistantWidget() {
                 <span><Sparkles size={11} /> En línea para ayudarte</span>
               </div>
             </div>
-            <button
-              type="button"
-              className="thor-close-btn"
-              onClick={() => setIsOpen(false)}
-              aria-label="Cerrar asistente Thor"
-            >
-              <X size={17} />
-            </button>
+            <div className="thor-header-actions">
+              <button
+                type="button"
+                className="thor-close-btn"
+                onClick={clearHistory}
+                title="Limpiar historial"
+                aria-label="Limpiar historial"
+              >
+                <Trash2 size={15} />
+              </button>
+              <button
+                type="button"
+                className="thor-close-btn"
+                onClick={() => setIsOpen(false)}
+                aria-label="Cerrar asistente Thor"
+              >
+                <X size={17} />
+              </button>
+            </div>
           </div>
 
           <div className="thor-quick-chips">
@@ -112,7 +225,33 @@ export default function ThorAssistantWidget() {
                   <img src="/thor-bot.jpg" alt="Thor" className="thor-msg-avatar" />
                 )}
                 <div className="thor-msg-bubble">
-                  {m.content}
+                  <div>{m.content}</div>
+                  {m.role === 'assistant' && Array.isArray(m.actions) && m.actions.length > 0 && (
+                    <div className="thor-actions-row">
+                      {m.actions.map((act) => (
+                        <button
+                          key={`${m.id}-${act.label}`}
+                          type="button"
+                          className="thor-action-btn"
+                          onClick={() => handleActionClick(act, m.reportDraft)}
+                        >
+                          <span>{act.label}</span>
+                          <ArrowUpRight size={13} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {m.role === 'assistant' && typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                    <button
+                      type="button"
+                      className="thor-speak-btn"
+                      onClick={() => speakText(m.content)}
+                      title="Escuchar respuesta"
+                      aria-label="Escuchar respuesta de Thor"
+                    >
+                      <Volume2 size={13} />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -132,9 +271,20 @@ export default function ThorAssistantWidget() {
               sendQuestion(input)
             }}
           >
+            {speechSupported && (
+              <button
+                type="button"
+                className={`thor-mic-btn${listening ? ' is-listening' : ''}`}
+                onClick={toggleDictation}
+                title={listening ? 'Detener dictado' : 'Hablar con Thor'}
+                aria-label="Dictar por voz"
+              >
+                {listening ? <MicOff size={16} /> : <Mic size={16} />}
+              </button>
+            )}
             <input
               type="text"
-              placeholder="Pregúntale a Thor..."
+              placeholder={listening ? 'Escuchando...' : 'Pregúntale a Thor...'}
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />
