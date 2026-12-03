@@ -637,6 +637,7 @@ export default function Map() {
             )}
 
             <div className="map-live-badge">
+              <span className="map-live-dot" />
               <MapPin size={12} className="inline-icon" /> Google Maps Live • Costa Rica
             </div>
 

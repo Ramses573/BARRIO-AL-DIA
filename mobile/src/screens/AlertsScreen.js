@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   StyleSheet,
   Text,
@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Platform
+  Platform,
+  Animated
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
@@ -25,6 +26,18 @@ export default function AlertsScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [riskFilter, setRiskFilter] = useState('Todas')
+  const livePulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(livePulse, { toValue: 0.2, duration: 650, useNativeDriver: true }),
+        Animated.timing(livePulse, { toValue: 1, duration: 650, useNativeDriver: true }),
+      ])
+    )
+    anim.start()
+    return () => anim.stop()
+  }, [livePulse])
 
   const loadAlerts = useCallback(async () => {
     try {
@@ -102,12 +115,12 @@ export default function AlertsScreen() {
       }
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={styles.headerTextCol}>
           <Text style={styles.title}>Alertas Comunitarias</Text>
           <Text style={styles.subtitle}>Avisos preventivos y despacho en tiempo real</Text>
         </View>
         <View style={styles.liveBadge}>
-          <View style={styles.liveDot} />
+          <Animated.View style={[styles.liveDot, { opacity: livePulse }]} />
           <Text style={styles.liveText}>EN VIVO</Text>
         </View>
       </View>
@@ -198,6 +211,10 @@ const createStyles = (colors, shadows) =>
       alignItems: 'center',
       marginBottom: 12,
     },
+    headerTextCol: {
+      flex: 1,
+      paddingRight: 10,
+    },
     title: {
       fontSize: 18,
       fontWeight: '800',
@@ -211,6 +228,7 @@ const createStyles = (colors, shadows) =>
     liveBadge: {
       flexDirection: 'row',
       alignItems: 'center',
+      flexShrink: 0,
       gap: 5,
       backgroundColor: colors.urgencyHighBg,
       paddingHorizontal: 9,
