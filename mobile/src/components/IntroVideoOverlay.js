@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react'
-import { StyleSheet, View, TouchableOpacity, Text } from 'react-native'
-import { Video, ResizeMode } from 'expo-av'
+import React, { useEffect, useRef, useState } from 'react'
+import { StyleSheet, View, TouchableOpacity, Text, useWindowDimensions } from 'react-native'
+import { Video, ResizeMode, Audio } from 'expo-av'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 export default function IntroVideoOverlay({ onFinish }) {
   const finishedRef = useRef(false)
+  const { width, height } = useWindowDimensions()
+  const [resizeMode, setResizeMode] = useState(ResizeMode.COVER)
 
   const handleDone = () => {
     if (finishedRef.current) return
@@ -13,18 +15,40 @@ export default function IntroVideoOverlay({ onFinish }) {
   }
 
   useEffect(() => {
-    const timer = setTimeout(handleDone, 12000)
+    Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      shouldDuckAndroid: false,
+      staysActiveInBackground: false,
+    }).catch(() => {})
+
+    const timer = setTimeout(handleDone, 15000)
     return () => clearTimeout(timer)
   }, [])
+
+  const handleReadyForDisplay = (event) => {
+    const natW = event?.naturalSize?.width
+    const natH = event?.naturalSize?.height
+    if (!natW || !natH || !width || !height) return
+
+    const videoAspect = natW / natH
+    const screenAspect = width / height
+    const ratioDiff = Math.max(videoAspect / screenAspect, screenAspect / videoAspect)
+
+    // Llena toda la pantalla si la proporción es cercana; si difiere mucho, evita recortar contenido
+    setResizeMode(ratioDiff <= 1.35 ? ResizeMode.COVER : ResizeMode.CONTAIN)
+  }
 
   return (
     <View style={styles.container}>
       <Video
         source={require('../assets/intro.mp4')}
         style={styles.video}
-        resizeMode={ResizeMode.CONTAIN}
+        resizeMode={resizeMode}
         shouldPlay
         isLooping={false}
+        isMuted={false}
+        volume={1.0}
+        onReadyForDisplay={handleReadyForDisplay}
         onPlaybackStatusUpdate={(status) => {
           if (status?.didJustFinish) {
             handleDone()
