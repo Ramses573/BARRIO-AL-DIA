@@ -150,9 +150,10 @@ export default function ThorAssistantWidget() {
         className="thor-fab-btn"
         onClick={() => setIsOpen((prev) => !prev)}
         title="¡Hola, soy Thor! Tu asistente virtual"
+        aria-label="Abrir chat con Thor"
       >
-        <img src="/thor-bot.jpg" alt="Thor Asistente" className="thor-fab-img" />
-        <span className="thor-fab-label">Thor</span>
+        <img src="/thor-mascot.png" alt="Thor Asistente" className="thor-fab-img" />
+        <span className="thor-fab-badge">Thor</span>
       </button>
     </div>
   )
