@@ -53,6 +53,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
   // Formulario Registro
   const [regFullName, setRegFullName] = useState('')
+  const [regEmail, setRegEmail] = useState('')
   const [regCanton, setRegCanton] = useState('Cartago')
   const [regBarrio, setRegBarrio] = useState('')
   const [regPhone, setRegPhone] = useState('')
@@ -208,14 +209,23 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Campo requerido', 'Por favor ingresa tu nombre y apellidos.')
       return
     }
+    if (!regEmail.trim() || !regEmail.includes('@')) {
+      Alert.alert('Correo requerido', 'Por favor ingresa un correo electrónico válido.')
+      return
+    }
     if (!regBarrio.trim()) {
       Alert.alert('Campo requerido', 'Por favor ingresa tu barrio o comunidad.')
+      return
+    }
+    if (!regPassword.trim() || regPassword.trim().length < 6) {
+      Alert.alert('Contraseña requerida', 'Ingresa una contraseña de al menos 6 caracteres.')
       return
     }
     setLoadingReg(true)
     try {
       const res = await registerCitizen({
         fullName: regFullName.trim(),
+        email: regEmail.trim().toLowerCase(),
         canton: regCanton,
         barrio: regBarrio.trim(),
         phone: regPhone.trim(),
@@ -227,10 +237,12 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         const updated = await getRegisteredCitizens()
         setCitizens(updated)
         if (typeof onAuthChange === 'function') onAuthChange(true)
-        Alert.alert('¡Registro Exitoso!', `Bienvenido a Barrio al Día, ${res.user.fullName}. Tus reportes llevarán tu nombre en el portal web y móvil.`)
+        Alert.alert('¡Registro Exitoso!', `Bienvenido a Barrio al Día, ${res.user.fullName}. Te enviamos un correo de bienvenida a ${res.user.email}.`)
         setRegFullName('')
+        setRegEmail('')
         setRegBarrio('')
         setRegPhone('')
+        setRegPassword('')
         setActiveTab('perfil')
       } else {
         Alert.alert('Error', res.error || 'No se pudo completar el registro.')
@@ -633,6 +645,17 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
             placeholderTextColor={colors.textMuted}
             value={regFullName}
             onChangeText={setRegFullName}
+          />
+
+          <Text style={styles.inputLabel}>Correo Electrónico (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ej: correo@gmail.com"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={regEmail}
+            onChangeText={setRegEmail}
           />
 
           <Text style={styles.inputLabel}>Cantón de Residencia (*):</Text>

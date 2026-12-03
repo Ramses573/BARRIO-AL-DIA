@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using BarrioAlDia.Api.Data;
 using BarrioAlDia.Api.Hubs;
+using BarrioAlDia.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://0.0.0.0:5000");
@@ -20,6 +21,7 @@ builder.Services.AddDbContext<BarrioDbContext>(options =>
 // Configuración de Controladores y SignalR en tiempo real
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
+builder.Services.AddScoped<EmailService>();
 
 // Configuración de CORS restringida a los orígenes autorizados (Vercel, Tailscale Funnel y red local)
 builder.Services.AddCors(options =>

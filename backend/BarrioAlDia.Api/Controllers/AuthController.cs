@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net.Mail;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using BarrioAlDia.Api.Data;
 using BarrioAlDia.Api.DTOs;
+using BarrioAlDia.Api.Services;
 
 namespace BarrioAlDia.Api.Controllers;
 
@@ -18,11 +20,13 @@ public class AuthController : ControllerBase
     private static readonly PasswordHasher<Models.OfficialUser> _passwordHasher = new();
     private readonly BarrioDbContext _context;
     private readonly IConfiguration _config;
+    private readonly EmailService _emailService;
 
-    public AuthController(BarrioDbContext context, IConfiguration config)
+    public AuthController(BarrioDbContext context, IConfiguration config, EmailService emailService)
     {
         _context = context;
         _config = config;
+        _emailService = emailService;
     }
 
     // POST: api/auth/login
@@ -179,16 +183,27 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterOfficialDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Username) || string.IsNullOrWhiteSpace(dto.Password))
+        if (string.IsNullOrWhiteSpace(dto.Username) || string.IsNullOrWhiteSpace(dto.Password) || string.IsNullOrWhiteSpace(dto.Email))
         {
-            return BadRequest(new { message = "Nombre de usuario y contraseña requeridos." });
+            return BadRequest(new { message = "Nombre de usuario, correo electrónico y contraseña requeridos." });
         }
 
         var username = dto.Username.Trim().ToLower();
+        var email = dto.Email.Trim().ToLower();
+
+        if (!MailAddress.TryCreate(email, out _))
+        {
+            return BadRequest(new { message = "El formato del correo electrónico no es válido." });
+        }
 
         if (await _context.OfficialUsers.AnyAsync(u => u.Username.ToLower() == username))
         {
             return Conflict(new { message = $"El usuario '{username}' ya se encuentra registrado." });
+        }
+
+        if (await _context.OfficialUsers.AnyAsync(u => u.Email.ToLower() == email))
+        {
+            return Conflict(new { message = $"El correo '{email}' ya se encuentra registrado." });
         }
 
         var official = new Models.OfficialUser
@@ -197,7 +212,7 @@ public class AuthController : ControllerBase
             FullName = string.IsNullOrWhiteSpace(dto.FullName) ? username : dto.FullName.Trim(),
             Role = string.IsNullOrWhiteSpace(dto.Role) ? "Administrador Municipal" : dto.Role.Trim(),
             Entity = string.IsNullOrWhiteSpace(dto.Entity) ? "Municipalidad de Cartago" : dto.Entity.Trim(),
-            Email = string.IsNullOrWhiteSpace(dto.Email) ? $"{username}@muni.go.cr" : dto.Email.Trim(),
+            Email = email,
             BadgeNumber = string.IsNullOrWhiteSpace(dto.BadgeNumber) ? $"ADM-{DateTime.UtcNow.Ticks % 10000}" : dto.BadgeNumber.Trim(),
             AvatarUrl = dto.AvatarUrl?.Trim(),
             PhoneNumber = dto.PhoneNumber?.Trim() ?? string.Empty,
@@ -216,6 +231,8 @@ public class AuthController : ControllerBase
 
         _context.OfficialUsers.Add(official);
         await _context.SaveChangesAsync();
+
+        await _emailService.SendWelcomeEmailAsync(official.Email, official.FullName, official.Username, official.UserType);
 
         var token = GenerateJwtToken(official);
 

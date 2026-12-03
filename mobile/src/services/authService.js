@@ -84,6 +84,7 @@ export const login = async (identifier, password) => {
 
 export const registerCitizen = async ({ fullName, username, email, phone, canton, barrio, password }) => {
   if (!fullName || !fullName.trim()) return { success: false, error: 'El nombre completo es obligatorio.' }
+  if (!email || !email.trim() || !email.includes('@')) return { success: false, error: 'Ingresa un correo electrónico válido.' }
   if (!canton || !canton.trim()) return { success: false, error: 'Selecciona tu cantón.' }
   if (!password || !password.trim()) return { success: false, error: 'La contraseña es requerida.' }
 
@@ -95,7 +96,7 @@ export const registerCitizen = async ({ fullName, username, email, phone, canton
       username: cleanUser,
       password: cleanPass,
       fullName: fullName.trim(),
-      email: (email || `${cleanUser}@comunidad.cr`).trim(),
+      email: email.trim().toLowerCase(),
       phoneNumber: (phone || '').trim(),
       canton: canton.trim(),
       neighborhood: (barrio || '').trim(),

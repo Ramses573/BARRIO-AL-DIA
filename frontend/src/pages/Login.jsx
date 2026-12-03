@@ -76,8 +76,8 @@ export default function Login() {
     e.preventDefault()
     setErrorMsg('')
 
-    if (!regUsername || !regPassword || !regFullName) {
-      setErrorMsg('Por favor completa los campos obligatorios.')
+    if (!regUsername || !regPassword || !regFullName || !regEmail) {
+      setErrorMsg('Por favor completa todos los campos obligatorios, incluido el correo.')
       return
     }
 
@@ -259,7 +259,7 @@ export default function Login() {
 
             <div className="login-input-group">
               <label htmlFor="reg-email">
-                <Mail size={14} className="inline-icon text-blue" /> Correo Institucional
+                <Mail size={14} className="inline-icon text-blue" /> Correo Electrónico *
               </label>
               <input
                 id="reg-email"
@@ -267,6 +267,7 @@ export default function Login() {
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
                 placeholder="mario.gomez@muni-cartago.go.cr"
+                required
               />
             </div>
 
