@@ -472,6 +472,13 @@ public class AuthController : ControllerBase
         "guerrillamail.com", "sharklasers.com", "trashmail.com"
     };
 
+    private static readonly HashSet<string> AllowedEmailDomains = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cuc.cr", "gmail.com", "outlook.com", "hotmail.com", "live.com",
+        "yahoo.com", "icloud.com", "me.com", "ucr.ac.cr", "una.ac.cr",
+        "uned.ac.cr", "itcr.ac.cr", "estudiantec.cr"
+    };
+
     private static async Task<(bool IsValid, string ErrorMessage)> ValidateEmailDomainAsync(string email)
     {
         if (!Regex.IsMatch(email, @"^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$") || !MailAddress.TryCreate(email, out var parsed))
@@ -485,14 +492,18 @@ public class AuthController : ControllerBase
             return (false, $"El dominio '{domain}' no está permitido. Usa un correo real.");
         }
 
+        if (AllowedEmailDomains.Contains(domain))
+        {
+            return (true, string.Empty);
+        }
+
         try
         {
             var addresses = await Dns.GetHostAddressesAsync(domain).WaitAsync(TimeSpan.FromSeconds(3));
-            if (addresses.Length == 0)
+            if (addresses.Length > 0)
             {
-                return (false, $"El dominio '{domain}' no es válido o no existe.");
+                return (true, string.Empty);
             }
-            return (true, string.Empty);
         }
         catch (TimeoutException)
         {
@@ -500,8 +511,27 @@ public class AuthController : ControllerBase
         }
         catch
         {
-            return (false, $"El dominio '{domain}' no existe o no puede recibir correos.");
+            // Algunos dominios institucionales solo tienen registro MX o www.<dominio>
         }
+
+        try
+        {
+            var wwwAddresses = await Dns.GetHostAddressesAsync($"www.{domain}").WaitAsync(TimeSpan.FromSeconds(3));
+            if (wwwAddresses.Length > 0)
+            {
+                return (true, string.Empty);
+            }
+        }
+        catch (TimeoutException)
+        {
+            return (true, string.Empty);
+        }
+        catch
+        {
+            // Ignorar y devolver error abajo
+        }
+
+        return (false, $"El dominio '{domain}' no existe o no puede recibir correos.");
     }
 
     private static OfficialDto MapToDto(Models.OfficialUser u) => new()
