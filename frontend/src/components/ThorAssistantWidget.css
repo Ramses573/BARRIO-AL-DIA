@@ -1,6 +1,6 @@
 .thor-widget-root {
   position: fixed;
-  bottom: 22px;
+  bottom: 84px;
   left: 22px;
   z-index: 1100;
   font-family: inherit;
@@ -212,7 +212,7 @@
 
 @media (max-width: 600px) {
   .thor-widget-root {
-    bottom: 16px;
+    bottom: 78px;
     left: 14px;
   }
 }
