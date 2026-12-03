@@ -17,7 +17,8 @@
         "NSCameraUsageDescription": "Barrio al Día requiere acceso a la cámara para tomar fotos y videos de evidencia ciudadana.",
         "NSPhotoLibraryUsageDescription": "Barrio al Día requiere acceso a tu galería para adjuntar evidencias.",
         "NSMicrophoneUsageDescription": "Barrio al Día requiere acceso al micrófono para grabar notas de voz testimoniales y de asistencia.",
-        "NSLocationWhenInUseUsageDescription": "Barrio al Día requiere tu ubicación GPS para geolocalizar el incidente con precisión ante la municipalidad."
+        "NSLocationWhenInUseUsageDescription": "Barrio al Día requiere tu ubicación GPS para geolocalizar el incidente con precisión ante la municipalidad.",
+        "NSFaceIDUsageDescription": "Barrio al Día usa Face ID para iniciar sesión de forma rápida y segura."
       }
     },
     "android": {
@@ -28,7 +29,9 @@
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
+        "WRITE_EXTERNAL_STORAGE",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
       ]
     },
     "plugins": [
@@ -51,7 +54,14 @@
         }
       ],
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite a Barrio al Día usar Face ID o huella digital para iniciar sesión."
+        }
+      ]
     ]
   }
 }

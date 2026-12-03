@@ -27,6 +27,12 @@ import {
   uploadAvatar,
   resolveAvatarUrl
 } from '../services/authService'
+import {
+  getBiometricStatus,
+  saveBiometricCredentials,
+  clearBiometricCredentials,
+  authenticateAndGetCredentials
+} from '../services/biometricService'
 
 export default function ProfileScreen({ navigation, onAuthChange }) {
   const { colors, shadows } = useAppTheme()
@@ -80,6 +86,22 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
   const [forgotConfirmPass, setForgotConfirmPass] = useState('')
   const [loadingForgot, setLoadingForgot] = useState(false)
 
+  // Autenticación biométrica (Huella / Face ID)
+  const [biometricStatus, setBiometricStatus] = useState({
+    supported: false,
+    enrolled: false,
+    hasCredentials: false,
+    savedIdentifier: '',
+    label: 'Huella o Face ID',
+    iconName: 'finger-print',
+  })
+
+  const refreshBiometrics = async () => {
+    const bio = await getBiometricStatus()
+    setBiometricStatus(bio)
+    return bio
+  }
+
   useEffect(() => {
     loadUserData()
   }, [])
@@ -104,6 +126,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
     const user = await getCurrentUser()
     const allCitizens = await getRegisteredCitizens()
     setCitizens(allCitizens)
+    await refreshBiometrics()
 
     if (user) {
       setCurrentUser(user)
@@ -210,7 +233,9 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
     }
     setLoadingLogin(true)
     try {
-      const res = await login(loginIdentifier.trim(), loginPassword.trim())
+      const enteredId = loginIdentifier.trim()
+      const enteredPass = loginPassword.trim()
+      const res = await login(enteredId, enteredPass)
       if (res.success) {
         setCurrentUser(res.user)
         setLoginIdentifier('')
@@ -219,9 +244,32 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
           setActiveTab('change_password')
           Alert.alert('Cambio obligatorio', 'Ingresaste con una contraseña temporal. Define tu nueva contraseña para continuar.')
         } else {
-          Alert.alert('¡Bienvenido!', `Has iniciado sesión como ${res.user.fullName}`)
-          if (typeof onAuthChange === 'function') onAuthChange(true)
-          setActiveTab('perfil')
+          const bio = await refreshBiometrics()
+          const finishSuccess = () => {
+            if (typeof onAuthChange === 'function') onAuthChange(true)
+            setActiveTab('perfil')
+          }
+
+          if (bio.enrolled && (!bio.hasCredentials || bio.savedIdentifier.toLowerCase() !== enteredId.toLowerCase())) {
+            Alert.alert(
+              `Activar ${bio.label}`,
+              `¿Deseas activar el inicio de sesión rápido con ${bio.label} para tu próxima visita?`,
+              [
+                { text: 'Ahora no', style: 'cancel', onPress: finishSuccess },
+                {
+                  text: 'Activar',
+                  onPress: async () => {
+                    await saveBiometricCredentials(enteredId, enteredPass)
+                    await refreshBiometrics()
+                    finishSuccess()
+                  }
+                }
+              ]
+            )
+          } else {
+            Alert.alert('¡Bienvenido!', `Has iniciado sesión como ${res.user.fullName}`)
+            finishSuccess()
+          }
         }
       } else if (res.requiresVerification) {
         setVerifyEmailAddr(res.email || loginIdentifier.trim())
@@ -235,6 +283,43 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
     } finally {
       setLoadingLogin(false)
     }
+  }
+
+  const handleBiometricLogin = async () => {
+    setLoadingLogin(true)
+    try {
+      const bioRes = await authenticateAndGetCredentials(biometricStatus.label)
+      if (!bioRes.success) {
+        if (!bioRes.cancelled) {
+          Alert.alert('Acceso biométrico', bioRes.error || 'No se pudo verificar tu identidad.')
+        }
+        return
+      }
+
+      const res = await login(bioRes.identifier, bioRes.password)
+      if (res.success) {
+        setCurrentUser(res.user)
+        await syncEditFields(res.user)
+        if (res.user?.mustChangePassword) {
+          setActiveTab('change_password')
+        } else {
+          if (typeof onAuthChange === 'function') onAuthChange(true)
+          setActiveTab('perfil')
+        }
+      } else {
+        Alert.alert('Sesión vencida', res.error || 'Ingresa tu contraseña nuevamente.')
+      }
+    } catch {
+      Alert.alert('Error', 'Ocurrió un fallo al iniciar sesión con biometría.')
+    } finally {
+      setLoadingLogin(false)
+    }
+  }
+
+  const handleDisableBiometrics = async () => {
+    await clearBiometricCredentials()
+    await refreshBiometrics()
+    Alert.alert('Biometría desactivada', `Se eliminó el acceso guardado con ${biometricStatus.label}.`)
   }
 
   const handleRegisterSubmit = async () => {
@@ -641,6 +726,27 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                 </Text>
               </View>
 
+              {biometricStatus.enrolled && (
+                <View style={styles.biometricCard}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <Ionicons name={biometricStatus.iconName} size={22} color="#6d28d9" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.biometricCardTitle}>Acceso con {biometricStatus.label}</Text>
+                      <Text style={styles.biometricCardSub}>
+                        {biometricStatus.hasCredentials
+                          ? `Activo para ${biometricStatus.savedIdentifier}`
+                          : 'Inicia sesión con contraseña para activarlo'}
+                      </Text>
+                    </View>
+                  </View>
+                  {biometricStatus.hasCredentials && (
+                    <TouchableOpacity style={styles.btnDisableBio} onPress={handleDisableBiometrics}>
+                      <Text style={styles.btnDisableBioText}>Desactivar</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )}
+
               <TouchableOpacity
                 style={styles.btnLogout}
                 onPress={handleLogout}
@@ -747,6 +853,20 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
               </>
             )}
           </TouchableOpacity>
+
+          {biometricStatus.enrolled && biometricStatus.hasCredentials && (
+            <TouchableOpacity
+              style={styles.btnBiometricLogin}
+              onPress={handleBiometricLogin}
+              disabled={loadingLogin}
+              activeOpacity={0.85}
+            >
+              <Ionicons name={biometricStatus.iconName} size={20} color="#6d28d9" />
+              <Text style={styles.btnBiometricLoginText}>
+                Ingresar con {biometricStatus.label}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 6 }}
@@ -1466,5 +1586,57 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     color: '#64748b',
     textAlign: 'center',
     marginTop: 4
-  }
+  },
+  btnBiometricLogin: {
+    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#f5f3ff',
+    borderWidth: 1.5,
+    borderColor: '#c4b5fd',
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  btnBiometricLoginText: {
+    color: '#5b21b6',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  biometricCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: '#f5f3ff',
+    borderWidth: 1,
+    borderColor: '#ddd6fe',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 10,
+  },
+  biometricCardTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#4c1d95',
+  },
+  biometricCardSub: {
+    fontSize: 11.5,
+    color: '#6d28d9',
+    marginTop: 2,
+  },
+  btnDisableBio: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#c4b5fd',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  btnDisableBioText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#5b21b6',
+  },
 })
