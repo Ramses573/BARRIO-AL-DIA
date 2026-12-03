@@ -11,7 +11,8 @@ import {
   Alert,
   Modal,
   ActivityIndicator,
-  Image
+  Image,
+  Animated
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Audio } from 'expo-av'
@@ -53,6 +54,18 @@ export default function ChatScreen({ route }) {
   const [thorInput, setThorInput] = useState('')
   const [thorLoading, setThorLoading] = useState(false)
   const thorScrollRef = useRef(null)
+  const livePulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(livePulse, { toValue: 0.2, duration: 650, useNativeDriver: true }),
+        Animated.timing(livePulse, { toValue: 1, duration: 650, useNativeDriver: true }),
+      ])
+    )
+    anim.start()
+    return () => anim.stop()
+  }, [livePulse])
 
   const handleSendThor = async (presetText) => {
     const text = (typeof presetText === 'string' ? presetText : thorInput).trim()
@@ -409,7 +422,7 @@ export default function ChatScreen({ route }) {
               <View style={styles.thorHeroTitleRow}>
                 <Text style={styles.thorHeroTitle}>Thor • Perro Guardián</Text>
                 <View style={styles.thorLivePill}>
-                  <View style={styles.thorLiveDot} />
+                  <Animated.View style={[styles.thorLiveDot, { opacity: livePulse }]} />
                   <Text style={styles.thorLiveText}>En línea</Text>
                 </View>
               </View>
@@ -762,7 +775,7 @@ export default function ChatScreen({ route }) {
       <View style={styles.bottomBar}>
         {isRecording ? (
           <View style={styles.recordingRow}>
-            <View style={styles.recordingDot} />
+            <Animated.View style={[styles.recordingDot, { opacity: livePulse }]} />
             <Text style={styles.recordingTimerText}>
               Grabando nota de voz: 0:{String(recordingSeconds).padStart(2, '0')}
             </Text>

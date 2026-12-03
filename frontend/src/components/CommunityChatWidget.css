@@ -38,6 +38,7 @@
   position: absolute;
   top: 6px;
   left: 24px;
+  animation: pulseDot 1.3s ease-in-out infinite;
 }
 
 /* Ventana de Chat */
