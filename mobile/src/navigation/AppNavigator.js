@@ -1,10 +1,17 @@
-import React, { useState, useEffect } from 'react'
-import { View, Text, ActivityIndicator } from 'react-native'
+import React, { useState, useEffect, useRef } from 'react'
+import { View, Text, ActivityIndicator, Platform } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
+import * as signalR from '@microsoft/signalr'
 import { useAppTheme } from '../theme/colors'
 import OfflineSyncBanner from '../components/OfflineSyncBanner'
 import { isAuthenticated, logout } from '../services/authService'
+import {
+  getNotifications,
+  setupLocalNotificationsAsync,
+  triggerLocalAlertNotification
+} from '../services/notificationService'
+import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
 import NewsFeedScreen from '../screens/NewsFeedScreen'
 import AlertsScreen from '../screens/AlertsScreen'
@@ -20,6 +27,8 @@ export default function AppNavigator() {
   const { colors, isDark } = useAppTheme()
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [authenticated, setAuthenticated] = useState(false)
+  const [unreadAlerts, setUnreadAlerts] = useState(0)
+  const lastAlertIdRef = useRef(0)
 
   useEffect(() => {
     // Exigir inicio de sesión en cada apertura de la app móvil
@@ -30,6 +39,63 @@ export default function AppNavigator() {
         setCheckingAuth(false)
       })
   }, [])
+
+  useEffect(() => {
+    if (!authenticated) return
+
+    let active = true
+    let connection = null
+
+    setupLocalNotificationsAsync().catch(() => {})
+
+    getNotifications()
+      .then((list) => {
+        if (active && Array.isArray(list) && list.length > 0) {
+          lastAlertIdRef.current = Math.max(...list.map((n) => Number(n.id) || 0))
+        }
+      })
+      .catch(() => {})
+
+    try {
+      const hubUrl = PUBLIC_HTTPS_URL
+        ? `${PUBLIC_HTTPS_URL}/chatHub`
+        : (Platform.OS === 'web'
+          ? 'http://localhost:5000/chatHub'
+          : `http://${DEV_PC_IP}:5000/chatHub`)
+
+      connection = new signalR.HubConnectionBuilder()
+        .withUrl(hubUrl)
+        .withAutomaticReconnect([0, 1000, 2000, 5000])
+        .build()
+
+      connection.on('NotificationsUpdated', async () => {
+        try {
+          const list = await getNotifications()
+          if (!active || !Array.isArray(list) || list.length === 0) return
+          const latest = list[0]
+          const latestId = Number(latest?.id) || 0
+          if (latestId > lastAlertIdRef.current) {
+            lastAlertIdRef.current = latestId
+            setUnreadAlerts((c) => c + 1)
+            await triggerLocalAlertNotification(latest)
+          }
+        } catch {
+          // Ignorar fallos temporales
+        }
+      })
+
+      connection.start().catch(() => {})
+    } catch {
+      // Silencioso en modo offline
+    }
+
+    return () => {
+      active = false
+      if (connection) {
+        connection.stop().catch(() => {})
+      }
+    }
+  }, [authenticated])
 
   if (checkingAuth) {
     return (
@@ -121,7 +187,13 @@ export default function AppNavigator() {
         component={AlertsScreen}
         options={{
           title: 'Alertas en Vivo',
-          tabBarLabel: 'Alertas'
+          tabBarLabel: 'Alertas',
+          tabBarBadge: unreadAlerts > 0 ? unreadAlerts : undefined,
+          tabBarBadgeStyle: { backgroundColor: '#dc2626', color: '#ffffff', fontSize: 10, fontWeight: '800' }
+        }}
+        listeners={{
+          tabPress: () => setUnreadAlerts(0),
+          focus: () => setUnreadAlerts(0)
         }}
       />
       <Tab.Screen
