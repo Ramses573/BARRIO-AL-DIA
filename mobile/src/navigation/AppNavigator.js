@@ -4,7 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
 import { useAppTheme } from '../theme/colors'
 import OfflineSyncBanner from '../components/OfflineSyncBanner'
-import { isAuthenticated } from '../services/authService'
+import { isAuthenticated, logout } from '../services/authService'
 
 import NewsFeedScreen from '../screens/NewsFeedScreen'
 import MapScreen from '../screens/MapScreen'
@@ -21,10 +21,13 @@ export default function AppNavigator() {
   const [authenticated, setAuthenticated] = useState(false)
 
   useEffect(() => {
-    isAuthenticated()
-      .then((ok) => setAuthenticated(!!ok))
-      .catch(() => setAuthenticated(false))
-      .finally(() => setCheckingAuth(false))
+    // Exigir inicio de sesión en cada apertura de la app móvil
+    logout()
+      .catch(() => {})
+      .finally(() => {
+        setAuthenticated(false)
+        setCheckingAuth(false)
+      })
   }, [])
 
   if (checkingAuth) {

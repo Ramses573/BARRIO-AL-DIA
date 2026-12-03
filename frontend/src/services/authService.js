@@ -10,6 +10,18 @@ const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && impor
 const TOKEN_KEY = 'barrio_auth_token'
 const OFFICIAL_KEY = 'barrio_active_official'
 
+const getSessionStore = () => {
+  if (typeof window === 'undefined') return null
+  if (window.sessionStorage) {
+    if (window.localStorage) {
+      window.localStorage.removeItem(TOKEN_KEY)
+      window.localStorage.removeItem(OFFICIAL_KEY)
+    }
+    return window.sessionStorage
+  }
+  return window.localStorage || null
+}
+
 export const DEFAULT_OFFICIALS = [
   {
     id: 1,
@@ -50,9 +62,10 @@ export const login = async (username, password) => {
 
     if (res.ok) {
       const data = await res.json()
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(TOKEN_KEY, data.token)
-        window.localStorage.setItem(OFFICIAL_KEY, JSON.stringify(data.official))
+      const store = getSessionStore()
+      if (store) {
+        store.setItem(TOKEN_KEY, data.token)
+        store.setItem(OFFICIAL_KEY, JSON.stringify(data.official))
       }
       return { success: true, official: data.official, token: data.token }
     }
@@ -68,9 +81,10 @@ export const login = async (username, password) => {
 
   if (found) {
     const mockToken = 'mock_jwt_token_for_testing'
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(TOKEN_KEY, mockToken)
-      window.localStorage.setItem(OFFICIAL_KEY, JSON.stringify(found))
+    const store = getSessionStore()
+    if (store) {
+      store.setItem(TOKEN_KEY, mockToken)
+      store.setItem(OFFICIAL_KEY, JSON.stringify(found))
     }
     return { success: true, official: found, token: mockToken }
   }
@@ -88,9 +102,10 @@ export const register = async (officialData) => {
 
     if (res.ok) {
       const data = await res.json()
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(TOKEN_KEY, data.token)
-        window.localStorage.setItem(OFFICIAL_KEY, JSON.stringify(data.official))
+      const store = getSessionStore()
+      if (store) {
+        store.setItem(TOKEN_KEY, data.token)
+        store.setItem(OFFICIAL_KEY, JSON.stringify(data.official))
       }
       return { success: true, official: data.official, token: data.token }
     } else {
@@ -112,9 +127,10 @@ export const register = async (officialData) => {
   }
 
   const mockToken = 'mock_jwt_token_for_testing'
-  if (typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.setItem(TOKEN_KEY, mockToken)
-    window.localStorage.setItem(OFFICIAL_KEY, JSON.stringify(newOfficial))
+  const store = getSessionStore()
+  if (store) {
+    store.setItem(TOKEN_KEY, mockToken)
+    store.setItem(OFFICIAL_KEY, JSON.stringify(newOfficial))
   }
   return { success: true, official: newOfficial, token: mockToken }
 }
@@ -175,8 +191,9 @@ export const updateOfficialProfile = async (profileData) => {
 
     if (res.ok) {
       const data = await res.json()
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(OFFICIAL_KEY, JSON.stringify(data))
+      const store = getSessionStore()
+      if (store) {
+        store.setItem(OFFICIAL_KEY, JSON.stringify(data))
       }
       return { success: true, official: data }
     }
@@ -196,23 +213,26 @@ export const updateOfficialProfile = async (profileData) => {
     badgeNumber: profileData.badgeNumber || current.badgeNumber
   }
 
-  if (typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.setItem(OFFICIAL_KEY, JSON.stringify(updated))
+  const store = getSessionStore()
+  if (store) {
+    store.setItem(OFFICIAL_KEY, JSON.stringify(updated))
   }
 
   return { success: true, official: updated }
 }
 
 export const logout = () => {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.removeItem(TOKEN_KEY)
-    window.localStorage.removeItem(OFFICIAL_KEY)
+  const store = getSessionStore()
+  if (store) {
+    store.removeItem(TOKEN_KEY)
+    store.removeItem(OFFICIAL_KEY)
   }
 }
 
 export const getCurrentOfficial = () => {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    const stored = window.localStorage.getItem(OFFICIAL_KEY)
+  const store = getSessionStore()
+  if (store) {
+    const stored = store.getItem(OFFICIAL_KEY)
     if (stored) {
       try {
         return JSON.parse(stored)
@@ -225,8 +245,9 @@ export const getCurrentOfficial = () => {
 }
 
 export const getToken = () => {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    return window.localStorage.getItem(TOKEN_KEY)
+  const store = getSessionStore()
+  if (store) {
+    return store.getItem(TOKEN_KEY)
   }
   return null
 }
