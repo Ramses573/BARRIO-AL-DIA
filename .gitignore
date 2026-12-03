@@ -211,3 +211,4 @@ cypress/screenshots/
 *.ai/
 *.log
 /wwwroot/
+limpiar_datos.bat
