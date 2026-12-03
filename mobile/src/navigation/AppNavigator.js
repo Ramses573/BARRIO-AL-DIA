@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { View, Text, ActivityIndicator, Platform } from 'react-native'
+import { View, Text, ActivityIndicator, Platform, Image } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
@@ -166,7 +166,18 @@ export default function AppNavigator() {
           } else if (route.name === 'Rastrear') {
             iconName = focused ? 'search' : 'search-outline'
           } else if (route.name === 'Chat') {
-            iconName = focused ? 'chatbubbles' : 'chatbubbles-outline'
+            return (
+              <Image
+                source={require('../assets/thor-bot.jpg')}
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  borderWidth: focused ? 2 : 1,
+                  borderColor: focused ? '#6d28d9' : color,
+                }}
+              />
+            )
           } else if (route.name === 'Perfil') {
             iconName = focused ? 'person-circle' : 'person-circle-outline'
           }

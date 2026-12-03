@@ -404,9 +404,15 @@ export default function ChatScreen({ route }) {
       {chatMode === 'thor' ? (
         <View style={styles.thorWrapper}>
           <View style={styles.thorHeroBanner}>
-            <Image source={require('../assets/thor-bot.jpg')} style={styles.thorHeroAvatar} />
+            <Image source={require('../assets/thor-mascot.png')} style={styles.thorHeroAvatar} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.thorHeroTitle}>Thor • Asistente BarrioAlDía</Text>
+              <View style={styles.thorHeroTitleRow}>
+                <Text style={styles.thorHeroTitle}>Thor • Perro Guardián</Text>
+                <View style={styles.thorLivePill}>
+                  <View style={styles.thorLiveDot} />
+                  <Text style={styles.thorLiveText}>En línea</Text>
+                </View>
+              </View>
               <Text style={styles.thorHeroSubtitle}>
                 Consulta reportes, alertas activas o cómo usar la app
               </Text>
@@ -432,7 +438,7 @@ export default function ChatScreen({ route }) {
                   <View
                     style={[
                       styles.msgBubble,
-                      isUser ? styles.msgBubbleCitizen : styles.thorBubbleAssistant
+                      isUser ? styles.thorBubbleUser : styles.thorBubbleAssistant
                     ]}
                   >
                     <Text style={[styles.msgText, isUser && styles.textWhite]}>
@@ -446,7 +452,7 @@ export default function ChatScreen({ route }) {
               <View style={[styles.msgRow, styles.msgRowLeft]}>
                 <Image source={require('../assets/thor-bot.jpg')} style={styles.thorMsgAvatar} />
                 <View style={[styles.msgBubble, styles.thorBubbleAssistant]}>
-                  <Text style={styles.thorTypingText}>Thor está escribiendo...</Text>
+                  <Text style={styles.thorTypingText}>Thor está buscando...</Text>
                 </View>
               </View>
             )}
@@ -459,18 +465,18 @@ export default function ChatScreen({ route }) {
             contentContainerStyle={styles.thorChipsContent}
           >
             {[
-              '¿Cómo reporto un incidente?',
-              '¿Qué alertas hay activas?',
-              'Últimas noticias',
-              'Estado del ticket TKT-2026-0001'
+              { label: '🚨 Alertas activas', query: '¿Qué alertas hay activas?' },
+              { label: '📰 Últimas noticias', query: 'Últimas noticias' },
+              { label: '📝 ¿Cómo reporto?', query: '¿Cómo reporto un incidente?' },
+              { label: '🔍 Ticket TKT-2026-0001', query: 'Estado del ticket TKT-2026-0001' }
             ].map((chip) => (
               <TouchableOpacity
-                key={chip}
+                key={chip.label}
                 style={styles.thorChip}
-                onPress={() => handleSendThor(chip)}
+                onPress={() => handleSendThor(chip.query)}
                 disabled={thorLoading}
               >
-                <Text style={styles.thorChipText}>{chip}</Text>
+                <Text style={styles.thorChipText}>{chip.label}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -481,13 +487,13 @@ export default function ChatScreen({ route }) {
                 style={styles.chatTextInput}
                 value={thorInput}
                 onChangeText={setThorInput}
-                placeholder="Pregúntale algo a Thor..."
+                placeholder="Pregúntale a Thor..."
                 placeholderTextColor={colors.textLight}
                 multiline
                 editable={!thorLoading}
               />
               <TouchableOpacity
-                style={[styles.btnSend, (!thorInput.trim() || thorLoading) && styles.btnSendDisabled]}
+                style={[styles.thorSendBtn, (!thorInput.trim() || thorLoading) && styles.btnSendDisabled]}
                 onPress={() => handleSendThor()}
                 disabled={!thorInput.trim() || thorLoading}
               >
@@ -1198,42 +1204,88 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   thorHeroBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#f5f3ff',
+    gap: 12,
+    backgroundColor: '#5b21b6',
+    marginHorizontal: 12,
+    marginTop: 10,
+    marginBottom: 4,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#ddd6fe',
+    paddingVertical: 12,
+    borderRadius: 16,
+    ...shadows.sm,
   },
   thorHeroAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: '#7c3aed',
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 2.5,
+    borderColor: '#ffffff',
+    backgroundColor: '#ffffff',
+  },
+  thorHeroTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginBottom: 3,
   },
   thorHeroTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#4c1d95',
+    color: '#ffffff',
+    flexShrink: 1,
+  },
+  thorLivePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  thorLiveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#4ade80',
+  },
+  thorLiveText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#ffffff',
   },
   thorHeroSubtitle: {
     fontSize: 12,
-    color: '#6d28d9',
+    color: '#ede9fe',
+    lineHeight: 16,
   },
   thorMsgAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     marginRight: 6,
     alignSelf: 'flex-end',
-    borderWidth: 1,
-    borderColor: '#ddd6fe',
+    borderWidth: 1.5,
+    borderColor: '#7c3aed',
   },
   thorBubbleAssistant: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#e2e8f0',
+    borderLeftWidth: 3.5,
+    borderLeftColor: '#7c3aed',
+  },
+  thorBubbleUser: {
+    backgroundColor: '#6d28d9',
+  },
+  thorSendBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#6d28d9',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   thorTypingText: {
     fontSize: 13,
