@@ -25,7 +25,7 @@ import {
   DEFAULT_CITIZENS
 } from '../services/authService'
 
-export default function ProfileScreen({ navigation }) {
+export default function ProfileScreen({ navigation, onAuthChange }) {
   const { colors, shadows } = useAppTheme()
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const [currentUser, setCurrentUser] = useState(null)
@@ -159,6 +159,7 @@ export default function ProfileScreen({ navigation }) {
         setCurrentUser(res.user)
         const updated = await getRegisteredCitizens()
         setCitizens(updated)
+        if (typeof onAuthChange === 'function') onAuthChange(true)
         setIsEditing(false)
         Alert.alert('Perfil actualizado', 'Tus datos personales se guardaron correctamente.')
       } else {
@@ -194,6 +195,7 @@ export default function ProfileScreen({ navigation }) {
         setCurrentUser(res.user)
         Alert.alert('¡Bienvenido!', `Has iniciado sesión como ${res.user.fullName}`)
         setLoginIdentifier('')
+        if (typeof onAuthChange === 'function') onAuthChange(true)
         setActiveTab('perfil')
       } else {
         Alert.alert('Error de acceso', res.error || 'Credenciales inválidas.')
@@ -228,6 +230,7 @@ export default function ProfileScreen({ navigation }) {
         setCurrentUser(res.user)
         const updated = await getRegisteredCitizens()
         setCitizens(updated)
+        if (typeof onAuthChange === 'function') onAuthChange(true)
         Alert.alert('¡Registro Exitoso!', `Bienvenido a Barrio al Día, ${res.user.fullName}. Tus reportes llevarán tu nombre en el portal web y móvil.`)
         setRegFullName('')
         setRegBarrio('')
@@ -248,6 +251,7 @@ export default function ProfileScreen({ navigation }) {
     Alert.alert('Sesión cerrada', 'Puedes ingresar con otra cuenta de vecino.')
     setActiveTab('login')
     setCurrentUser(null)
+    if (typeof onAuthChange === 'function') onAuthChange(false)
   }
 
   return (

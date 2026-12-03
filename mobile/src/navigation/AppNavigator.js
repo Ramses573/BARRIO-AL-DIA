@@ -1,9 +1,10 @@
-import React from 'react'
-import { View } from 'react-native'
+import React, { useState, useEffect } from 'react'
+import { View, Text, ActivityIndicator } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
 import { useAppTheme } from '../theme/colors'
 import OfflineSyncBanner from '../components/OfflineSyncBanner'
+import { isAuthenticated } from '../services/authService'
 
 import NewsFeedScreen from '../screens/NewsFeedScreen'
 import MapScreen from '../screens/MapScreen'
@@ -16,6 +17,41 @@ const Tab = createBottomTabNavigator()
 
 export default function AppNavigator() {
   const { colors, isDark } = useAppTheme()
+  const [checkingAuth, setCheckingAuth] = useState(true)
+  const [authenticated, setAuthenticated] = useState(false)
+
+  useEffect(() => {
+    isAuthenticated()
+      .then((ok) => setAuthenticated(!!ok))
+      .catch(() => setAuthenticated(false))
+      .finally(() => setCheckingAuth(false))
+  }, [])
+
+  if (checkingAuth) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bgPage }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    )
+  }
+
+  if (!authenticated) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgPage }}>
+        <View style={{
+          backgroundColor: isDark ? colors.darkHeader : colors.primary,
+          paddingTop: 44,
+          paddingBottom: 14,
+          paddingHorizontal: 16,
+        }}>
+          <Text style={{ color: '#ffffff', fontSize: 18, fontWeight: '800' }}>
+            Barrio al Día • Iniciar Sesión
+          </Text>
+        </View>
+        <ProfileScreen onAuthChange={(status) => setAuthenticated(!!status)} />
+      </View>
+    )
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgPage }}>
@@ -108,12 +144,13 @@ export default function AppNavigator() {
       />
       <Tab.Screen
         name="Perfil"
-        component={ProfileScreen}
         options={{
           title: 'Perfil Comunitario',
           tabBarLabel: 'Perfil'
         }}
-      />
+      >
+        {(props) => <ProfileScreen {...props} onAuthChange={(status) => setAuthenticated(!!status)} />}
+      </Tab.Screen>
       </Tab.Navigator>
     </View>
   )

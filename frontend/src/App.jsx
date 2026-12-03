@@ -48,17 +48,17 @@ export default function App() {
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/map" element={<Map />} />
-            <Route path="/report" element={<ReportIncident />} />
-            <Route path="/incidents" element={<Incidents />} />
-            <Route path="/incidents/:id" element={<IncidentDetail />} />
-            <Route path="/track" element={<TrackIncident />} />
-            <Route path="/track/:code" element={<TrackIncident />} />
-            <Route path="/noticias" element={<NewsFeed />} />
+            <Route path="/map" element={<ProtectedRoute><Map /></ProtectedRoute>} />
+            <Route path="/report" element={<ProtectedRoute><ReportIncident /></ProtectedRoute>} />
+            <Route path="/incidents" element={<ProtectedRoute><Incidents /></ProtectedRoute>} />
+            <Route path="/incidents/:id" element={<ProtectedRoute><IncidentDetail /></ProtectedRoute>} />
+            <Route path="/track" element={<ProtectedRoute><TrackIncident /></ProtectedRoute>} />
+            <Route path="/track/:code" element={<ProtectedRoute><TrackIncident /></ProtectedRoute>} />
+            <Route path="/noticias" element={<ProtectedRoute><NewsFeed /></ProtectedRoute>} />
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-            <Route path="*" element={<Navigate to="/map" replace />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </Suspense>
         <Footer />
