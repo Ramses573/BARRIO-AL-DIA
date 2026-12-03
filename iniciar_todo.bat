@@ -47,10 +47,8 @@ if errorlevel 1 (
 )
 
 echo [4/6] Iniciando Backend .NET 9 API (Puerto 5000 en 0.0.0.0)...
-if not exist "backend\BarrioAlDia.Api\bin\Debug\net9.0\BarrioAlDia.Api.dll" (
-    echo [INFO] Compilando Backend .NET 9...
-    dotnet build backend\BarrioAlDia.Api\BarrioAlDia.Api.csproj -c Debug
-)
+echo [INFO] Compilando Backend .NET 9...
+dotnet build backend\BarrioAlDia.Api\BarrioAlDia.Api.csproj -c Debug --no-restore
 set ASPNETCORE_ENVIRONMENT=Development
 start /b cmd /c "dotnet backend\BarrioAlDia.Api\bin\Debug\net9.0\BarrioAlDia.Api.dll --urls http://0.0.0.0:5000 > backend.log 2>&1"
 
