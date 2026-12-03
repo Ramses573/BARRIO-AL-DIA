@@ -356,6 +356,14 @@ export default function ReportIncident() {
   const handleSubmit = (e) => {
     e.preventDefault()
 
+    if (!form.location || form.location.trim().length < 5) {
+      addToast('La ubicación debe tener al menos 5 caracteres.', 'error')
+      return
+    }
+    if (!form.description || form.description.trim().length < 10) {
+      addToast('Describe el incidente con al menos 10 caracteres.', 'error')
+      return
+    }
     if (!form.confirmed) {
       addToast('Debes certificar la veracidad de la información.', 'error')
       return

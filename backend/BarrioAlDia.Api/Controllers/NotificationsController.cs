@@ -38,19 +38,28 @@ public class NotificationsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateNotification([FromBody] Notification dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Title) || string.IsNullOrWhiteSpace(dto.Location))
+        var cleanTitle = (dto.Title ?? string.Empty).Trim();
+        var cleanLocation = (dto.Location ?? string.Empty).Trim();
+        if (cleanTitle.Length < 4 || cleanLocation.Length < 3)
         {
-            return BadRequest(new { message = "Título y ubicación son obligatorios." });
+            return BadRequest(new { message = "El título (mín. 4 caracteres) y la ubicación (mín. 3 caracteres) son obligatorios." });
+        }
+
+        var allowedRisks = new[] { "RIESGO ALTO", "RIESGO MEDIO", "RIESGO BAJO" };
+        var risk = string.IsNullOrWhiteSpace(dto.RiskLevel) ? "RIESGO MEDIO" : dto.RiskLevel.Trim().ToUpperInvariant();
+        if (!allowedRisks.Contains(risk))
+        {
+            return BadRequest(new { message = "Nivel de riesgo inválido. Usa RIESGO ALTO, RIESGO MEDIO o RIESGO BAJO." });
         }
 
         var item = new Notification
         {
-            Title = dto.Title.Trim(),
+            Title = cleanTitle,
             Category = string.IsNullOrWhiteSpace(dto.Category) ? "Comunal" : dto.Category.Trim(),
-            Location = dto.Location.Trim(),
+            Location = cleanLocation,
             Date = string.IsNullOrWhiteSpace(dto.Date) ? DateTime.Now.ToString("yyyy-MM-dd") : dto.Date.Trim(),
             Time = string.IsNullOrWhiteSpace(dto.Time) ? DateTime.Now.ToString("h:mm tt") : dto.Time.Trim(),
-            RiskLevel = string.IsNullOrWhiteSpace(dto.RiskLevel) ? "RIESGO MEDIO" : dto.RiskLevel.Trim(),
+            RiskLevel = risk,
             Description = dto.Description?.Trim() ?? string.Empty,
             Recommendation = dto.Recommendation?.Trim() ?? "Seguir las indicaciones de las autoridades locales.",
             Status = string.IsNullOrWhiteSpace(dto.Status) ? "Reporte reciente" : dto.Status.Trim(),

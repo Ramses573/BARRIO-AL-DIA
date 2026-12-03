@@ -249,8 +249,12 @@ export default function ReportScreen({ navigation, route }) {
   }
 
   const handleSubmit = async () => {
-    if (!description.trim()) {
-      Alert.alert('Campo obligatorio', 'Por favor ingresa una breve descripción del incidente.')
+    if (!location.trim() || location.trim().length < 5) {
+      Alert.alert('Ubicación requerida', 'Ingresa una ubicación válida (mínimo 5 caracteres).')
+      return
+    }
+    if (!description.trim() || description.trim().length < 10) {
+      Alert.alert('Descripción muy corta', 'Por favor describe el incidente con al menos 10 caracteres.')
       return
     }
 

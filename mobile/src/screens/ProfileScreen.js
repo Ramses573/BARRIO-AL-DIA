@@ -335,6 +335,10 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Campo requerido', 'Por favor ingresa tu barrio o comunidad.')
       return
     }
+    if (regPhone.trim() && !/^\d{8}$/.test(regPhone.replace(/[\s\-()]+/g, ''))) {
+      Alert.alert('Teléfono inválido', 'Si ingresas teléfono, debe tener 8 dígitos válidos de Costa Rica.')
+      return
+    }
     setLoadingReg(true)
     try {
       const res = await registerCitizen({
@@ -391,8 +395,9 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Campos requeridos', 'Completa todos los campos.')
       return
     }
-    if (newPersonalPass.trim().length < 6) {
-      Alert.alert('Contraseña corta', 'La nueva contraseña debe tener al menos 6 caracteres.')
+    const cleanNewPass = newPersonalPass.trim()
+    if (cleanNewPass.length < 8 || !/[A-Za-z]/.test(cleanNewPass) || !/[0-9]/.test(cleanNewPass)) {
+      Alert.alert('Contraseña débil', 'La nueva contraseña debe tener al menos 8 caracteres, incluyendo una letra y un número.')
       return
     }
     if (newPersonalPass !== confirmPersonalPass) {
@@ -437,8 +442,9 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Campos requeridos', 'Completa todos los campos.')
       return
     }
-    if (forgotNewPass.trim().length < 6) {
-      Alert.alert('Contraseña corta', 'La contraseña debe tener al menos 6 caracteres.')
+    const cleanResetPass = forgotNewPass.trim()
+    if (cleanResetPass.length < 8 || !/[A-Za-z]/.test(cleanResetPass) || !/[0-9]/.test(cleanResetPass)) {
+      Alert.alert('Contraseña débil', 'La contraseña debe tener al menos 8 caracteres, incluyendo una letra y un número.')
       return
     }
     if (forgotNewPass !== forgotConfirmPass) {

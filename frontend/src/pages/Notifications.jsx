@@ -116,8 +116,12 @@ export default function Notifications() {
 
   const handleEmitAlert = async (e) => {
     e.preventDefault()
-    if (!title.trim() || !location.trim()) {
-      addToast('Ingresa el título y la ubicación de la alerta.', 'warning')
+    if (title.trim().length < 4) {
+      addToast('El título de la alerta debe tener al menos 4 caracteres.', 'warning')
+      return
+    }
+    if (location.trim().length < 3) {
+      addToast('La ubicación debe tener al menos 3 caracteres.', 'warning')
       return
     }
 

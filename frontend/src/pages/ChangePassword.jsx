@@ -23,8 +23,9 @@ export default function ChangePassword() {
       setErrorMsg('Completa todos los campos.')
       return
     }
-    if (newPassword.trim().length < 6) {
-      setErrorMsg('La nueva contraseña debe tener al menos 6 caracteres.')
+    const cleanPass = newPassword.trim()
+    if (cleanPass.length < 8 || !/[A-Za-z]/.test(cleanPass) || !/[0-9]/.test(cleanPass)) {
+      setErrorMsg('La nueva contraseña debe tener al menos 8 caracteres, incluyendo una letra y un número.')
       return
     }
     if (newPassword !== confirmPassword) {

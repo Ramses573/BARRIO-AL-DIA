@@ -234,6 +234,21 @@ public class IncidentsController : ControllerBase
             return BadRequest(ModelState);
         }
 
+        var cleanLocation = (dto.Location ?? string.Empty).Trim();
+        var cleanDescription = (dto.Description ?? string.Empty).Trim();
+        if (cleanLocation.Length < 5)
+        {
+            return BadRequest(new { message = "La ubicación debe tener al menos 5 caracteres." });
+        }
+        if (cleanDescription.Length < 10)
+        {
+            return BadRequest(new { message = "La descripción debe tener al menos 10 caracteres." });
+        }
+        if ((dto.Lat != 0 && (dto.Lat < -90m || dto.Lat > 90m)) || (dto.Lng != 0 && (dto.Lng < -180m || dto.Lng > 180m)))
+        {
+            return BadRequest(new { message = "Las coordenadas GPS enviadas no son válidas." });
+        }
+
         // Asignación de coordenadas por defecto en Cartago si no vinieron fijadas
         decimal lat = dto.Lat != 0 ? dto.Lat : 9.8644m + (decimal)((Random.Shared.NextDouble() - 0.5) * 0.02);
         decimal lng = dto.Lng != 0 ? dto.Lng : -83.9194m + (decimal)((Random.Shared.NextDouble() - 0.5) * 0.02);

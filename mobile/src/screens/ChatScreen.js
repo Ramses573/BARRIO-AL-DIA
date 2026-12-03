@@ -329,8 +329,13 @@ export default function ChatScreen({ route, navigation }) {
     try {
       await recording.stopAndUnloadAsync()
       const uri = recording.getURI()
-      const duration = recordingSeconds || 1
+      const duration = recordingSeconds
       setRecording(null)
+
+      if (duration < 1) {
+        Alert.alert('Audio muy corto', 'La nota de voz debe durar al menos 1 segundo.')
+        return
+      }
 
       const citizenName = currentUser?.fullName || 'Ramsés Solano Calvo'
 

@@ -210,6 +210,11 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = emailError });
         }
 
+        if (!IsValidCostaRicaPhone(dto.PhoneNumber))
+        {
+            return BadRequest(new { message = "Si ingresas teléfono, debe tener 8 dígitos válidos de Costa Rica." });
+        }
+
         if (await _context.OfficialUsers.AnyAsync(u => u.Username.ToLower() == username))
         {
             return Conflict(new { message = $"El usuario '{username}' ya se encuentra registrado." });
@@ -330,9 +335,9 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = "Debes ingresar la contraseña actual y la nueva contraseña." });
         }
 
-        if (dto.NewPassword.Trim().Length < 6)
+        if (!IsStrongPassword(dto.NewPassword, out var resetPassError))
         {
-            return BadRequest(new { message = "La nueva contraseña debe tener al menos 6 caracteres." });
+            return BadRequest(new { message = resetPassError });
         }
 
         if (dto.CurrentPassword == dto.NewPassword)
@@ -424,9 +429,9 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = "Correo, código y nueva contraseña requeridos." });
         }
 
-        if (dto.NewPassword.Trim().Length < 6)
+        if (!IsStrongPassword(dto.NewPassword, out var resetPassError))
         {
-            return BadRequest(new { message = "La nueva contraseña debe tener al menos 6 caracteres." });
+            return BadRequest(new { message = resetPassError });
         }
 
         var identifier = dto.Email.Trim().ToLower();
@@ -452,6 +457,25 @@ public class AuthController : ControllerBase
             success = true,
             message = "Contraseña restablecida correctamente. Ya puedes iniciar sesión."
         });
+    }
+
+    private static bool IsValidCostaRicaPhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return true;
+        var digits = Regex.Replace(phone, @"[\s\-()]+", "");
+        return Regex.IsMatch(digits, @"^\d{8}$");
+    }
+
+    private static bool IsStrongPassword(string? password, out string error)
+    {
+        var clean = (password ?? string.Empty).Trim();
+        if (clean.Length < 8 || !Regex.IsMatch(clean, "[A-Za-z]") || !Regex.IsMatch(clean, "[0-9]"))
+        {
+            error = "La contraseña debe tener al menos 8 caracteres, incluyendo una letra y un número.";
+            return false;
+        }
+        error = string.Empty;
+        return true;
     }
 
     private static string GenerateTempPassword()

@@ -332,6 +332,15 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   // Detener y enviar grabación
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
+      if (recordingSeconds < 1) {
+        isCancelledRef.current = true
+        audioChunksRef.current = []
+        mediaRecorderRef.current.stop()
+        setIsRecording(false)
+        clearInterval(timerRef.current)
+        addToast('La nota de voz debe durar al menos 1 segundo.', 'warning')
+        return
+      }
       mediaRecorderRef.current.stop()
       setIsRecording(false)
       clearInterval(timerRef.current)
