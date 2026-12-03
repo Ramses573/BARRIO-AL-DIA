@@ -1,6 +1,17 @@
 import { getMessagesByTicket, sendChatMessage, wipeChats } from './chatService'
 
 describe('chatService', () => {
+  const originalFetch = global.fetch
+
+  beforeAll(() => {
+    // Aislar pruebas unitarias para no depender ni escribir en el backend local
+    global.fetch = () => Promise.reject(new Error('offline-unit-test'))
+  })
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
   test('getMessagesByTicket retorna un arreglo limpio por defecto', async () => {
     const msgs = await getMessagesByTicket('GENERAL')
     expect(Array.isArray(msgs)).toBe(true)
