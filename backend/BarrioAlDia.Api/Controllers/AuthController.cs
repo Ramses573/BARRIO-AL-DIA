@@ -366,6 +366,91 @@ public class AuthController : ControllerBase
         });
     }
 
+    // POST: api/auth/forgot-password
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email))
+        {
+            return BadRequest(new { message = "Ingresa tu correo electrónico o usuario." });
+        }
+
+        var identifier = dto.Email.Trim().ToLower();
+        var user = await _context.OfficialUsers.FirstOrDefaultAsync(u =>
+            u.Email.ToLower() == identifier || u.Username.ToLower() == identifier);
+
+        if (user == null || string.IsNullOrWhiteSpace(user.Email))
+        {
+            return Ok(new
+            {
+                sent = true,
+                message = "Si la cuenta existe, recibirás un correo con el código de recuperación."
+            });
+        }
+
+        var resetCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        user.VerificationCode = resetCode;
+        user.VerificationExpiresAt = DateTime.UtcNow.AddMinutes(30);
+        await _context.SaveChangesAsync();
+
+        var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
+        var resetLink = $"{publicWeb.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(user.Email)}&code={resetCode}";
+
+        await _emailService.SendPasswordResetEmailAsync(
+            user.Email,
+            user.FullName,
+            user.Username,
+            resetCode,
+            resetLink
+        );
+
+        return Ok(new
+        {
+            sent = true,
+            email = user.Email,
+            message = "Si la cuenta existe, recibirás un correo con el código de recuperación."
+        });
+    }
+
+    // POST: api/auth/reset-password
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Code) || string.IsNullOrWhiteSpace(dto.NewPassword))
+        {
+            return BadRequest(new { message = "Correo, código y nueva contraseña requeridos." });
+        }
+
+        if (dto.NewPassword.Trim().Length < 6)
+        {
+            return BadRequest(new { message = "La nueva contraseña debe tener al menos 6 caracteres." });
+        }
+
+        var identifier = dto.Email.Trim().ToLower();
+        var codeClean = dto.Code.Trim();
+
+        var user = await _context.OfficialUsers.FirstOrDefaultAsync(u =>
+            u.Email.ToLower() == identifier || u.Username.ToLower() == identifier);
+
+        if (user == null || user.VerificationCode != codeClean || !user.VerificationExpiresAt.HasValue || user.VerificationExpiresAt.Value < DateTime.UtcNow)
+        {
+            return BadRequest(new { message = "El código de recuperación es incorrecto o ha expirado." });
+        }
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, dto.NewPassword.Trim());
+        user.EmailVerified = true;
+        user.MustChangePassword = false;
+        user.VerificationCode = null;
+        user.VerificationExpiresAt = null;
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            success = true,
+            message = "Contraseña restablecida correctamente. Ya puedes iniciar sesión."
+        });
+    }
+
     private static string GenerateTempPassword()
     {
         const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";

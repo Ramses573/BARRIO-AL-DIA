@@ -124,6 +124,40 @@ export const mustChangePassword = () => {
   return !!getCurrentOfficial()?.mustChangePassword
 }
 
+export const forgotPassword = async (email) => {
+  try {
+    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      return { success: true, ...data }
+    }
+    return { success: false, message: data.message || 'No se pudo enviar el código de recuperación.' }
+  } catch {
+    return { success: false, message: 'No se pudo conectar con el servidor.' }
+  }
+}
+
+export const resetPassword = async (email, code, newPassword) => {
+  try {
+    const res = await fetch(`${API_BASE}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, newPassword })
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      return { success: true, ...data }
+    }
+    return { success: false, message: data.message || 'Código inválido o expirado.' }
+  } catch {
+    return { success: false, message: 'No se pudo conectar con el servidor.' }
+  }
+}
+
 export const getApiOrigin = () => {
   if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')

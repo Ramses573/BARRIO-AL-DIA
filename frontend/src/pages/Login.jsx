@@ -193,6 +193,15 @@ export default function Login() {
                   </>
                 )}
               </button>
+
+              <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
+                <Link
+                  to="/reset-password"
+                  style={{ color: 'var(--primary-color)', fontSize: '0.88rem', fontWeight: 600, textDecoration: 'none' }}
+                >
+                  ¿Olvidó su contraseña?
+                </Link>
+              </div>
             </form>
           </>
         )}

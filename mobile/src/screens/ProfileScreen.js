@@ -20,6 +20,8 @@ import {
   registerCitizen,
   verifyEmail,
   changePassword,
+  forgotPassword,
+  resetPassword,
   logout,
   updateUserProfile,
   uploadAvatar,
@@ -69,6 +71,14 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
   const [newPersonalPass, setNewPersonalPass] = useState('')
   const [confirmPersonalPass, setConfirmPersonalPass] = useState('')
   const [loadingPassChange, setLoadingPassChange] = useState(false)
+
+  // Recuperación de contraseña ("¿Olvidó su contraseña?")
+  const [forgotStep, setForgotStep] = useState('request') // 'request' | 'reset'
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotCode, setForgotCode] = useState('')
+  const [forgotNewPass, setForgotNewPass] = useState('')
+  const [forgotConfirmPass, setForgotConfirmPass] = useState('')
+  const [loadingForgot, setLoadingForgot] = useState(false)
 
   useEffect(() => {
     loadUserData()
@@ -318,6 +328,52 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       if (typeof onAuthChange === 'function') onAuthChange(true)
     } else {
       Alert.alert('Error', res.error || 'No se pudo actualizar la contraseña.')
+    }
+  }
+
+  const handleRequestResetCode = async () => {
+    if (!forgotEmail.trim()) {
+      Alert.alert('Campo requerido', 'Ingresa tu correo electrónico o usuario.')
+      return
+    }
+    setLoadingForgot(true)
+    const res = await forgotPassword(forgotEmail.trim())
+    setLoadingForgot(false)
+    if (res.success) {
+      setForgotStep('reset')
+      Alert.alert('Revisa tu correo', 'Si tu cuenta está registrada, enviamos un código de 6 dígitos para restablecer tu contraseña.')
+    } else {
+      Alert.alert('Error', res.error || 'No se pudo enviar el código.')
+    }
+  }
+
+  const handleConfirmResetPassword = async () => {
+    if (!forgotEmail.trim() || !forgotCode.trim() || !forgotNewPass.trim()) {
+      Alert.alert('Campos requeridos', 'Completa todos los campos.')
+      return
+    }
+    if (forgotNewPass.trim().length < 6) {
+      Alert.alert('Contraseña corta', 'La contraseña debe tener al menos 6 caracteres.')
+      return
+    }
+    if (forgotNewPass !== forgotConfirmPass) {
+      Alert.alert('No coinciden', 'Las contraseñas no coinciden.')
+      return
+    }
+    setLoadingForgot(true)
+    const res = await resetPassword(forgotEmail.trim(), forgotCode.trim(), forgotNewPass.trim())
+    setLoadingForgot(false)
+    if (res.success) {
+      Alert.alert('¡Contraseña restablecida!', 'Ya puedes iniciar sesión con tu nueva contraseña.')
+      setLoginIdentifier(forgotEmail.trim())
+      setLoginPassword('')
+      setForgotCode('')
+      setForgotNewPass('')
+      setForgotConfirmPass('')
+      setForgotStep('request')
+      setActiveTab('login')
+    } else {
+      Alert.alert('Error', res.error || 'El código es incorrecto o ha expirado.')
     }
   }
 
@@ -691,6 +747,19 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
               </>
             )}
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 6 }}
+            onPress={() => {
+              setForgotEmail(loginIdentifier.trim())
+              setForgotStep('request')
+              setActiveTab('forgot')
+            }}
+          >
+            <Text style={{ color: colors.primary, fontSize: 13.5, fontWeight: '700' }}>
+              ¿Olvidó su contraseña?
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -890,6 +959,93 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                 <Text style={styles.btnPrimaryText}>Guardar Contraseña y Entrar</Text>
               </>
             )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* 6. RECUPERAR CONTRASEÑA ("¿Olvidó su contraseña?") */}
+      {activeTab === 'forgot' && (
+        <View style={styles.formCard}>
+          <View style={styles.formHeader}>
+            <Ionicons name="help-circle" size={32} color={colors.primary} />
+            <Text style={styles.formTitle}>¿Olvidó su contraseña?</Text>
+            <Text style={styles.formSubtitle}>
+              {forgotStep === 'request'
+                ? 'Ingresa tu correo o usuario para enviarte un código de recuperación.'
+                : 'Ingresa el código de 6 dígitos enviado a tu correo y tu nueva contraseña.'}
+            </Text>
+          </View>
+
+          <Text style={styles.inputLabel}>Correo Electrónico o Usuario (*):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="correo@gmail.com o usuario"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            value={forgotEmail}
+            onChangeText={setForgotEmail}
+          />
+
+          {forgotStep === 'reset' && (
+            <>
+              <Text style={styles.inputLabel}>Código de Recuperación (*):</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ej: 482910"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="number-pad"
+                maxLength={10}
+                value={forgotCode}
+                onChangeText={setForgotCode}
+              />
+
+              <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Mínimo 6 caracteres"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry
+                value={forgotNewPass}
+                onChangeText={setForgotNewPass}
+              />
+
+              <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Repite la contraseña"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry
+                value={forgotConfirmPass}
+                onChangeText={setForgotConfirmPass}
+              />
+            </>
+          )}
+
+          <TouchableOpacity
+            style={styles.btnPrimary}
+            onPress={forgotStep === 'request' ? handleRequestResetCode : handleConfirmResetPassword}
+            disabled={loadingForgot}
+            activeOpacity={0.8}
+          >
+            {loadingForgot ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <>
+                <Ionicons name="mail" size={18} color="#ffffff" />
+                <Text style={styles.btnPrimaryText}>
+                  {forgotStep === 'request' ? 'Enviar Código de Recuperación' : 'Restablecer Contraseña'}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 6 }}
+            onPress={() => setActiveTab('login')}
+          >
+            <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700' }}>
+              Volver a Iniciar Sesión
+            </Text>
           </TouchableOpacity>
         </View>
       )}

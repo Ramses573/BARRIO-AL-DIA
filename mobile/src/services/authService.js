@@ -184,6 +184,42 @@ export const changePassword = async (currentPassword, newPassword) => {
   }
 }
 
+export const forgotPassword = async (email) => {
+  try {
+    const base = await getApiBase()
+    const response = await fetch(`${base}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim() })
+    })
+    const res = await response.json().catch(() => ({}))
+    if (response.ok) {
+      return { success: true, ...res }
+    }
+    return { success: false, error: res?.message || 'No se pudo enviar el código de recuperación.' }
+  } catch {
+    return { success: false, error: 'No se pudo conectar con el servidor.' }
+  }
+}
+
+export const resetPassword = async (email, code, newPassword) => {
+  try {
+    const base = await getApiBase()
+    const response = await fetch(`${base}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim(), code: code.trim(), newPassword })
+    })
+    const res = await response.json().catch(() => ({}))
+    if (response.ok) {
+      return { success: true, ...res }
+    }
+    return { success: false, error: res?.message || 'El código es incorrecto o ha expirado.' }
+  } catch {
+    return { success: false, error: 'No se pudo conectar con el servidor.' }
+  }
+}
+
 export const logout = async () => {
   try {
     await AsyncStorage.removeItem(TOKEN_KEY)

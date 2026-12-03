@@ -18,6 +18,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Login = lazy(() => import('./pages/Login'))
 const VerifyAccount = lazy(() => import('./pages/VerifyAccount'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const TrackIncident = lazy(() => import('./pages/TrackIncident'))
 const NewsFeed = lazy(() => import('./pages/NewsFeed'))
 
@@ -55,6 +56,7 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/verify" element={<VerifyAccount />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/change-password" element={<ProtectedRoute allowTempPassword><ChangePassword /></ProtectedRoute>} />
             <Route path="/map" element={<ProtectedRoute><Map /></ProtectedRoute>} />
             <Route path="/report" element={<ProtectedRoute><ReportIncident /></ProtectedRoute>} />

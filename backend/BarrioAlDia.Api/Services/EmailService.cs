@@ -96,4 +96,75 @@ public class EmailService
             return false;
         }
     }
+
+    public async Task<bool> SendPasswordResetEmailAsync(
+        string toEmail,
+        string fullName,
+        string username,
+        string resetCode,
+        string resetLink)
+    {
+        var host = _config["Email:Host"] ?? "smtp.gmail.com";
+        var port = int.TryParse(_config["Email:Port"], out var parsedPort) ? parsedPort : 587;
+        var user = _config["Email:User"];
+        var password = _config["Email:Password"];
+        var fromName = _config["Email:FromName"] ?? "Barrio al Día";
+
+        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
+        {
+            _logger.LogInformation("SMTP no configurado. Se omitió el envío de recuperación a {Email}.", toEmail);
+            return false;
+        }
+
+        try
+        {
+            using var client = new SmtpClient(host, port)
+            {
+                EnableSsl = true,
+                Credentials = new NetworkCredential(user, password),
+                Timeout = 10000
+            };
+
+            var safeName = WebUtility.HtmlEncode(fullName);
+            var safeUser = WebUtility.HtmlEncode(username);
+            var safeCode = WebUtility.HtmlEncode(resetCode);
+            var safeLink = WebUtility.HtmlEncode(resetLink);
+
+            using var message = new MailMessage
+            {
+                From = new MailAddress(user, fromName),
+                Subject = "Barrio al Día • Recuperación de contraseña",
+                IsBodyHtml = true,
+                Body = $@"
+                <div style=""font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;"">
+                  <h2 style=""color: #0284c7; margin-top: 0;"">Recuperación de contraseña</h2>
+                  <p style=""color: #334155; line-height: 1.6;"">
+                    Hola <strong>{safeName}</strong>, recibimos una solicitud para restablecer la contraseña de tu cuenta (<strong>{safeUser}</strong>).
+                  </p>
+                  <div style=""text-align: center; margin: 22px 0;"">
+                    <a href=""{safeLink}"" style=""display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;"">
+                      Restablecer contraseña
+                    </a>
+                  </div>
+                  <div style=""background: #f8fafc; padding: 14px 16px; border-radius: 8px; border: 1px solid #e2e8f0; margin: 16px 0;"">
+                    <p style=""margin: 6px 0; color: #0f172a;""><strong>Código de recuperación:</strong> <span style=""font-size: 18px; letter-spacing: 3px; color: #0284c7; font-weight: bold;"">{safeCode}</span></p>
+                    <p style=""margin: 6px 0; color: #64748b; font-size: 12px;"">Este código vence en 30 minutos.</p>
+                  </div>
+                  <p style=""color: #475569; font-size: 13px; margin-bottom: 0;"">
+                    Si no solicitaste este cambio, puedes ignorar este correo.
+                  </p>
+                </div>"
+            };
+            message.To.Add(toEmail);
+
+            await client.SendMailAsync(message);
+            _logger.LogInformation("Correo de recuperación enviado a {Email}.", toEmail);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo enviar el correo de recuperación a {Email}.", toEmail);
+            return false;
+        }
+    }
 }
