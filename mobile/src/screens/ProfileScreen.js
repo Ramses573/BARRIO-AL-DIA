@@ -242,8 +242,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       Alert.alert('Campo requerido', 'Por favor ingresa tu nombre y apellidos.')
       return
     }
-    if (!regEmail.trim() || !regEmail.includes('@')) {
-      Alert.alert('Correo requerido', 'Por favor ingresa un correo electrónico válido.')
+    if (!regEmail.trim() || !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(regEmail.trim())) {
+      Alert.alert('Correo inválido', 'Por favor ingresa un correo electrónico con dominio válido (ej. usuario@gmail.com).')
       return
     }
     if (!regBarrio.trim()) {

@@ -1,8 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Net.Mail;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -202,9 +204,10 @@ public class AuthController : ControllerBase
         var username = dto.Username.Trim().ToLower();
         var email = dto.Email.Trim().ToLower();
 
-        if (!MailAddress.TryCreate(email, out _))
+        var (isValidEmail, emailError) = await ValidateEmailDomainAsync(email);
+        if (!isValidEmail)
         {
-            return BadRequest(new { message = "El formato del correo electrónico no es válido." });
+            return BadRequest(new { message = emailError });
         }
 
         if (await _context.OfficialUsers.AnyAsync(u => u.Username.ToLower() == username))
@@ -460,6 +463,45 @@ public class AuthController : ControllerBase
             suffix[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
         }
         return $"Barrio#{new string(suffix)}!";
+    }
+
+    private static readonly HashSet<string> BlockedEmailDomains = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "example.com", "example.org", "example.net", "test.com", "localhost",
+        "mailinator.com", "tempmail.com", "10minutemail.com", "yopmail.com",
+        "guerrillamail.com", "sharklasers.com", "trashmail.com"
+    };
+
+    private static async Task<(bool IsValid, string ErrorMessage)> ValidateEmailDomainAsync(string email)
+    {
+        if (!Regex.IsMatch(email, @"^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$") || !MailAddress.TryCreate(email, out var parsed))
+        {
+            return (false, "El formato del correo electrónico no es válido.");
+        }
+
+        var domain = parsed.Host.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(domain) || BlockedEmailDomains.Contains(domain))
+        {
+            return (false, $"El dominio '{domain}' no está permitido. Usa un correo real.");
+        }
+
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(domain).WaitAsync(TimeSpan.FromSeconds(3));
+            if (addresses.Length == 0)
+            {
+                return (false, $"El dominio '{domain}' no es válido o no existe.");
+            }
+            return (true, string.Empty);
+        }
+        catch (TimeoutException)
+        {
+            return (true, string.Empty);
+        }
+        catch
+        {
+            return (false, $"El dominio '{domain}' no existe o no puede recibir correos.");
+        }
     }
 
     private static OfficialDto MapToDto(Models.OfficialUser u) => new()

@@ -103,7 +103,9 @@ export const login = async (identifier, password) => {
 
 export const registerCitizen = async ({ fullName, username, email, phone, canton, barrio }) => {
   if (!fullName || !fullName.trim()) return { success: false, error: 'El nombre completo es obligatorio.' }
-  if (!email || !email.trim() || !email.includes('@')) return { success: false, error: 'Ingresa un correo electrónico válido.' }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.trim())) {
+    return { success: false, error: 'Ingresa un correo electrónico con dominio válido (ej. usuario@gmail.com).' }
+  }
   if (!canton || !canton.trim()) return { success: false, error: 'Selecciona tu cantón.' }
 
   const cleanUser = (username || fullName.toLowerCase().replace(/\s+/g, '.')).trim()

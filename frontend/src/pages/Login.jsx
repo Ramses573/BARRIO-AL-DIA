@@ -86,6 +86,10 @@ export default function Login() {
       setErrorMsg('Por favor completa todos los campos obligatorios, incluido el correo.')
       return
     }
+    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(regEmail.trim())) {
+      setErrorMsg('Ingresa un correo electrónico con dominio válido (ej. usuario@gmail.com).')
+      return
+    }
 
     setLoading(true)
 
