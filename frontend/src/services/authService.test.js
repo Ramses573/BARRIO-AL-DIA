@@ -11,30 +11,57 @@ global.window = {
 }
 
 describe('authService', () => {
+  const originalFetch = global.fetch
+
   beforeEach(() => {
     global.window.localStorage.clear()
   })
 
-  test('returns default official when not logged in', () => {
-    const official = getCurrentOfficial()
-    expect(official).toBeDefined()
-    expect(official.entity).toBe('Municipalidad de Cartago')
+  afterAll(() => {
+    global.fetch = originalFetch
   })
 
-  test('successfully logs in with valid official credentials (fallback)', async () => {
-    const result = await login('carlos.mendez', 'MuniCartago#2026!')
+  test('returns null when no official is logged in', () => {
+    const official = getCurrentOfficial()
+    expect(official).toBeNull()
+  })
+
+  test('successfully logs in via API and stores JWT session', async () => {
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        token: 'jwt_real_test_token',
+        official: { username: 'usuario.test', fullName: 'Usuario Prueba', entity: 'Municipalidad de Cartago' }
+      })
+    })
+
+    const result = await login('usuario.test', 'ClaveSegura#2026!')
     expect(result.success).toBe(true)
-    expect(result.official.fullName).toBe('Ing. Carlos Méndez Solís')
+    expect(result.official.fullName).toBe('Usuario Prueba')
     expect(isAuthenticated()).toBe(true)
   })
 
-  test('fails login with unknown username', async () => {
-    const result = await login('usuario_desconocido', '1234')
+  test('fails login when API rejects credentials', async () => {
+    global.fetch = async () => ({
+      ok: false,
+      json: async () => ({ message: 'Credenciales inválidas.' })
+    })
+
+    const result = await login('usuario_desconocido', 'clave_invalida')
     expect(result.success).toBe(false)
+    expect(isAuthenticated()).toBe(false)
   })
 
   test('logs out correctly', async () => {
-    await login('carlos.mendez', 'MuniCartago#2026!')
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        token: 'jwt_real_test_token',
+        official: { username: 'usuario.test', fullName: 'Usuario Prueba' }
+      })
+    })
+
+    await login('usuario.test', 'ClaveSegura#2026!')
     expect(isAuthenticated()).toBe(true)
     logout()
     expect(isAuthenticated()).toBe(false)

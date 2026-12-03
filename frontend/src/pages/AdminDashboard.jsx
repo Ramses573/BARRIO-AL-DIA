@@ -15,46 +15,16 @@ import {
   AlertCircle,
   BarChart3,
   UserCheck,
-  Lock,
   LogOut,
-  X,
   Search,
-  Check,
-  KeyRound,
   Trash2
 } from 'lucide-react'
 import { getIncidents, updateIncidentStatus, fetchIncidentsFromApi, wipeIncidents } from '../services/incidentService'
+import { getCurrentOfficial } from '../services/authService'
 import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
 import AuditReportModal from '../components/AuditReportModal'
 import './AdminDashboard.css'
-
-const OFFICIALS = [
-  {
-    id: 'cartago',
-    name: 'Ing. Carlos Méndez Solís',
-    role: 'Director de Obras y Servicios Públicos',
-    entity: 'Municipalidad de Cartago',
-    email: 'carlos.mendez@muni-cartago.go.cr',
-    badge: 'ID Funcionario: MC-4921'
-  },
-  {
-    id: 'turrialba',
-    name: 'Licda. Elena Rojas Umaña',
-    role: 'Coordinadora de Obras Comunales',
-    entity: 'Municipalidad de Turrialba',
-    email: 'elena.rojas@muni-turrialba.go.cr',
-    badge: 'ID Funcionario: MT-1840'
-  },
-  {
-    id: 'tarrazu',
-    name: 'Téc. Marco Solano Vargas',
-    role: 'Inspector de Infraestructura Vial',
-    entity: 'Municipalidad de Tarrazú',
-    email: 'marco.solano@munitarrazu.go.cr',
-    badge: 'ID Funcionario: MZ-0372'
-  }
-]
 
 export default function AdminDashboard() {
   const [incidents, setIncidents] = useState([])
@@ -64,18 +34,9 @@ export default function AdminDashboard() {
   const [searchTable, setSearchTable] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [institutionalNoteText, setInstitutionalNoteText] = useState('')
-  const [showAuthModal, setShowAuthModal] = useState(false)
   const [showAuditModal, setShowAuditModal] = useState(false)
   const [showWipeModal, setShowWipeModal] = useState(false)
-  const [activeOfficial, setActiveOfficial] = useState(() => {
-    try {
-      const stored = localStorage.getItem('barrio_active_official')
-      if (stored) return JSON.parse(stored)
-    } catch {
-      // Fallback
-    }
-    return OFFICIALS[0]
-  })
+  const [activeOfficial] = useState(() => getCurrentOfficial())
 
   const { addToast } = useToast()
 
@@ -159,13 +120,6 @@ export default function AdminDashboard() {
     addToast(`Exportados ${filtered.length} reportes a CSV`, 'success')
   }
 
-  const handleSwitchOfficial = (official) => {
-    setActiveOfficial(official)
-    localStorage.setItem('barrio_active_official', JSON.stringify(official))
-    setShowAuthModal(false)
-    addToast(`Sesión activa: ${official.name} (${official.entity})`, 'success')
-  }
-
   // Filter logic
   const filtered = incidents.filter(inc => {
     const locLower = (inc.location || '').toLowerCase()
@@ -219,76 +173,15 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-container">
-      {/* Modal de Autenticación Institucional Simulada */}
-      {showAuthModal && (
-        <div className="auth-modal-backdrop" onClick={() => setShowAuthModal(false)}>
-          <div className="auth-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="auth-modal-header">
-              <div className="auth-header-title">
-                <Lock size={20} className="text-blue" />
-                <h3>Credenciales Institucionales Oficiales</h3>
-              </div>
-              <button className="auth-close-btn" onClick={() => setShowAuthModal(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <p className="auth-modal-sub">
-              Selecciona una identidad de funcionario cantonal para firmar bitácoras y despachos con trazabilidad auditada:
-            </p>
-
-            <div className="officials-list">
-              {OFFICIALS.map(off => {
-                const isSelected = activeOfficial.id === off.id
-                return (
-                  <div
-                    key={off.id}
-                    className={`official-card ${isSelected ? 'active' : ''}`}
-                    onClick={() => handleSwitchOfficial(off)}
-                  >
-                    <div className="official-avatar">
-                      <UserCheck size={22} className={isSelected ? 'text-blue' : ''} />
-                    </div>
-                    <div className="official-info">
-                      <strong>{off.name}</strong>
-                      <span className="off-role">{off.role}</span>
-                      <span className="off-entity">{off.entity} • {off.badge}</span>
-                    </div>
-                    {isSelected && (
-                      <span className="selected-check">
-                        <Check size={18} />
-                      </span>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="auth-modal-footer">
-              <span className="auth-security-notice">
-                <KeyRound size={13} className="inline-icon" /> Acceso seguro con certificación digital ciudadana CUC TI-155.
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Barra de Funcionario Activo */}
       <div className="admin-official-bar">
         <div className="official-session-info">
           <div className="official-status-indicator"></div>
           <UserCheck size={16} className="inline-icon text-blue" />
           <span>
-            Funcionario Verificado: <strong>{activeOfficial.name}</strong> ({activeOfficial.role} — <em>{activeOfficial.entity}</em>)
+            Funcionario Verificado: <strong>{activeOfficial?.fullName || activeOfficial?.name || 'Funcionario'}</strong> ({activeOfficial?.role || 'Gestión Municipal'} — <em>{activeOfficial?.entity || 'Municipalidad'}</em>)
           </span>
         </div>
-        <button
-          type="button"
-          className="btn-change-official"
-          onClick={() => setShowAuthModal(true)}
-          title="Cambiar funcionario cantonal autenticado"
-        >
-          <Lock size={13} className="inline-icon" /> Cambiar Funcionario
-        </button>
       </div>
 
       {/* Header Institucional */}

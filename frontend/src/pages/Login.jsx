@@ -15,7 +15,7 @@ import {
   PlusCircle,
   Search
 } from 'lucide-react'
-import { login, register, isAuthenticated, DEFAULT_OFFICIALS } from '../services/authService'
+import { login, register, isAuthenticated } from '../services/authService'
 import { useToast } from '../components/Toast'
 import './Login.css'
 
@@ -108,13 +108,6 @@ export default function Login() {
     }
   }
 
-  const handlePreFill = (official) => {
-    setUsername(official.username)
-    setPassword('')
-    setErrorMsg('')
-    addToast(`Usuario cargado para ${official.fullName || official.name}`, 'info')
-  }
-
   return (
     <div className="login-page-wrapper">
       <div className="login-card-container">
@@ -197,31 +190,6 @@ export default function Login() {
                 )}
               </button>
             </form>
-
-            {/* Cuentas de Demostración Certificadas */}
-            <div className="login-demo-accounts">
-              <div className="demo-accounts-title">
-                <Sparkles size={14} className="inline-icon text-amber" />
-                <span>Cuentas de demostración (Haz clic para auto-llenar):</span>
-              </div>
-
-              <div className="demo-buttons-grid">
-                {DEFAULT_OFFICIALS.map((off) => (
-                  <button
-                    key={off.id}
-                    type="button"
-                    className="btn-demo-account"
-                    onClick={() => handlePreFill(off)}
-                  >
-                    <Building2 size={14} className="text-blue" />
-                    <div className="demo-btn-text">
-                      <strong>{off.entity}</strong>
-                      <small>{off.fullName} ({off.username})</small>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
           </>
         )}
 

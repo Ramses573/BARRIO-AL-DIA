@@ -20,7 +20,7 @@ import * as ImageManipulator from 'expo-image-manipulator'
 import { colors, useAppTheme } from '../theme/colors'
 import { addIncident } from '../services/incidentService'
 import { getWebMapUrl } from '../config'
-import { getCurrentUser, getRegisteredCitizens, login, DEFAULT_CITIZENS } from '../services/authService'
+import { getCurrentUser, getRegisteredCitizens } from '../services/authService'
 
 const CATEGORIES = [
   { name: 'Inundación', icon: 'water', color: colors.water },
@@ -80,18 +80,13 @@ export default function ReportScreen({ navigation, route }) {
     setCitizens(allCitizens)
     if (user) {
       setCurrentUser(user)
-    } else {
-      const defaultUser = allCitizens[0] || DEFAULT_CITIZENS[0]
-      setCurrentUser(defaultUser)
-      await login(defaultUser.username, '123')
     }
   }
 
   const handleSelectUser = async (citizen) => {
-    await login(citizen.username, citizen.password || '123')
     setCurrentUser(citizen)
     setShowUserModal(false)
-    Alert.alert('Identidad actualizada', `Ahora reportas como ${citizen.fullName} (${citizen.canton})`)
+    Alert.alert('Identidad actualizada', `Ahora reportas como ${citizen.fullName}`)
   }
 
   const handleGetGps = async () => {

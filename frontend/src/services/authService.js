@@ -22,36 +22,6 @@ const getSessionStore = () => {
   return window.localStorage || null
 }
 
-export const DEFAULT_OFFICIALS = [
-  {
-    id: 1,
-    username: 'carlos.mendez',
-    fullName: 'Ing. Carlos Méndez Solís',
-    role: 'Director de Obras y Servicios Públicos',
-    entity: 'Municipalidad de Cartago',
-    email: 'carlos.mendez@muni-cartago.go.cr',
-    badgeNumber: 'MC-4921'
-  },
-  {
-    id: 2,
-    username: 'elena.rojas',
-    fullName: 'Licda. Elena Rojas Umaña',
-    role: 'Coordinadora de Obras Comunales',
-    entity: 'Municipalidad de Turrialba',
-    email: 'elena.rojas@muni-turrialba.go.cr',
-    badgeNumber: 'MT-1840'
-  },
-  {
-    id: 3,
-    username: 'marco.solano',
-    fullName: 'Téc. Marco Solano Vargas',
-    role: 'Inspector de Infraestructura Vial',
-    entity: 'Municipalidad de Tarrazú',
-    email: 'marco.solano@munitarrazu.go.cr',
-    badgeNumber: 'MZ-0372'
-  }
-]
-
 export const login = async (username, password) => {
   try {
     const res = await fetch(`${API_BASE}/auth/login`, {
@@ -69,27 +39,12 @@ export const login = async (username, password) => {
       }
       return { success: true, official: data.official, token: data.token }
     }
+
+    const err = await res.json().catch(() => ({}))
+    return { success: false, message: err.message || 'Credenciales inválidas.' }
   } catch {
-    // Servidor offline, fallback local
+    return { success: false, message: 'No se pudo conectar con el servidor de autenticación.' }
   }
-
-  // Fallback para pruebas o sin conexión
-  const found = DEFAULT_OFFICIALS.find(o =>
-    o.username.toLowerCase() === username.toLowerCase() ||
-    o.email.toLowerCase() === username.toLowerCase()
-  )
-
-  if (found) {
-    const mockToken = 'mock_jwt_token_for_testing'
-    const store = getSessionStore()
-    if (store) {
-      store.setItem(TOKEN_KEY, mockToken)
-      store.setItem(OFFICIAL_KEY, JSON.stringify(found))
-    }
-    return { success: true, official: found, token: mockToken }
-  }
-
-  return { success: false, message: 'Credenciales inválidas' }
 }
 
 export const register = async (officialData) => {
@@ -108,31 +63,13 @@ export const register = async (officialData) => {
         store.setItem(OFFICIAL_KEY, JSON.stringify(data.official))
       }
       return { success: true, official: data.official, token: data.token }
-    } else {
-      const err = await res.json()
-      return { success: false, message: err.message || 'Error al registrar administrador.' }
     }
+
+    const err = await res.json().catch(() => ({}))
+    return { success: false, message: err.message || 'Error al registrar administrador.' }
   } catch {
-    // Fallback offline
+    return { success: false, message: 'No se pudo conectar con el servidor de registro.' }
   }
-
-  const newOfficial = {
-    id: Date.now(),
-    username: officialData.username,
-    fullName: officialData.fullName || officialData.username,
-    role: officialData.role || 'Administrador Municipal',
-    entity: officialData.entity || 'Municipalidad de Cartago',
-    email: officialData.email || `${officialData.username}@muni.go.cr`,
-    badgeNumber: officialData.badgeNumber || `ADM-${Date.now() % 10000}`
-  }
-
-  const mockToken = 'mock_jwt_token_for_testing'
-  const store = getSessionStore()
-  if (store) {
-    store.setItem(TOKEN_KEY, mockToken)
-    store.setItem(OFFICIAL_KEY, JSON.stringify(newOfficial))
-  }
-  return { success: true, official: newOfficial, token: mockToken }
 }
 
 export const getApiOrigin = () => {
@@ -237,11 +174,11 @@ export const getCurrentOfficial = () => {
       try {
         return JSON.parse(stored)
       } catch {
-        // Fallback
+        return null
       }
     }
   }
-  return DEFAULT_OFFICIALS[0]
+  return null
 }
 
 export const getToken = () => {
@@ -254,9 +191,7 @@ export const getToken = () => {
 
 export const getAuthHeaders = () => {
   const token = getToken()
-  return token && token !== 'mock_jwt_token_for_testing'
-    ? { Authorization: `Bearer ${token}` }
-    : {}
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 export const isAuthenticated = () => {

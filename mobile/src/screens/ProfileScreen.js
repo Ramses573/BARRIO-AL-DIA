@@ -21,8 +21,7 @@ import {
   logout,
   updateUserProfile,
   uploadAvatar,
-  resolveAvatarUrl,
-  DEFAULT_CITIZENS
+  resolveAvatarUrl
 } from '../services/authService'
 
 export default function ProfileScreen({ navigation, onAuthChange }) {
@@ -89,11 +88,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
       setCurrentUser(user)
       await syncEditFields(user)
     } else {
-      // Por defecto el vecino de Cartago
-      const defaultUser = allCitizens[0] || DEFAULT_CITIZENS[0]
-      setCurrentUser(defaultUser)
-      await login(defaultUser.username, '123')
-      await syncEditFields(defaultUser)
+      setCurrentUser(null)
+      setActiveTab('login')
     }
   }
 
@@ -616,29 +612,6 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
               </>
             )}
           </TouchableOpacity>
-
-          {/* Accesos rápidos sugeridos */}
-          <View style={styles.quickAccountsBox}>
-            <Text style={styles.quickAccountsTitle}>Cuentas comunitarias disponibles:</Text>
-            <TouchableOpacity
-              style={styles.quickBtn}
-              onPress={() => { setLoginIdentifier('vecino.cartago'); setLoginPassword('') }}
-            >
-              <Text style={styles.quickBtnText}>👤 Ramsés Solano (vecino.cartago - Cartago)</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickBtn}
-              onPress={() => { setLoginIdentifier('vecino.turrialba'); setLoginPassword('') }}
-            >
-              <Text style={styles.quickBtnText}>👤 María Gómez (vecino.turrialba - Turrialba)</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickBtn}
-              onPress={() => { setLoginIdentifier('vecino.tarrazu'); setLoginPassword('') }}
-            >
-              <Text style={styles.quickBtnText}>👤 Carlos Ureña (vecino.tarrazu - Tarrazú)</Text>
-            </TouchableOpacity>
-          </View>
         </View>
       )}
 

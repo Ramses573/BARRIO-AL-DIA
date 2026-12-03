@@ -42,49 +42,5 @@ public class BarrioDbContext : DbContext
         modelBuilder.Entity<Incident>()
             .Property(i => i.Lng)
             .HasPrecision(9, 6);
-
-        // Seed Data: Funcionarios Municipales Oficiales
-        modelBuilder.Entity<OfficialUser>().HasData(
-            new OfficialUser
-            {
-                Id = 1,
-                Username = "carlos.mendez",
-                FullName = "Ing. Carlos Méndez Solís",
-                Role = "Director de Obras y Servicios Públicos",
-                Entity = "Municipalidad de Cartago",
-                Email = "carlos.mendez@muni-cartago.go.cr",
-                PasswordHash = "MuniCartago#2026!",
-                BadgeNumber = "MC-4921",
-                IsActive = true,
-                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            },
-            new OfficialUser
-            {
-                Id = 2,
-                Username = "elena.rojas",
-                FullName = "Licda. Elena Rojas Umaña",
-                Role = "Coordinadora de Obras Comunales",
-                Entity = "Municipalidad de Turrialba",
-                Email = "elena.rojas@muni-turrialba.go.cr",
-                PasswordHash = "MuniTurrialba$2026!",
-                BadgeNumber = "MT-1840",
-                IsActive = true,
-                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            },
-            new OfficialUser
-            {
-                Id = 3,
-                Username = "marco.solano",
-                FullName = "Téc. Marco Solano Vargas",
-                Role = "Inspector de Infraestructura Vial",
-                Entity = "Municipalidad de Tarrazú",
-                Email = "marco.solano@munitarrazu.go.cr",
-                PasswordHash = "MuniTarrazu%2026!",
-                BadgeNumber = "MZ-0372",
-                IsActive = true,
-                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            }
-        );
-
     }
 }
