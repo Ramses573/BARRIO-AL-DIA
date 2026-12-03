@@ -153,7 +153,8 @@ app.UseStaticFiles(new StaticFileOptions
 if (app.Environment.IsDevelopment())
 {
     app.UseWhen(
-        ctx => ctx.Request.Host.Host is "localhost" or "127.0.0.1",
+        ctx => ctx.Request.Host.Host is "localhost" or "127.0.0.1"
+            || ctx.Request.Host.Host.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase),
         swaggerApp =>
         {
             swaggerApp.UseSwagger();
