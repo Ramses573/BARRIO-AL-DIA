@@ -1,6 +1,17 @@
 import { getIncidents, addIncident, updateIncidentStatus, wipeIncidents } from './incidentService'
 
 describe('incidentService', () => {
+  const originalFetch = global.fetch
+
+  beforeAll(() => {
+    // Aislar pruebas unitarias para no escribir reportes de prueba en SQL Server
+    global.fetch = () => Promise.reject(new Error('offline-unit-test'))
+  })
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
   test('returns initial incidents as an array', () => {
     const list = getIncidents()
     expect(Array.isArray(list)).toBe(true)

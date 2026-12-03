@@ -1,6 +1,16 @@
 import { getNotifications, addNotification, dismissNotification, wipeNotifications } from './notificationService'
 
 describe('notificationService', () => {
+  const originalFetch = global.fetch
+
+  beforeAll(() => {
+    global.fetch = () => Promise.reject(new Error('offline-unit-test'))
+  })
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
   test('returns notifications as an array', () => {
     const list = getNotifications()
     expect(Array.isArray(list)).toBe(true)

@@ -1,6 +1,16 @@
 import { getNews, fetchNewsFromApi, wipeNews } from './newsService'
 
 describe('newsService', () => {
+  const originalFetch = global.fetch
+
+  beforeAll(() => {
+    global.fetch = () => Promise.reject(new Error('offline-unit-test'))
+  })
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
   test('getNews retorna un arreglo limpio por defecto', () => {
     const list = getNews()
     expect(Array.isArray(list)).toBe(true)
