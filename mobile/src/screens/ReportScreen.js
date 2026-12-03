@@ -28,7 +28,7 @@ const CATEGORIES = [
   { name: 'Poste sin luz', icon: 'flash-off', color: colors.electric },
   { name: 'Incendio', icon: 'flame', color: colors.urgencyMedium },
   { name: 'Calles dañadas', icon: 'construct', color: colors.vial },
-  { name: 'Inseguridad', icon: 'shield-alert', color: '#4f46e5' }
+  { name: 'Inseguridad', icon: 'shield', color: '#4f46e5' }
 ]
 
 const URGENCIES = [
