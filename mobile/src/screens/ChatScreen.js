@@ -10,7 +10,8 @@ import {
   Platform,
   Alert,
   Modal,
-  ActivityIndicator
+  ActivityIndicator,
+  Image
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Audio } from 'expo-av'
@@ -20,6 +21,7 @@ import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl } from '../services/chatService'
 import { getAllTrackableTickets } from '../services/incidentService'
 import { getCurrentUser } from '../services/authService'
+import { askThorAssistant } from '../services/assistantService'
 
 const DIRECT_CHANNELS = [
   { code: 'GENERAL', title: '📢 Canal General Comunitario', subtitle: 'Avisos vecinales y coordinación abierta', icon: 'megaphone' },
@@ -32,6 +34,7 @@ export default function ChatScreen({ route }) {
   const { colors, shadows } = useAppTheme()
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
   const initialTicket = route?.params?.ticketCode || 'GENERAL'
+  const [chatMode, setChatMode] = useState(route?.params?.ticketCode ? 'community' : 'thor')
   const [ticketCode, setTicketCode] = useState(initialTicket)
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
@@ -39,6 +42,55 @@ export default function ChatScreen({ route }) {
   const [allTickets, setAllTickets] = useState([])
   const [showPicker, setShowPicker] = useState(false)
   const [currentUser, setCurrentUser] = useState(null)
+
+  const [thorMessages, setThorMessages] = useState([
+    {
+      id: 'thor-welcome',
+      role: 'assistant',
+      text: '¡Hola! Soy Thor 🐶, tu asistente de BarrioAlDía. Pregúntame por el estado de un reporte (ej. TKT-2026-0001), alertas activas o cómo usar la app.'
+    }
+  ])
+  const [thorInput, setThorInput] = useState('')
+  const [thorLoading, setThorLoading] = useState(false)
+  const thorScrollRef = useRef(null)
+
+  const handleSendThor = async (presetText) => {
+    const text = (typeof presetText === 'string' ? presetText : thorInput).trim()
+    if (!text || thorLoading) return
+
+    const userMsg = { id: `u-${Date.now()}`, role: 'user', text }
+    const nextHistory = [...thorMessages, userMsg]
+    setThorMessages(nextHistory)
+    if (typeof presetText !== 'string') setThorInput('')
+    setThorLoading(true)
+
+    try {
+      const historyPayload = nextHistory
+        .filter((m) => m.id !== 'thor-welcome')
+        .slice(-8)
+        .map((m) => ({ role: m.role, text: m.text }))
+      const res = await askThorAssistant(text, historyPayload)
+      setThorMessages((prev) => [
+        ...prev,
+        {
+          id: `t-${Date.now()}`,
+          role: 'assistant',
+          text: res?.reply || 'No pude responder en este momento. Intenta de nuevo.'
+        }
+      ])
+    } catch {
+      setThorMessages((prev) => [
+        ...prev,
+        {
+          id: `t-err-${Date.now()}`,
+          role: 'assistant',
+          text: 'Tuve un problema al conectar con el servidor. Verifica tu conexión e intenta de nuevo.'
+        }
+      ])
+    } finally {
+      setThorLoading(false)
+    }
+  }
 
   // Estados de grabación de audio con expo-av
   const [recording, setRecording] = useState(null)
@@ -322,8 +374,132 @@ export default function ChatScreen({ route }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
-      {/* ComboBox Selector de Canal o Ticket Cantonal (Sin input manual) */}
-      <View style={styles.topComboboxBar}>
+      {/* Selector de modo: Thor Asistente vs Chat Vecinal */}
+      <View style={styles.modeSwitcherBar}>
+        <TouchableOpacity
+          style={[styles.modeTab, chatMode === 'thor' && styles.modeTabActive]}
+          onPress={() => setChatMode('thor')}
+        >
+          <Image source={require('../assets/thor-bot.jpg')} style={styles.modeTabAvatar} />
+          <Text style={[styles.modeTabText, chatMode === 'thor' && styles.modeTabTextActive]}>
+            Thor Asistente
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.modeTab, chatMode === 'community' && styles.modeTabActive]}
+          onPress={() => setChatMode('community')}
+        >
+          <Ionicons
+            name="chatbubbles-outline"
+            size={16}
+            color={chatMode === 'community' ? '#ffffff' : colors.textSecondary}
+          />
+          <Text style={[styles.modeTabText, chatMode === 'community' && styles.modeTabTextActive]}>
+            Chat Vecinal
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {chatMode === 'thor' ? (
+        <View style={styles.thorWrapper}>
+          <View style={styles.thorHeroBanner}>
+            <Image source={require('../assets/thor-bot.jpg')} style={styles.thorHeroAvatar} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.thorHeroTitle}>Thor • Asistente BarrioAlDía</Text>
+              <Text style={styles.thorHeroSubtitle}>
+                Consulta reportes, alertas activas o cómo usar la app
+              </Text>
+            </View>
+          </View>
+
+          <ScrollView
+            ref={thorScrollRef}
+            style={styles.messagesList}
+            contentContainerStyle={styles.messagesContent}
+            onContentSizeChange={() => thorScrollRef.current?.scrollToEnd({ animated: true })}
+          >
+            {thorMessages.map((msg) => {
+              const isUser = msg.role === 'user'
+              return (
+                <View
+                  key={msg.id}
+                  style={[styles.msgRow, isUser ? styles.msgRowRight : styles.msgRowLeft]}
+                >
+                  {!isUser && (
+                    <Image source={require('../assets/thor-bot.jpg')} style={styles.thorMsgAvatar} />
+                  )}
+                  <View
+                    style={[
+                      styles.msgBubble,
+                      isUser ? styles.msgBubbleCitizen : styles.thorBubbleAssistant
+                    ]}
+                  >
+                    <Text style={[styles.msgText, isUser && styles.textWhite]}>
+                      {msg.text}
+                    </Text>
+                  </View>
+                </View>
+              )
+            })}
+            {thorLoading && (
+              <View style={[styles.msgRow, styles.msgRowLeft]}>
+                <Image source={require('../assets/thor-bot.jpg')} style={styles.thorMsgAvatar} />
+                <View style={[styles.msgBubble, styles.thorBubbleAssistant]}>
+                  <Text style={styles.thorTypingText}>Thor está escribiendo...</Text>
+                </View>
+              </View>
+            )}
+          </ScrollView>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.thorChipsScroll}
+            contentContainerStyle={styles.thorChipsContent}
+          >
+            {[
+              '¿Cómo reporto un incidente?',
+              '¿Qué alertas hay activas?',
+              'Últimas noticias',
+              'Estado del ticket TKT-2026-0001'
+            ].map((chip) => (
+              <TouchableOpacity
+                key={chip}
+                style={styles.thorChip}
+                onPress={() => handleSendThor(chip)}
+                disabled={thorLoading}
+              >
+                <Text style={styles.thorChipText}>{chip}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          <View style={styles.bottomBar}>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.chatTextInput}
+                value={thorInput}
+                onChangeText={setThorInput}
+                placeholder="Pregúntale algo a Thor..."
+                placeholderTextColor={colors.textLight}
+                multiline
+                editable={!thorLoading}
+              />
+              <TouchableOpacity
+                style={[styles.btnSend, (!thorInput.trim() || thorLoading) && styles.btnSendDisabled]}
+                onPress={() => handleSendThor()}
+                disabled={!thorInput.trim() || thorLoading}
+              >
+                <Ionicons name="send" size={17} color="#ffffff" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <>
+          {/* ComboBox Selector de Canal o Ticket Cantonal (Sin input manual) */}
+          <View style={styles.topComboboxBar}>
         <View style={styles.topComboboxHeaderRow}>
           <Text style={styles.topComboboxLabel}>CANAL / TICKET (COMBOBOX):</Text>
           <Text style={styles.topComboboxHint}>Toca para cambiar</Text>
@@ -613,6 +789,8 @@ export default function ChatScreen({ route }) {
           </View>
         )}
       </View>
+        </>
+      )}
     </KeyboardAvoidingView>
   )
 }
@@ -979,5 +1157,112 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     backgroundColor: colors.cne,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  modeSwitcherBar: {
+    flexDirection: 'row',
+    backgroundColor: '#ffffff',
+    padding: 6,
+    gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  modeTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#f1f5f9',
+  },
+  modeTabActive: {
+    backgroundColor: '#6d28d9',
+  },
+  modeTabAvatar: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+  },
+  modeTabText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  modeTabTextActive: {
+    color: '#ffffff',
+  },
+  thorWrapper: {
+    flex: 1,
+  },
+  thorHeroBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#f5f3ff',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ddd6fe',
+  },
+  thorHeroAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#7c3aed',
+  },
+  thorHeroTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#4c1d95',
+  },
+  thorHeroSubtitle: {
+    fontSize: 12,
+    color: '#6d28d9',
+  },
+  thorMsgAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    marginRight: 6,
+    alignSelf: 'flex-end',
+    borderWidth: 1,
+    borderColor: '#ddd6fe',
+  },
+  thorBubbleAssistant: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  thorTypingText: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    color: '#6d28d9',
+  },
+  thorChipsScroll: {
+    maxHeight: 44,
+    backgroundColor: '#f8fafc',
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+  },
+  thorChipsContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    gap: 8,
+    alignItems: 'center',
+  },
+  thorChip: {
+    backgroundColor: '#ede9fe',
+    borderWidth: 1,
+    borderColor: '#c4b5fd',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  thorChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#5b21b6',
   },
 })

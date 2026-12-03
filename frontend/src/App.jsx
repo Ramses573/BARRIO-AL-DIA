@@ -5,6 +5,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import OfflineSyncBanner from './components/OfflineSyncBanner'
 import CommunityChatWidget from './components/CommunityChatWidget'
+import ThorAssistantWidget from './components/ThorAssistantWidget'
 import { isAuthenticated, mustChangePassword } from './services/authService'
 import './App.css'
 
@@ -72,6 +73,7 @@ export default function App() {
           </Routes>
         </Suspense>
         <Footer />
+        <ThorAssistantWidget />
         <CommunityChatWidget />
       </Router>
     </ToastProvider>

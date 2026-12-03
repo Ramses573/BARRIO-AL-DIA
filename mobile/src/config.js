@@ -3,7 +3,7 @@
  */
 
 // Dirección IP local de la PC de desarrollo
-export const DEV_PC_IP = '192.168.0.6'
+export const DEV_PC_IP = '192.168.0.11'
 
 // URL HTTPS fija del Backend (.NET 9 + Tailscale Funnel)
 export const PUBLIC_HTTPS_URL = 'https://madrenzo.tail8f3798.ts.net'

@@ -25,7 +25,7 @@ if not exist "mobile\node_modules\" (
 
 echo [3/6] Liberando puertos 3000 (Web), 5000 (API) y 8081 (Metro)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 3000, 5000, 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
-powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*BarrioAlDia.Api*' -or $_.CommandLine -like '*vite*' -or $_.CommandLine -like '*expo*' -or $_.CommandLine -like '*localhost.run*' -or $_.Name -eq 'cloudflared.exe') -and $_.ProcessId -gt 0 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+powershell -NoProfile -Command "$project = (Get-Location).Path; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -gt 0 -and $_.Name -in @('node.exe','dotnet.exe') -and ($_.CommandLine -like ('*' + $project + '*') -or ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -like '*BarrioAlDia.Api*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 
 :: Detectar IP de red local limpia
 set LAN_IP=192.168.0.4
@@ -87,6 +87,6 @@ call npx expo start --lan -c
 echo.
 echo [INFO] Deteniendo servicios y liberando puertos...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 3000, 5000, 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
-powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*BarrioAlDia.Api*' -or $_.CommandLine -like '*vite*' -or $_.CommandLine -like '*expo*' -or $_.CommandLine -like '*localhost.run*' -or $_.Name -eq 'cloudflared.exe') -and $_.ProcessId -gt 0 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+powershell -NoProfile -Command "$project = (Get-Location).Parent.FullName; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -gt 0 -and $_.Name -in @('node.exe','dotnet.exe') -and ($_.CommandLine -like ('*' + $project + '*') -or ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -like '*BarrioAlDia.Api*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 echo [OK] Todos los servicios detenidos correctamente.
 exit /b

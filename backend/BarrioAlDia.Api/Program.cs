@@ -21,6 +21,7 @@ builder.Services.AddDbContext<BarrioDbContext>(options =>
 // Configuración de Controladores y SignalR en tiempo real
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<EmailService>();
 
 // Configuración de CORS restringida a los orígenes autorizados (Vercel, Tailscale Funnel y red local)
