@@ -47,7 +47,7 @@ export default function ChatScreen({ route }) {
     {
       id: 'thor-welcome',
       role: 'assistant',
-      text: '¡Hola! Soy Thor 🐶, tu asistente de BarrioAlDía. Pregúntame por el estado de un reporte (ej. TKT-2026-0001), alertas activas o cómo usar la app.'
+      text: '¡Hola! Soy Thor 🐶🔍, tu perro guardián para ayudarte en lo que necesites. Pregúntame por el estado de un reporte (ej. TKT-2026-0001), alertas activas o cómo usar la app.'
     }
   ])
   const [thorInput, setThorInput] = useState('')

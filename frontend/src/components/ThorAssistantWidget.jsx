@@ -17,7 +17,7 @@ export default function ThorAssistantWidget() {
     {
       id: 'welcome',
       role: 'assistant',
-      content: '¡Hola, soy Thor! 🐶🔍 Pregúntame por alertas activas, noticias del cantón, cómo reportar o escribe un código de ticket (ej. TKT-CART-1234).'
+      content: '¡Hola! Soy Thor 🐶🔍, tu perro guardián para ayudarte en lo que necesites. Pregúntame por alertas activas, noticias del cantón, cómo reportar o un código de ticket (ej. TKT-CART-1234).'
     }
   ])
   const endRef = useRef(null)
