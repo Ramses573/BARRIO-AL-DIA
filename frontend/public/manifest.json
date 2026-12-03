@@ -3,6 +3,11 @@
   "name": "Barrio al Día - Red Comunitaria de Incidentes",
   "icons": [
     {
+      "src": "/logo-icon.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    },
+    {
       "src": "/favicon.svg",
       "type": "image/svg+xml",
       "sizes": "any"

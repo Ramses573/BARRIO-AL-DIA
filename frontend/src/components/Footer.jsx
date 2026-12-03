@@ -25,7 +25,7 @@ export default function Footer() {
         <div className="footer-col footer-col-brand">
           <div className="footer-brand">
             <div className="footer-logo-badge">
-              <Building2 size={20} className="footer-logo-icon" />
+              <img src="/logo-icon.png" alt="BarrioAlDía" className="footer-logo-img" />
             </div>
             <div className="footer-brand-text">
               <h3>Barrio al Día</h3>

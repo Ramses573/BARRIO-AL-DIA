@@ -3,12 +3,14 @@
     "name": "Barrio al Día",
     "slug": "barrio-al-dia-mobile",
     "version": "1.0.0",
+    "icon": "./src/assets/icon.png",
     "orientation": "portrait",
     "newArchEnabled": true,
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./src/assets/logo.jpg",
       "resizeMode": "contain",
-      "backgroundColor": "#0284c7"
+      "backgroundColor": "#ffffff"
     },
     "ios": {
       "supportsTablet": false,
@@ -23,6 +25,10 @@
     },
     "android": {
       "package": "com.barrioaldia.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./src/assets/icon.png",
+        "backgroundColor": "#ffffff"
+      },
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",

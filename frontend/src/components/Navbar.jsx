@@ -43,12 +43,7 @@ export default function Navbar() {
         <div className="navbar-top-row">
           <Link to={isAuth ? "/" : "/login"} className="navbar-brand-link" onClick={() => setMobileMenuOpen(false)}>
             <div className="navbar-logo-icon">
-              <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-                <rect x="6" y="2" width="24" height="32" rx="4" fill="#0284c7" />
-                <rect x="8" y="5" width="20" height="26" rx="2" fill="#dcfce7" />
-                <circle cx="18" cy="18" r="6" fill="#dc2626" />
-                <text x="18" y="22" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">!</text>
-              </svg>
+              <img src="/logo-icon.png" alt="BarrioAlDía" className="navbar-logo-img" />
             </div>
             <div className="navbar-brand-text">
               <span className="brand-title">Barrio<span className="brand-highlight">AlDía</span></span>

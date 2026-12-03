@@ -121,6 +121,11 @@ export default function Login() {
       <div className="login-card-container">
         {/* Cabecera del Portal Institucional */}
         <div className="login-header">
+          <img
+            src="/logo.jpg"
+            alt="BarrioAlDía"
+            style={{ width: 92, height: 92, borderRadius: 18, objectFit: 'cover', margin: '0 auto 10px', display: 'block' }}
+          />
           <div className="login-badge">
             <ShieldCheck size={13} className="inline-icon" /> SISTEMA PROTEGIDO CON ACCESO EXCLUSIVO
           </div>

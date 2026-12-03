@@ -49,6 +49,14 @@
   color: var(--primary-color, #0284c7);
 }
 
+.footer-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
 .footer-brand-text h3 {
   font-size: 1.15rem;
   font-weight: 800;
