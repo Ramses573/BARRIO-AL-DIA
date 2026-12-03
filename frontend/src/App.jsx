@@ -6,6 +6,7 @@ import Footer from './components/Footer'
 import OfflineSyncBanner from './components/OfflineSyncBanner'
 import CommunityChatWidget from './components/CommunityChatWidget'
 import ThorAssistantWidget from './components/ThorAssistantWidget'
+import IntroVideoOverlay from './components/IntroVideoOverlay'
 import { isAuthenticated, mustChangePassword } from './services/authService'
 import './App.css'
 
@@ -50,6 +51,7 @@ function ProtectedRoute({ children, allowTempPassword = false }) {
 export default function App() {
   return (
     <ToastProvider>
+      <IntroVideoOverlay />
       <Router>
         <Navbar />
         <OfflineSyncBanner />

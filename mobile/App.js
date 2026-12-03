@@ -1,11 +1,13 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native'
 import AppNavigator from './src/navigation/AppNavigator'
+import IntroVideoOverlay from './src/components/IntroVideoOverlay'
 import { useAppTheme } from './src/theme/colors'
 
 export default function App() {
+  const [showIntro, setShowIntro] = useState(true)
   const { isDark, colors } = useAppTheme()
   const navTheme = isDark
     ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgPage, card: colors.bgCard, text: colors.textMain, border: colors.border } }
@@ -17,6 +19,7 @@ export default function App() {
       <NavigationContainer theme={navTheme}>
         <AppNavigator />
       </NavigationContainer>
+      {showIntro && <IntroVideoOverlay onFinish={() => setShowIntro(false)} />}
     </SafeAreaProvider>
   )
 }
