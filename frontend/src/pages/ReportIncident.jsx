@@ -46,7 +46,7 @@ export default function ReportIncident() {
 
   const initialLocation = queryLat && queryLng
     ? `Punto marcado en Google Maps (${queryLat}, ${queryLng})`
-    : 'Barrio El Carmen, 100 m norte del parque'
+    : ''
 
   const [form, setForm] = useState({
     category: 'Inundación',
@@ -56,7 +56,7 @@ export default function ReportIncident() {
     lng: queryLng || null,
     gpsAccuracy: null,
     urgency: 'Media',
-    description: 'La calle principal presenta acumulación de agua. Se recomienda transitar con precaución y utilizar una ruta alterna.',
+    description: '',
     photos: [],
     video: null,
     isAnonymous: false,

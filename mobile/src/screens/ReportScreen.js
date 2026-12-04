@@ -44,7 +44,7 @@ export default function ReportScreen({ navigation, route }) {
   const styles = useMemo(() => createStyles(themeColors, shadows), [themeColors, shadows])
   const [category, setCategory] = useState('Inundación')
   const [urgency, setUrgency] = useState('Media')
-  const [location, setLocation] = useState('Barrio El Carmen, 100 m norte del parque')
+  const [location, setLocation] = useState('')
   const [lat, setLat] = useState(null)
   const [lng, setLng] = useState(null)
   const [gpsAccuracy, setGpsAccuracy] = useState(null)
@@ -289,6 +289,7 @@ export default function ReportScreen({ navigation, route }) {
   const resetForm = () => {
     setCategory('Inundación')
     setUrgency('Media')
+    setLocation('')
     setDescription('')
     setPhotos([])
     setVideo(null)
