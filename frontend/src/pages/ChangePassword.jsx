@@ -74,9 +74,7 @@ export default function ChangePassword() {
               id="curr-pass"
               type="password"
               value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="La clave temporal que llegó a tu correo"
-              required
+              onChange={(e) => setCurrentPassword(e.target.value)}              required
             />
           </div>
 
@@ -88,9 +86,7 @@ export default function ChangePassword() {
               id="new-pass"
               type="password"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
-              required
+              onChange={(e) => setNewPassword(e.target.value)}              required
             />
           </div>
 
@@ -102,9 +98,7 @@ export default function ChangePassword() {
               id="conf-pass"
               type="password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Repite tu nueva contraseña"
-              required
+              onChange={(e) => setConfirmPassword(e.target.value)}              required
             />
           </div>
 

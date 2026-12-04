@@ -273,9 +273,7 @@ export default function Incidents() {
           <Search size={16} className="search-icon-inside" />
           <input
             type="text"
-            className="search-input"
-            placeholder="Buscar por palabra clave, cantón, calle o descripción..."
-            value={searchQuery}
+            className="search-input"            value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (

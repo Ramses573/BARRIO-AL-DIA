@@ -586,9 +586,7 @@ export default function ChatScreen({ route, navigation }) {
               <TextInput
                 style={styles.chatTextInput}
                 value={thorInput}
-                onChangeText={setThorInput}
-                placeholder="Pregúntale a Thor..."
-                placeholderTextColor={colors.textLight}
+                onChangeText={setThorInput}                placeholderTextColor={colors.textLight}
                 multiline
                 editable={!thorLoading}
               />
@@ -875,9 +873,7 @@ export default function ChatScreen({ route, navigation }) {
             <TextInput
               style={styles.chatTextInput}
               value={inputText}
-              onChangeText={setInputText}
-              placeholder="Escribe un mensaje de asistencia..."
-              placeholderTextColor={colors.textLight}
+              onChangeText={setInputText}              placeholderTextColor={colors.textLight}
               multiline
             />
 

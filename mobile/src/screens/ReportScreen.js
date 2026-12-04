@@ -405,9 +405,7 @@ export default function ReportScreen({ navigation, route }) {
       <TextInput
         style={styles.textInput}
         value={location}
-        onChangeText={setLocation}
-        placeholder="Ej. Cartago Centro, 200 m este de la iglesia"
-        placeholderTextColor={colors.textLight}
+        onChangeText={setLocation}        placeholderTextColor={colors.textLight}
       />
 
       <View style={styles.zoneChipsRow}>
@@ -456,9 +454,7 @@ export default function ReportScreen({ navigation, route }) {
       <TextInput
         style={[styles.textInput, styles.textArea]}
         value={description}
-        onChangeText={setDescription}
-        placeholder="Indica qué sucede, si hay peligro para vecinos, rutas alternas o servicios afectados..."
-        placeholderTextColor={colors.textLight}
+        onChangeText={setDescription}        placeholderTextColor={colors.textLight}
         multiline
         numberOfLines={3}
         maxLength={500}

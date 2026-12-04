@@ -114,9 +114,7 @@ export default function ResetPassword() {
                 id="reset-email"
                 type="text"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tucorreo@gmail.com o usuario"
-                required
+                onChange={(e) => setEmail(e.target.value)}                required
               />
             </div>
 
@@ -153,9 +151,7 @@ export default function ResetPassword() {
                 id="reset-code"
                 type="text"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Ej. 482910"
-                maxLength={10}
+                onChange={(e) => setCode(e.target.value)}                maxLength={10}
                 required
               />
             </div>
@@ -168,9 +164,7 @@ export default function ResetPassword() {
                 id="reset-new-pass"
                 type="password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                required
+                onChange={(e) => setNewPassword(e.target.value)}                required
               />
             </div>
 
@@ -182,9 +176,7 @@ export default function ResetPassword() {
                 id="reset-conf-pass"
                 type="password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repite la contraseña"
-                required
+                onChange={(e) => setConfirmPassword(e.target.value)}                required
               />
             </div>
 

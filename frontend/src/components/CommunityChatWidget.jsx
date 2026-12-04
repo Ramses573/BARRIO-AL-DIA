@@ -583,9 +583,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
               <input
                 type="text"
                 value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Escribí un mensaje o grabá una nota..."
-                className="chat-text-input"
+                onChange={(e) => setInputText(e.target.value)}                className="chat-text-input"
               />
               <button
                 type="button"

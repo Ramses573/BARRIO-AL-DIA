@@ -436,15 +436,11 @@ export default function IncidentDetail() {
             <form onSubmit={handleAddComment} className="comment-form">
               <h4>Agregar actualización o dato útil:</h4>
               <input
-                type="text"
-                placeholder="Tu nombre o 'Vecino de la zona' (opcional)"
-                value={commentAuthor}
+                type="text"                value={commentAuthor}
                 onChange={(e) => setCommentAuthor(e.target.value)}
                 className="comment-author-input"
               />
-              <textarea
-                placeholder="Escribe aquí novedades del estado del incidente (ej. cuadrilla municipal presente, calle despejada)..."
-                value={newComment}
+              <textarea                value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 required
                 rows={3}

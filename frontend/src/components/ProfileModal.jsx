@@ -174,9 +174,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               id="prof-fullname"
               type="text"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Ej. Ing. Carlos Méndez Solís"
-              required
+              onChange={(e) => setFullName(e.target.value)}              required
             />
           </div>
 
@@ -206,9 +204,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-role"
                 type="text"
                 value={role}
-                onChange={(e) => setRole(e.target.value)}
-                placeholder="Ej. Director de Servicios Públicos"
-                required
+                onChange={(e) => setRole(e.target.value)}                required
               />
             </div>
           </div>
@@ -222,9 +218,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="ejemplo@muni-cartago.go.cr"
-                required
+                onChange={(e) => setEmail(e.target.value)}                required
               />
             </div>
 
@@ -236,9 +230,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-badge"
                 type="text"
                 value={badgeNumber}
-                onChange={(e) => setBadgeNumber(e.target.value)}
-                placeholder="Ej. MC-4921"
-              />
+                onChange={(e) => setBadgeNumber(e.target.value)}              />
             </div>
           </div>
 
@@ -251,9 +243,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-phone"
                 type="tel"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="Ej. 8888-1234"
-              />
+                onChange={(e) => setPhoneNumber(e.target.value)}              />
             </div>
 
             <div className="profile-input-group">
@@ -264,9 +254,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-schedule"
                 type="text"
                 value={workSchedule}
-                onChange={(e) => setWorkSchedule(e.target.value)}
-                placeholder="Ej. L-V 7:30 a.m. - 4:00 p.m."
-              />
+                onChange={(e) => setWorkSchedule(e.target.value)}              />
             </div>
           </div>
 
@@ -295,9 +283,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-district"
                 type="text"
                 value={district}
-                onChange={(e) => setDistrict(e.target.value)}
-                placeholder="Ej. Oriental / El Carmen"
-              />
+                onChange={(e) => setDistrict(e.target.value)}              />
             </div>
           </div>
 
@@ -309,9 +295,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               id="prof-bio"
               type="text"
               value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Ej. Coordinación de cuadrillas eléctricas y respuesta rápida"
-            />
+              onChange={(e) => setBio(e.target.value)}            />
           </div>
 
           <div className="profile-password-section">
@@ -327,9 +311,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-newpwd"
                 type="password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Dejar en blanco para conservar la actual"
-              />
+                onChange={(e) => setNewPassword(e.target.value)}              />
             </div>
           </div>
 

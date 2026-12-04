@@ -93,7 +93,6 @@ export default function VerifyAccount() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="tucorreo@gmail.com"
                 required
               />
             </div>
@@ -107,7 +106,6 @@ export default function VerifyAccount() {
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Ej. 482910"
                 maxLength={10}
                 required
               />

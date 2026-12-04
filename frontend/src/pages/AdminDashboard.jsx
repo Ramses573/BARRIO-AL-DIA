@@ -345,9 +345,7 @@ export default function AdminDashboard() {
           <div className="admin-search-wrapper">
             <Search size={14} className="admin-search-icon" />
             <input
-              type="text"
-              placeholder="Buscar por ID, calle o palabra clave..."
-              value={searchTable}
+              type="text"              value={searchTable}
               onChange={(e) => setSearchTable(e.target.value)}
               className="admin-search-field"
             />
@@ -496,9 +494,7 @@ export default function AdminDashboard() {
                     {editingId === item.id ? (
                       <div className="note-input-box">
                         <input
-                          type="text"
-                          placeholder="Ej. Cuadrilla 3 asignada con camión cisterna..."
-                          value={institutionalNoteText}
+                          type="text"                          value={institutionalNoteText}
                           onChange={(e) => setInstitutionalNoteText(e.target.value)}
                           className="note-inline-input"
                           autoFocus

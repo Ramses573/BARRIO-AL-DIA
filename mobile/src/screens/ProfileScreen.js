@@ -561,9 +561,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                   <TextInput
                     style={styles.editInput}
                     value={editFullName}
-                    onChangeText={setEditFullName}
-                    placeholder="Ej. Ramsés Solano Calvo"
-                  />
+                    onChangeText={setEditFullName}                  />
 
                   <Text style={styles.editFieldLabel}>Correo Electrónico</Text>
                   <TextInput
@@ -571,50 +569,38 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                     value={editEmail}
                     onChangeText={setEditEmail}
                     keyboardType="email-address"
-                    autoCapitalize="none"
-                    placeholder="correo@ejemplo.com"
-                  />
+                    autoCapitalize="none"                  />
 
                   <Text style={styles.editFieldLabel}>Teléfono / WhatsApp</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editPhone}
                     onChangeText={setEditPhone}
-                    keyboardType="phone-pad"
-                    placeholder="8888-0000"
-                  />
+                    keyboardType="phone-pad"                  />
 
                   <Text style={styles.editFieldLabel}>Cantón</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editCanton}
-                    onChangeText={setEditCanton}
-                    placeholder="Cartago / Turrialba / Tarrazú"
-                  />
+                    onChangeText={setEditCanton}                  />
 
                   <Text style={styles.editFieldLabel}>Distrito</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editDistrict}
-                    onChangeText={setEditDistrict}
-                    placeholder="Ej. Oriental / El Carmen"
-                  />
+                    onChangeText={setEditDistrict}                  />
 
                   <Text style={styles.editFieldLabel}>Barrio / Comunidad</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editNeighborhood}
-                    onChangeText={setEditNeighborhood}
-                    placeholder="Ej. Barrio Los Ángeles"
-                  />
+                    onChangeText={setEditNeighborhood}                  />
 
                   <Text style={styles.editFieldLabel}>Biografía / Rol Comunitario</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editBio}
-                    onChangeText={setEditBio}
-                    placeholder="Ej. Líder comunal / Comité de Seguridad"
-                  />
+                    onChangeText={setEditBio}                  />
 
                   {currentUser.badgeNumber || currentUser.userType === 'Official' ? (
                     <>
@@ -622,16 +608,12 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                       <TextInput
                         style={styles.editInput}
                         value={editBadgeNumber}
-                        onChangeText={setEditBadgeNumber}
-                        placeholder="Ej. MC-4921"
-                      />
+                        onChangeText={setEditBadgeNumber}                      />
                       <Text style={styles.editFieldLabel}>Turno / Horario de Atención</Text>
                       <TextInput
                         style={styles.editInput}
                         value={editWorkSchedule}
-                        onChangeText={setEditWorkSchedule}
-                        placeholder="Ej. L-V 7:30 a.m. - 4:00 p.m."
-                      />
+                        onChangeText={setEditWorkSchedule}                      />
                     </>
                   ) : (
                     <>
@@ -639,9 +621,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                       <TextInput
                         style={styles.editInput}
                         value={editEmergencyContact}
-                        onChangeText={setEditEmergencyContact}
-                        placeholder="Ej. Ana Calvo - 8888-1111"
-                      />
+                        onChangeText={setEditEmergencyContact}                      />
                     </>
                   )}
 
@@ -826,9 +806,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Usuario, Correo o Teléfono:</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ej: vecino.cartago o ramses@comunidad.cr"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             value={loginIdentifier}
             onChangeText={setLoginIdentifier}
             autoCapitalize="none"
@@ -836,9 +814,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Contraseña:</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Contraseña (por defecto 123)"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             value={loginPassword}
             onChangeText={setLoginPassword}
             secureTextEntry
@@ -902,18 +878,14 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Nombre y Apellidos completos (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ej: Ramsés Solano Calvo"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             value={regFullName}
             onChangeText={setRegFullName}
           />
 
           <Text style={styles.inputLabel}>Correo Electrónico (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ej: correo@gmail.com"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             keyboardType="email-address"
             autoCapitalize="none"
             value={regEmail}
@@ -940,18 +912,14 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Barrio o Comunidad (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ej: Barrio El Carmen, San Marcos, etc."
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             value={regBarrio}
             onChangeText={setRegBarrio}
           />
 
           <Text style={styles.inputLabel}>Teléfono Celular:</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ej: 8888-1234"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             keyboardType="phone-pad"
             value={regPhone}
             onChangeText={setRegPhone}
@@ -992,9 +960,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Correo Electrónico (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="correo@gmail.com"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             keyboardType="email-address"
             autoCapitalize="none"
             value={verifyEmailAddr}
@@ -1003,9 +969,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Código de Verificación (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ej: 482910"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             keyboardType="number-pad"
             maxLength={10}
             value={verifyCode}
@@ -1043,9 +1007,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Contraseña Temporal Actual (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="La clave temporal del correo"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={currTempPass}
             onChangeText={setCurrTempPass}
@@ -1053,9 +1015,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Mínimo 6 caracteres"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={newPersonalPass}
             onChangeText={setNewPersonalPass}
@@ -1063,9 +1023,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Repite la nueva contraseña"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={confirmPersonalPass}
             onChangeText={setConfirmPersonalPass}
@@ -1104,9 +1062,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Correo Electrónico o Usuario (*):</Text>
           <TextInput
-            style={styles.input}
-            placeholder="correo@gmail.com o usuario"
-            placeholderTextColor={colors.textMuted}
+            style={styles.input}            placeholderTextColor={colors.textMuted}
             autoCapitalize="none"
             value={forgotEmail}
             onChangeText={setForgotEmail}
@@ -1116,9 +1072,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
             <>
               <Text style={styles.inputLabel}>Código de Recuperación (*):</Text>
               <TextInput
-                style={styles.input}
-                placeholder="Ej: 482910"
-                placeholderTextColor={colors.textMuted}
+                style={styles.input}                placeholderTextColor={colors.textMuted}
                 keyboardType="number-pad"
                 maxLength={10}
                 value={forgotCode}
@@ -1127,9 +1081,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
               <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
               <TextInput
-                style={styles.input}
-                placeholder="Mínimo 6 caracteres"
-                placeholderTextColor={colors.textMuted}
+                style={styles.input}                placeholderTextColor={colors.textMuted}
                 secureTextEntry
                 value={forgotNewPass}
                 onChangeText={setForgotNewPass}
@@ -1137,9 +1089,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
               <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
               <TextInput
-                style={styles.input}
-                placeholder="Repite la contraseña"
-                placeholderTextColor={colors.textMuted}
+                style={styles.input}                placeholderTextColor={colors.textMuted}
                 secureTextEntry
                 value={forgotConfirmPass}
                 onChangeText={setForgotConfirmPass}

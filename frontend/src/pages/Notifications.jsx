@@ -252,9 +252,7 @@ export default function Notifications() {
               <label htmlFor="alert-title">Título de la alerta *</label>
               <input
                 id="alert-title"
-                type="text"
-                placeholder="Ej. Paso regulado por deslizamiento en Ruta 10"
-                value={title}
+                type="text"                value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
@@ -264,9 +262,7 @@ export default function Notifications() {
               <label htmlFor="alert-location">Cantón / Ubicación exacta *</label>
               <input
                 id="alert-location"
-                type="text"
-                placeholder="Ej. Cartago Centro, 200 m sur del parque"
-                value={location}
+                type="text"                value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 required
               />
@@ -307,9 +303,7 @@ export default function Notifications() {
               <label htmlFor="alert-desc">Descripción</label>
               <textarea
                 id="alert-desc"
-                rows={3}
-                placeholder="Describe qué está ocurriendo en la zona..."
-                value={description}
+                rows={3}                value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
@@ -318,9 +312,7 @@ export default function Notifications() {
               <label htmlFor="alert-rec">Recomendación oficial</label>
               <input
                 id="alert-rec"
-                type="text"
-                placeholder="Ej. Usar ruta alterna por Barrio El Carmen"
-                value={recommendation}
+                type="text"                value={recommendation}
                 onChange={(e) => setRecommendation(e.target.value)}
               />
             </div>

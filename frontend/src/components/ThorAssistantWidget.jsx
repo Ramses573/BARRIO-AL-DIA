@@ -284,7 +284,7 @@ export default function ThorAssistantWidget() {
             )}
             <input
               type="text"
-              placeholder={listening ? 'Escuchando...' : 'Pregúntale a Thor...'}
+              placeholder={listening ? 'Escuchando...' : ''}
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />

@@ -172,9 +172,7 @@ export default function Login() {
                   id="username"
                   type="text"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Ej. carlos.mendez o correo institucional"
-                  required
+                  onChange={(e) => setUsername(e.target.value)}                  required
                   autoFocus
                 />
               </div>
@@ -187,9 +185,7 @@ export default function Login() {
                   id="password"
                   type="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  required
+                  onChange={(e) => setPassword(e.target.value)}                  required
                 />
               </div>
 
@@ -226,9 +222,7 @@ export default function Login() {
                 id="reg-fullname"
                 type="text"
                 value={regFullName}
-                onChange={(e) => setRegFullName(e.target.value)}
-                placeholder="Ej. Ing. Mario Gómez Rivera"
-                required
+                onChange={(e) => setRegFullName(e.target.value)}                required
                 autoFocus
               />
             </div>
@@ -242,9 +236,7 @@ export default function Login() {
                   id="reg-username"
                   type="text"
                   value={regUsername}
-                  onChange={(e) => setRegUsername(e.target.value)}
-                  placeholder="mario.gomez"
-                  required
+                  onChange={(e) => setRegUsername(e.target.value)}                  required
                 />
               </div>
 
@@ -273,9 +265,7 @@ export default function Login() {
                 id="reg-role"
                 type="text"
                 value={regRole}
-                onChange={(e) => setRegRole(e.target.value)}
-                placeholder="Ej. Inspector Cantonal / Administrador de Operaciones"
-                required
+                onChange={(e) => setRegRole(e.target.value)}                required
               />
             </div>
 
@@ -287,9 +277,7 @@ export default function Login() {
                 id="reg-email"
                 type="email"
                 value={regEmail}
-                onChange={(e) => setRegEmail(e.target.value)}
-                placeholder="mario.gomez@muni-cartago.go.cr"
-                required
+                onChange={(e) => setRegEmail(e.target.value)}                required
               />
             </div>
 

@@ -643,9 +643,7 @@ export default function ReportIncident() {
                     type="text"
                     name="location"
                     value={form.location}
-                    onChange={handleChange}
-                    placeholder="Ej. Barrio El Carmen, 100 m norte del parque"
-                    required
+                    onChange={handleChange}                    required
                   />
 
                   <LocationPickerMap
@@ -676,9 +674,7 @@ export default function ReportIncident() {
                     rows="3"
                     maxLength={MAX_DESC_LENGTH}
                     value={form.description}
-                    onChange={handleChange}
-                    placeholder="Describe el incidente, peligros para los vecinos o rutas bloqueadas..."
-                    required
+                    onChange={handleChange}                    required
                   />
                 </div>
 
