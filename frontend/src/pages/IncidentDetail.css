@@ -460,6 +460,7 @@
 .btn-vote-active {
   background: #dcfce7;
   border-color: #22c55e;
+  color: #166534;
 }
 
 .vote-helper {

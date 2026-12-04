@@ -290,6 +290,20 @@
   50% { transform: scale(1.08); }
 }
 
+[data-theme="tech-innovation"] .thor-speak-btn {
+  color: #c4b5fd;
+}
+
+[data-theme="tech-innovation"] .thor-chip-btn {
+  color: #7dd3fc;
+}
+
+[data-theme="tech-innovation"] .thor-mic-btn {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
 @media (max-width: 600px) {
   .thor-widget-root {
     bottom: 78px;

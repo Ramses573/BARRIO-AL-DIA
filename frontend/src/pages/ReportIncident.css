@@ -86,6 +86,7 @@
 
 .cat-tile-btn {
   background: var(--bg-page, #f8fafc);
+  color: var(--text-main, #1a2332);
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-sm, 8px);
   padding: 0.85rem 0.65rem;

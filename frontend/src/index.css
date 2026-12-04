@@ -19,10 +19,10 @@
 }
 
 [data-theme="tech-innovation"] {
-  --primary-color: #0066ff;
-  --primary-hover: #0052cc;
+  --primary-color: #2563eb;
+  --primary-hover: #1d4ed8;
   --primary-deep: #0b1120;
-  --accent-color: #00d2ff;
+  --accent-color: #38bdf8;
   --accent-light: #e0f7ff;
   --bg-page: #0b1120;
   --bg-card: #162032;
@@ -76,6 +76,7 @@ body {
 
 button, input, select, textarea {
   font-family: inherit;
+  color: inherit;
 }
 
 /* Scrollbar moderno */
