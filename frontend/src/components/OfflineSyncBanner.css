@@ -63,37 +63,72 @@
   opacity: 1;
 }
 
-/* Prompt flotante de instalación PWA */
+/* Prompt lateral expandible de instalación PWA */
 .pwa-install-pill {
   position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  bottom: 5.5rem;
+  left: 0;
+  right: auto;
   z-index: 999;
   background: var(--bg-card, #ffffff);
   border: 1px solid var(--border-color, #cbd5e1);
-  border-radius: 999px;
-  padding: 0.5rem 0.65rem 0.5rem 1rem;
+  border-left: none;
+  border-radius: 0 999px 999px 0;
+  padding: 0.55rem 0.75rem 0.55rem 0.75rem;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
-  animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.9) translateY(10px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  gap: 0;
+  box-shadow: 4px 10px 25px -5px rgba(0, 0, 0, 0.22);
+  transition: all 0.25s ease;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .pwa-install-info {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0;
 }
 
 .pwa-install-text {
   display: flex;
   flex-direction: column;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.28s ease, opacity 0.2s ease, margin-left 0.25s ease;
+  margin-left: 0;
+}
+
+.pwa-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.28s ease, opacity 0.2s ease, margin-left 0.25s ease;
+  margin-left: 0;
+}
+
+.pwa-install-pill:hover,
+.pwa-install-pill:focus-within {
+  padding: 0.55rem 0.75rem 0.55rem 0.9rem;
+}
+
+.pwa-install-pill:hover .pwa-install-text,
+.pwa-install-pill:focus-within .pwa-install-text {
+  max-width: 240px;
+  opacity: 1;
+  margin-left: 0.6rem;
+}
+
+.pwa-install-pill:hover .pwa-install-actions,
+.pwa-install-pill:focus-within .pwa-install-actions {
+  max-width: 220px;
+  opacity: 1;
+  margin-left: 0.8rem;
 }
 
 .pwa-install-text strong {
@@ -106,12 +141,6 @@
   font-size: 0.7rem;
   color: var(--text-muted, #64748b);
   line-height: 1.2;
-}
-
-.pwa-install-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
 }
 
 .btn-pwa-notify {
