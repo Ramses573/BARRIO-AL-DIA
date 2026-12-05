@@ -8,7 +8,8 @@ import {
   Linking,
   ActivityIndicator,
   Platform,
-  Alert
+  Alert,
+  Modal
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView } from 'react-native-webview'
@@ -69,6 +70,7 @@ export default function MapScreen({ navigation }) {
   const [userCoords, setUserCoords] = useState(null)
   const [pickedCoords, setPickedCoords] = useState(null)
   const [selectedIncident, setSelectedIncident] = useState(null)
+  const [streetViewTarget, setStreetViewTarget] = useState(null)
 
   const loadIncidents = useCallback(async () => {
     try {
@@ -365,7 +367,7 @@ export default function MapScreen({ navigation }) {
       if (msg.type === 'track' && msg.ticketCode && navigation) {
         navigation.navigate('Rastrear', { code: msg.ticketCode })
       } else if (msg.type === 'streetview' && msg.lat && msg.lng) {
-        Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${msg.lat},${msg.lng}`)
+        setStreetViewTarget({ lat: msg.lat, lng: msg.lng, label: 'Street View 360°' })
       } else if (msg.type === 'select_incident' && msg.incident) {
         setSelectedIncident(msg.incident)
       } else if (msg.type === 'pick_location' && Number.isFinite(msg.lat) && Number.isFinite(msg.lng)) {
@@ -527,23 +529,14 @@ export default function MapScreen({ navigation }) {
 
           <TouchableOpacity
             style={[styles.fabCircle, { backgroundColor: '#0f766e', borderColor: '#0f766e' }]}
-            onPress={async () => {
+            onPress={() => {
               const cantonObj = CANTONES_MAP.find((c) => c.name === activeCanton) || CANTONES_MAP[0]
               const target = pickedCoords || selectedIncident || userCoords || cantonObj
-              const webUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lng}`
-              try {
-                if (Platform.OS === 'android') {
-                  const nativeUrl = `google.streetview:cbll=${target.lat},${target.lng}`
-                  const canNative = await Linking.canOpenURL(nativeUrl)
-                  if (canNative) {
-                    await Linking.openURL(nativeUrl)
-                    return
-                  }
-                }
-                await Linking.openURL(webUrl)
-              } catch {
-                Alert.alert('Street View', 'No se pudo abrir Google Street View en este dispositivo.')
-              }
+              setStreetViewTarget({
+                lat: target.lat,
+                lng: target.lng,
+                label: selectedIncident ? selectedIncident.title : `Street View (${activeCanton})`
+              })
             }}
             activeOpacity={0.85}
           >
@@ -650,7 +643,11 @@ export default function MapScreen({ navigation }) {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.selectedBtnPrimary, { backgroundColor: '#0f766e' }]}
-              onPress={() => Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${selectedIncident.lat},${selectedIncident.lng}`)}
+              onPress={() => setStreetViewTarget({
+                lat: selectedIncident.lat,
+                lng: selectedIncident.lng,
+                label: selectedIncident.title
+              })}
             >
               <Ionicons name="eye-outline" size={14} color="#ffffff" />
               <Text style={styles.selectedBtnText}>Street View</Text>
@@ -679,6 +676,57 @@ export default function MapScreen({ navigation }) {
           <Text style={styles.btnBottomText} numberOfLines={1}>Mapa Web</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Modal in-app de Google Street View 360° */}
+      <Modal
+        visible={!!streetViewTarget}
+        animationType="slide"
+        onRequestClose={() => setStreetViewTarget(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: '#0b1120' }}>
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: 14,
+            paddingTop: Platform.OS === 'ios' ? 50 : 14,
+            paddingBottom: 12,
+            backgroundColor: '#0f766e',
+          }}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 15 }} numberOfLines={1}>
+                🚶 {streetViewTarget?.label || 'Street View 360°'}
+              </Text>
+              {streetViewTarget && (
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11.5 }}>
+                  {Number(streetViewTarget.lat).toFixed(5)}, {Number(streetViewTarget.lng).toFixed(5)}
+                </Text>
+              )}
+            </View>
+            <TouchableOpacity
+              onPress={() => setStreetViewTarget(null)}
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.2)',
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 8,
+              }}
+            >
+              <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 13 }}>Cerrar</Text>
+            </TouchableOpacity>
+          </View>
+          {streetViewTarget && (
+            <WebView
+              source={{
+                uri: `https://maps.google.com/maps?q=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&layer=c&cbll=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&cbp=12,0,0,0,0&output=svembed`
+              }}
+              style={{ flex: 1 }}
+              javaScriptEnabled
+              domStorageEnabled
+            />
+          )}
+        </View>
+      </Modal>
     </View>
   )
 }

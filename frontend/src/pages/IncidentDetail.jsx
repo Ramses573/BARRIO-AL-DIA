@@ -26,12 +26,14 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { getIncidentById, fetchIncidentByIdFromApi } from '../services/incidentService'
 import { useToast } from '../components/Toast'
+import StreetViewModal from '../components/StreetViewModal'
 import './IncidentDetail.css'
 
 export default function IncidentDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { addToast } = useToast()
+  const [showStreetView, setShowStreetView] = useState(false)
 
   const [incident, setIncident] = useState(null)
   const [votes, setVotes] = useState(0)
@@ -522,15 +524,14 @@ export default function IncidentDetail() {
             >
               <Map size={15} /> Explorar en Pantalla Completa
             </Link>
-            <a
-              href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${incident.lat},${incident.lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setShowStreetView(true)}
               className="btn-open-map"
-              style={{ marginTop: '0.5rem', background: '#0f766e' }}
+              style={{ marginTop: '0.5rem', background: '#0f766e', border: 'none', width: '100%', cursor: 'pointer' }}
             >
               🚶 Ver en Street View 360°
-            </a>
+            </button>
           </div>
 
           {/* Tarjeta de Compartir */}
@@ -556,6 +557,15 @@ export default function IncidentDetail() {
           </div>
         </aside>
       </div>
+
+      {showStreetView && (
+        <StreetViewModal
+          lat={incident.lat}
+          lng={incident.lng}
+          label={incident.title}
+          onClose={() => setShowStreetView(false)}
+        />
+      )}
     </div>
   )
 }

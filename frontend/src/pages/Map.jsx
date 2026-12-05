@@ -22,6 +22,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { getIncidents, getCategories, fetchIncidentsFromApi } from '../services/incidentService'
 import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
+import StreetViewModal from '../components/StreetViewModal'
 import './Map.css'
 
 export default function Map() {
@@ -62,6 +63,7 @@ export default function Map() {
   const [activeMapStyle, setActiveMapStyle] = useState('google-calles')
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
+  const [streetViewTarget, setStreetViewTarget] = useState(null)
 
   const getCategoryColor = (cat) => {
     switch (cat) {
@@ -207,6 +209,20 @@ export default function Map() {
         ">
           ➕ Reportar Incidencia Aquí
         </button>
+        <button class="btn-sv-popup-action" style="
+          background-color: #0f766e;
+          color: white;
+          border: none;
+          padding: 7px 14px;
+          font-size: 12px;
+          font-weight: 700;
+          border-radius: 6px;
+          cursor: pointer;
+          width: 100%;
+          margin-top: 6px;
+        ">
+          🚶 Ver Street View Aquí
+        </button>
       `
 
       const btn = popupContainer.querySelector('.btn-report-popup-action')
@@ -216,6 +232,16 @@ export default function Map() {
           ev.preventDefault()
           ev.stopPropagation()
           navigate(`/report?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`)
+        })
+      }
+
+      const svBtn = popupContainer.querySelector('.btn-sv-popup-action')
+      if (svBtn) {
+        L.DomEvent.disableClickPropagation(svBtn)
+        svBtn.addEventListener('click', (ev) => {
+          ev.preventDefault()
+          ev.stopPropagation()
+          setStreetViewTarget({ lat, lng, label: 'Street View del punto seleccionado' })
         })
       }
 
@@ -477,16 +503,24 @@ export default function Map() {
               {isLocating ? 'Buscando...' : 'Mi Ubicación'}
             </button>
 
-            <a
-              href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(selectedIncident?.lat ?? mapInstanceRef.current?.getCenter()?.lat ?? 9.8644).toFixed(5)},${Number(selectedIncident?.lng ?? mapInstanceRef.current?.getCenter()?.lng ?? -83.9194).toFixed(5)}`}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
               className="btn-locate-me"
-              style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff', textDecoration: 'none' }}
-              title="Abrir Google Street View 360° en el punto actual del mapa"
+              style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff' }}
+              onClick={() => {
+                const center = mapInstanceRef.current?.getCenter()
+                const targetLat = selectedIncident?.lat ?? center?.lat ?? 9.8644
+                const targetLng = selectedIncident?.lng ?? center?.lng ?? -83.9194
+                setStreetViewTarget({
+                  lat: targetLat,
+                  lng: targetLng,
+                  label: selectedIncident ? selectedIncident.title : `Street View (${currentZone})`
+                })
+              }}
+              title="Abrir Street View 360° aquí mismo sin salir del mapa"
             >
               🚶 Street View
-            </a>
+            </button>
 
             <button
               type="button"
@@ -725,25 +759,30 @@ export default function Map() {
                   }}>
                     Ver trazabilidad completa &rarr;
                   </Link>
-                  <a
-                    href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${selectedIncident.lat},${selectedIncident.lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => setStreetViewTarget({
+                      lat: selectedIncident.lat,
+                      lng: selectedIncident.lng,
+                      label: selectedIncident.title
+                    })}
                     style={{
                       display: 'block',
+                      width: '100%',
                       textAlign: 'center',
                       backgroundColor: '#0f766e',
                       color: '#ffffff',
                       padding: '0.5rem',
                       borderRadius: '6px',
+                      border: 'none',
                       fontSize: '0.82rem',
                       fontWeight: '700',
-                      textDecoration: 'none',
+                      cursor: 'pointer',
                       marginTop: '0.5rem'
                     }}
                   >
                     🚶 Ver en Street View 360°
-                  </a>
+                  </button>
                 </div>
               </div>
             ) : (
@@ -754,6 +793,15 @@ export default function Map() {
           </div>
         </div>
       </div>
+
+      {streetViewTarget && (
+        <StreetViewModal
+          lat={streetViewTarget.lat}
+          lng={streetViewTarget.lng}
+          label={streetViewTarget.label}
+          onClose={() => setStreetViewTarget(null)}
+        />
+      )}
     </div>
   )
 }

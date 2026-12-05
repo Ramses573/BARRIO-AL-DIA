@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapPin, Crosshair } from 'lucide-react'
+import StreetViewModal from './StreetViewModal'
 import './LocationPickerMap.css'
 
 const ZONE_PRESETS = [
@@ -16,6 +17,7 @@ const inferCanton = (lat, lng) => {
 }
 
 export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
+  const [showStreetView, setShowStreetView] = useState(false)
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
@@ -153,19 +155,27 @@ export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
               <Crosshair size={11} /> {z.name}
             </button>
           ))}
-          <a
-            href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(lat || 9.8644).toFixed(5)},${Number(lng || -83.9194).toFixed(5)}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             className="btn-zone-preset"
-            style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff', textDecoration: 'none' }}
-            title="Ver este punto en Google Street View 360°"
+            style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff' }}
+            onClick={() => setShowStreetView(true)}
+            title="Ver este punto en Google Street View 360° sin salir de aquí"
           >
             🚶 Street View
-          </a>
+          </button>
         </div>
       </div>
       <div ref={containerRef} className="location-picker-canvas" />
+
+      {showStreetView && (
+        <StreetViewModal
+          lat={lat || 9.8644}
+          lng={lng || -83.9194}
+          label="Street View del punto seleccionado"
+          onClose={() => setShowStreetView(false)}
+        />
+      )}
     </div>
   )
 }
