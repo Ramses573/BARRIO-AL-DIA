@@ -874,8 +874,8 @@ export default function ChatScreen({ route, navigation }) {
                     {isCitizen && (
                       <Ionicons
                         name={msg.isLocalPending ? 'checkmark' : 'checkmark-done'}
-                        size={14}
-                        color={msg.isRead ? '#38bdf8' : 'rgba(255,255,255,0.75)'}
+                        size={15}
+                        color={msg.isRead ? '#4ade80' : 'rgba(255,255,255,0.75)'}
                         style={{ marginTop: 3 }}
                       />
                     )}
@@ -1117,9 +1117,10 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     justifyContent: 'flex-start',
   },
   msgBubble: {
-    maxWidth: '82%',
+    maxWidth: '84%',
     borderRadius: 14,
     padding: 12,
+    overflow: 'hidden',
     ...shadows.sm,
   },
   msgBubbleCitizen: {
@@ -1127,29 +1128,33 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     borderBottomRightRadius: 2,
   },
   msgBubbleOfficial: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderWidth: 1,
     borderColor: colors.border,
     borderBottomLeftRadius: 2,
   },
   msgHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    rowGap: 4,
     marginBottom: 4,
   },
   msgSenderName: {
     fontSize: 11.5,
     fontWeight: '700',
     color: colors.textMain,
+    flexShrink: 1,
   },
   msgRoleBadge: {
     fontSize: 9.5,
     fontWeight: '800',
-    paddingHorizontal: 5,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
+    flexShrink: 1,
   },
   roleCitizen: {
     backgroundColor: 'rgba(255,255,255,0.25)',
