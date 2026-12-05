@@ -215,47 +215,78 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = "Si ingresas teléfono, debe tener 8 dígitos válidos de Costa Rica." });
         }
 
-        if (await _context.OfficialUsers.AnyAsync(u => u.Username.ToLower() == username))
+        var existingByUsername = await _context.OfficialUsers.FirstOrDefaultAsync(u => u.Username.ToLower() == username);
+        var existingByEmail = await _context.OfficialUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+
+        if (existingByUsername != null && existingByUsername.EmailVerified)
         {
             return Conflict(new { message = $"El usuario '{username}' ya se encuentra registrado." });
         }
 
-        if (await _context.OfficialUsers.AnyAsync(u => u.Email.ToLower() == email))
+        if (existingByEmail != null && existingByEmail.EmailVerified)
         {
             return Conflict(new { message = $"El correo '{email}' ya se encuentra registrado." });
+        }
+
+        if (existingByUsername != null && existingByEmail != null && existingByUsername.Id != existingByEmail.Id)
+        {
+            return Conflict(new { message = $"El usuario '{username}' ya está asociado a otro registro pendiente." });
         }
 
         var verificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         var tempPassword = GenerateTempPassword();
 
-        var official = new Models.OfficialUser
-        {
-            Username = username,
-            FullName = string.IsNullOrWhiteSpace(dto.FullName) ? username : dto.FullName.Trim(),
-            Role = string.IsNullOrWhiteSpace(dto.Role) ? "Administrador Municipal" : dto.Role.Trim(),
-            Entity = string.IsNullOrWhiteSpace(dto.Entity) ? "Municipalidad de Cartago" : dto.Entity.Trim(),
-            Email = email,
-            BadgeNumber = string.IsNullOrWhiteSpace(dto.BadgeNumber) ? $"ADM-{DateTime.UtcNow.Ticks % 10000}" : dto.BadgeNumber.Trim(),
-            AvatarUrl = dto.AvatarUrl?.Trim(),
-            PhoneNumber = dto.PhoneNumber?.Trim() ?? string.Empty,
-            Canton = dto.Canton?.Trim() ?? string.Empty,
-            District = dto.District?.Trim() ?? string.Empty,
-            Neighborhood = dto.Neighborhood?.Trim() ?? string.Empty,
-            Bio = dto.Bio?.Trim() ?? string.Empty,
-            WorkSchedule = dto.WorkSchedule?.Trim() ?? string.Empty,
-            EmergencyContact = dto.EmergencyContact?.Trim() ?? string.Empty,
-            UserType = string.IsNullOrWhiteSpace(dto.UserType) ? "Official" : dto.UserType.Trim(),
-            PasswordHash = string.Empty,
-            IsActive = true,
-            EmailVerified = false,
-            VerificationCode = verificationCode,
-            VerificationExpiresAt = DateTime.UtcNow.AddHours(24),
-            MustChangePassword = true,
-            CreatedAt = DateTime.UtcNow
-        };
-        official.PasswordHash = _passwordHasher.HashPassword(official, tempPassword);
+        var unverifiedExisting = existingByEmail ?? existingByUsername;
+        Models.OfficialUser official;
 
-        _context.OfficialUsers.Add(official);
+        if (unverifiedExisting != null)
+        {
+            official = unverifiedExisting;
+            official.Username = username;
+            official.Email = email;
+            official.FullName = string.IsNullOrWhiteSpace(dto.FullName) ? username : dto.FullName.Trim();
+            official.Role = string.IsNullOrWhiteSpace(dto.Role) ? official.Role : dto.Role.Trim();
+            official.Entity = string.IsNullOrWhiteSpace(dto.Entity) ? official.Entity : dto.Entity.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.PhoneNumber)) official.PhoneNumber = dto.PhoneNumber.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.Canton)) official.Canton = dto.Canton.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.District)) official.District = dto.District.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.Neighborhood)) official.Neighborhood = dto.Neighborhood.Trim();
+            official.VerificationCode = verificationCode;
+            official.VerificationExpiresAt = DateTime.UtcNow.AddHours(24);
+            official.MustChangePassword = true;
+            official.PasswordHash = _passwordHasher.HashPassword(official, tempPassword);
+        }
+        else
+        {
+            official = new Models.OfficialUser
+            {
+                Username = username,
+                FullName = string.IsNullOrWhiteSpace(dto.FullName) ? username : dto.FullName.Trim(),
+                Role = string.IsNullOrWhiteSpace(dto.Role) ? "Administrador Municipal" : dto.Role.Trim(),
+                Entity = string.IsNullOrWhiteSpace(dto.Entity) ? "Municipalidad de Cartago" : dto.Entity.Trim(),
+                Email = email,
+                BadgeNumber = string.IsNullOrWhiteSpace(dto.BadgeNumber) ? $"ADM-{DateTime.UtcNow.Ticks % 10000}" : dto.BadgeNumber.Trim(),
+                AvatarUrl = dto.AvatarUrl?.Trim(),
+                PhoneNumber = dto.PhoneNumber?.Trim() ?? string.Empty,
+                Canton = dto.Canton?.Trim() ?? string.Empty,
+                District = dto.District?.Trim() ?? string.Empty,
+                Neighborhood = dto.Neighborhood?.Trim() ?? string.Empty,
+                Bio = dto.Bio?.Trim() ?? string.Empty,
+                WorkSchedule = dto.WorkSchedule?.Trim() ?? string.Empty,
+                EmergencyContact = dto.EmergencyContact?.Trim() ?? string.Empty,
+                UserType = string.IsNullOrWhiteSpace(dto.UserType) ? "Official" : dto.UserType.Trim(),
+                PasswordHash = string.Empty,
+                IsActive = true,
+                EmailVerified = false,
+                VerificationCode = verificationCode,
+                VerificationExpiresAt = DateTime.UtcNow.AddHours(24),
+                MustChangePassword = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            official.PasswordHash = _passwordHasher.HashPassword(official, tempPassword);
+            _context.OfficialUsers.Add(official);
+        }
+
         await _context.SaveChangesAsync();
 
         var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
