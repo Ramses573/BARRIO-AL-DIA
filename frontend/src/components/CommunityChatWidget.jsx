@@ -426,10 +426,10 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
           className="btn-chat-floating"
           onClick={() => setIsOpen(true)}
           title="Abrir chat de asistencia y cuadrillas municipales"
+          aria-label="Abrir Chat de Ayuda"
         >
-          <MessageSquare size={20} />
+          <MessageSquare size={20} className="chat-floating-icon" />
           <span className="chat-floating-label">Chat de Ayuda</span>
-          <span className="chat-online-badge"></span>
         </button>
       )}
 
