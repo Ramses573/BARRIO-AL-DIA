@@ -23,7 +23,7 @@
   --primary-hover: #1d4ed8;
   --primary-deep: #0b1120;
   --accent-color: #38bdf8;
-  --accent-light: #e0f7ff;
+  --accent-light: rgba(56, 189, 248, 0.16);
   --bg-page: #0b1120;
   --bg-card: #162032;
   --text-main: #f8fafc;

@@ -126,8 +126,8 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  background: var(--bg-card, #ffffff);
+  border: 1.5px solid var(--border-color, #cbd5e1);
   border-radius: 8px;
   padding: 0.35rem 0.6rem;
   transition: border-color 0.15s ease;
@@ -153,13 +153,13 @@
 .chat-combobox-select optgroup {
   font-weight: 800;
   color: var(--primary-color, #0284c7);
-  background: #f8fafc;
+  background: var(--bg-page, #f8fafc);
 }
 
 .chat-combobox-select option {
   font-weight: 600;
-  color: #1e293b;
-  background: #ffffff;
+  color: var(--text-main, #1e293b);
+  background: var(--bg-card, #ffffff);
   padding: 4px;
 }
 

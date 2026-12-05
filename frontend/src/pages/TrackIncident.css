@@ -503,7 +503,7 @@
 }
 
 .btn-ticket-print:hover {
-  background: #e2e8f0;
+  background: var(--border-color, #e2e8f0);
 }
 
 .btn-ticket-reset {

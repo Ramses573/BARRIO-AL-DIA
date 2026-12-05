@@ -172,8 +172,8 @@
 }
 
 .navbar-theme-select option {
-  background: #ffffff;
-  color: #1a2332;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #1a2332);
 }
 
 @media (max-width: 1120px) {
