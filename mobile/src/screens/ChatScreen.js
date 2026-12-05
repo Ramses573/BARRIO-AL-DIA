@@ -101,10 +101,22 @@ export default function ChatScreen({ route, navigation }) {
     await clearThorHistory(currentUser)
   }
 
-  const handleSpeakThor = (text) => {
-    Speech.stop()
-    const cleanText = String(text || '').replace(/[^\p{L}\p{N}\s.,:;!?¡¿\-()]/gu, '')
-    Speech.speak(cleanText, { language: 'es-CR', rate: 1.0 })
+  const handleSpeakThor = async () => {
+    try {
+      await Audio.setAudioModeAsync({
+        playsInSilentModeIOS: true,
+        shouldDuckAndroid: true,
+      })
+      const { sound } = await Audio.Sound.createAsync(require('../assets/thor-bark.wav'))
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status?.didJustFinish) {
+          sound.unloadAsync().catch(() => {})
+        }
+      })
+      await sound.playAsync()
+    } catch {
+      // ignore bark playback errors
+    }
   }
 
   const handleThorAction = (action, reportDraft) => {
@@ -143,6 +155,7 @@ export default function ChatScreen({ route, navigation }) {
         .slice(-8)
         .map((m) => ({ role: m.role, text: m.text }))
       const res = await askThorAssistant(text, historyPayload, currentUser)
+      handleSpeakThor()
       setThorMessages((prev) => [
         ...prev,
         {
@@ -573,10 +586,10 @@ export default function ChatScreen({ route, navigation }) {
                     {!isUser && (
                       <TouchableOpacity
                         style={styles.thorSpeakBtn}
-                        onPress={() => handleSpeakThor(msg.text)}
+                        onPress={handleSpeakThor}
                       >
                         <Ionicons name="volume-high-outline" size={14} color="#6d28d9" />
-                        <Text style={styles.thorSpeakBtnText}>Escuchar</Text>
+                        <Text style={styles.thorSpeakBtnText}>¡Guau!</Text>
                       </TouchableOpacity>
                     )}
                   </View>

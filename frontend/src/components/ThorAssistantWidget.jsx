@@ -68,6 +68,7 @@ export default function ThorAssistantWidget() {
   const dragStateRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 })
   const endRef = useRef(null)
   const recognitionRef = useRef(null)
+  const barkAudioRef = useRef(null)
 
   const speechSupported =
     typeof window !== 'undefined' &&
@@ -153,13 +154,18 @@ export default function ThorAssistantWidget() {
     }
   }
 
-  const speakText = (text) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const utter = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,:;!?¡¿\-()]/gu, ''))
-    utter.lang = 'es-CR'
-    utter.rate = 1.02
-    window.speechSynthesis.speak(utter)
+  const playThorBark = () => {
+    if (typeof window === 'undefined') return
+    try {
+      if (!barkAudioRef.current) {
+        barkAudioRef.current = new window.Audio('/thor-bark.wav')
+      }
+      barkAudioRef.current.currentTime = 0
+      barkAudioRef.current.volume = 0.85
+      barkAudioRef.current.play().catch(() => {})
+    } catch {
+      // ignore audio playback errors
+    }
   }
 
   const toggleDictation = () => {
@@ -236,6 +242,7 @@ export default function ThorAssistantWidget() {
 
       if (res.ok) {
         const data = await res.json()
+        playThorBark()
         setMessages((prev) => [
           ...prev,
           {
@@ -262,7 +269,7 @@ export default function ThorAssistantWidget() {
     }
   }
 
-  const rootStyle = position
+  const rootStyle = !isMinimized && position
     ? { left: `${position.x}px`, top: `${position.y}px`, right: 'auto', bottom: 'auto' }
     : undefined
 
@@ -271,7 +278,7 @@ export default function ThorAssistantWidget() {
   const windowAlignClass = `${openLeft ? 'open-left' : 'open-right'} ${openUp ? 'open-up' : 'open-down'}`
 
   return (
-    <div ref={rootRef} className="thor-widget-root" style={rootStyle}>
+    <div ref={rootRef} className={`thor-widget-root${isMinimized ? ' is-minimized' : ''}`} style={rootStyle}>
       {isOpen && !isMinimized && (
         <div className={`thor-window ${windowAlignClass}`} role="dialog" aria-label="Asistente Virtual Thor">
           <div className="thor-header thor-draggable" onPointerDown={startDrag} title="Arrastra para mover">
@@ -354,13 +361,13 @@ export default function ThorAssistantWidget() {
                       ))}
                     </div>
                   )}
-                  {m.role === 'assistant' && typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                  {m.role === 'assistant' && (
                     <button
                       type="button"
                       className="thor-speak-btn"
-                      onClick={() => speakText(m.content)}
-                      title="Escuchar respuesta"
-                      aria-label="Escuchar respuesta de Thor"
+                      onClick={playThorBark}
+                      title="Ladrido de Thor (¡Guau!)"
+                      aria-label="Reproducir ladrido de Thor"
                     >
                       <Volume2 size={13} />
                     </button>
@@ -409,19 +416,18 @@ export default function ThorAssistantWidget() {
       )}
 
       {isMinimized ? (
-        <div className="thor-minimized-pill thor-draggable" onPointerDown={startDrag}>
+        <div className="thor-minimized-pill">
           <button
             type="button"
             className="thor-min-restore-btn"
             onClick={() => {
-              if (dragStateRef.current.moved) return
               setIsMinimized(false)
               setIsOpen(true)
             }}
-            title="Restaurar asistente Thor (arrastra para mover)"
+            title="Restaurar asistente Thor"
           >
             <img src="/thor-bot.jpg" alt="Thor" className="thor-min-avatar" />
-            <span>Thor</span>
+            <span className="thor-min-label">Thor</span>
             <Maximize2 size={13} />
           </button>
         </div>
