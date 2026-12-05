@@ -65,22 +65,21 @@ powershell -NoProfile -Command "for ($i=0; $i -lt 25; $i++) { try { $res = Invok
 echo [INFO] Abriendo aplicacion Web publica en el navegador...
 start https://barrio-al-dia.vercel.app
 
-echo [6/6] Iniciando Metro Bundler para Aplicacion Movil (QR Expo Go)...
+echo [6/6] Iniciando Metro Bundler en modo TUNEL PUBLICO (QR Expo Go para Wi-Fi y Datos Moviles)...
 echo.
 echo ========================================================
-echo   [SISTEMA EN LINEA CON BACKEND HTTPS FIJO]
-echo   - Backend API (HTTPS): https://madrenzo.tail8f3798.ts.net/swagger
-echo   - API Servidor Movil:  https://madrenzo.tail8f3798.ts.net/api
-echo   - Frontend Web (Pub):  https://barrio-al-dia.vercel.app
-echo   - Frontend Web (PC):   http://localhost:3000
-echo   - Escanea el QR de abajo con Expo Go en tu celular
+echo   [SISTEMA PUBLICO EN LINEA - WEB, API Y MOVIL GLOBAL]
+echo   - Frontend Web (Vercel): https://barrio-al-dia.vercel.app
+echo   - Backend API (HTTPS):   https://madrenzo.tail8f3798.ts.net/swagger
+echo   - API Servidor Movil:    https://madrenzo.tail8f3798.ts.net/api
+echo   - Escanea el QR de abajo con Expo Go (funciona con datos moviles)
 echo   ------------------------------------------------------
 echo   Para detener todo el sistema: ejecuta detener_todo.bat
 echo ========================================================
 echo.
 
 cd mobile
-call npx expo start --lan -c
+call npx expo start --tunnel -c
 
 :: Limpieza automatica al salir
 echo.
