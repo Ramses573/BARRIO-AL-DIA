@@ -477,23 +477,16 @@ export default function Map() {
               {isLocating ? 'Buscando...' : 'Mi Ubicación'}
             </button>
 
-            <button
-              type="button"
+            <a
+              href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(selectedIncident?.lat ?? mapInstanceRef.current?.getCenter()?.lat ?? 9.8644).toFixed(5)},${Number(selectedIncident?.lng ?? mapInstanceRef.current?.getCenter()?.lng ?? -83.9194).toFixed(5)}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="btn-locate-me"
-              style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff' }}
-              onClick={() => {
-                const targetLat = selectedIncident?.lat ?? mapInstanceRef.current?.getCenter()?.lat ?? 9.8644
-                const targetLng = selectedIncident?.lng ?? mapInstanceRef.current?.getCenter()?.lng ?? -83.9194
-                window.open(
-                  `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(targetLat).toFixed(5)},${Number(targetLng).toFixed(5)}`,
-                  '_blank',
-                  'noopener,noreferrer'
-                )
-              }}
+              style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff', textDecoration: 'none' }}
               title="Abrir Google Street View 360° en el punto actual del mapa"
             >
               🚶 Street View
-            </button>
+            </a>
 
             <button
               type="button"

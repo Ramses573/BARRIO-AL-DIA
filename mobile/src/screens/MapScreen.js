@@ -527,10 +527,23 @@ export default function MapScreen({ navigation }) {
 
           <TouchableOpacity
             style={[styles.fabCircle, { backgroundColor: '#0f766e', borderColor: '#0f766e' }]}
-            onPress={() => {
+            onPress={async () => {
               const cantonObj = CANTONES_MAP.find((c) => c.name === activeCanton) || CANTONES_MAP[0]
               const target = pickedCoords || selectedIncident || userCoords || cantonObj
-              Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lng}`)
+              const webUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lng}`
+              try {
+                if (Platform.OS === 'android') {
+                  const nativeUrl = `google.streetview:cbll=${target.lat},${target.lng}`
+                  const canNative = await Linking.canOpenURL(nativeUrl)
+                  if (canNative) {
+                    await Linking.openURL(nativeUrl)
+                    return
+                  }
+                }
+                await Linking.openURL(webUrl)
+              } catch {
+                Alert.alert('Street View', 'No se pudo abrir Google Street View en este dispositivo.')
+              }
             }}
             activeOpacity={0.85}
           >
