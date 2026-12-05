@@ -43,7 +43,7 @@ export default function ChangePassword() {
       } catch {
         // ignore
       }
-      addToast('¡Contraseña actualizada! Bienvenido a Barrio al Día.', 'success')
+      addToast('¡Contraseña actualizada correctamente!', 'success')
       navigate('/', { replace: true })
     } else {
       setErrorMsg(res.message || 'No se pudo actualizar la contraseña.')

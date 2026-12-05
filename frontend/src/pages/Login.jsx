@@ -58,7 +58,6 @@ export default function Login() {
       setLoading(false)
 
       if (result.success) {
-        addToast(`¡Bienvenido, ${result.official.fullName}! Sesión autorizada.`, 'success')
         if (result.official?.mustChangePassword) {
           navigate('/change-password', { replace: true })
         } else {
