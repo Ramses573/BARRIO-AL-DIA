@@ -71,6 +71,7 @@ export default function MapScreen({ navigation }) {
   const [pickedCoords, setPickedCoords] = useState(null)
   const [selectedIncident, setSelectedIncident] = useState(null)
   const [streetViewTarget, setStreetViewTarget] = useState(null)
+  const [streetViewMode, setStreetViewMode] = useState('streetview')
 
   const loadIncidents = useCallback(async () => {
     try {
@@ -704,7 +705,10 @@ export default function MapScreen({ navigation }) {
               )}
             </View>
             <TouchableOpacity
-              onPress={() => setStreetViewTarget(null)}
+              onPress={() => {
+                setStreetViewTarget(null)
+                setStreetViewMode('streetview')
+              }}
               style={{
                 backgroundColor: 'rgba(255,255,255,0.2)',
                 paddingHorizontal: 12,
@@ -715,10 +719,48 @@ export default function MapScreen({ navigation }) {
               <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 13 }}>Cerrar</Text>
             </TouchableOpacity>
           </View>
+
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            backgroundColor: '#111827',
+          }}>
+            <TouchableOpacity
+              onPress={() => setStreetViewMode('streetview')}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 999,
+                alignItems: 'center',
+                backgroundColor: streetViewMode === 'streetview' ? '#0f766e' : '#1f2937',
+              }}
+            >
+              <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>🚶 Street View 360°</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setStreetViewMode('satellite')}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 999,
+                alignItems: 'center',
+                backgroundColor: streetViewMode === 'satellite' ? '#0f766e' : '#1f2937',
+              }}
+            >
+              <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>🛰️ Vista Satélite</Text>
+            </TouchableOpacity>
+          </View>
+
           {streetViewTarget && (
             <WebView
+              key={streetViewMode}
               source={{
-                uri: `https://maps.google.com/maps?q=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&layer=c&cbll=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&cbp=12,0,0,0,0&output=svembed`
+                uri: streetViewMode === 'satellite'
+                  ? `https://maps.google.com/maps?q=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&t=k&z=19&output=embed`
+                  : `https://maps.google.com/maps?q=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&layer=c&cbll=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&cbp=12,0,0,0,0&output=svembed`
               }}
               style={{ flex: 1 }}
               javaScriptEnabled
