@@ -30,6 +30,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const currentOfficial = isAuth ? getCurrentOfficial() : null
 
   const [isOpen, setIsOpen] = useState(false)
+  const isOpenRef = useRef(isOpen)
   const [ticketCode, setTicketCode] = useState(defaultTicketCode)
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
@@ -166,12 +167,8 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
             }
             return prev
           })
-          const activeUser = getCurrentOfficial()
-          const myName = isAuthenticated() && activeUser
-            ? (activeUser.fullName || activeUser.username)
-            : 'Vecino Comunitario'
-          if (isOpen && msg.senderName !== myName) {
-            markMessagesAsRead(cleanCurrentCode, myName)
+          if (isOpenRef.current && msg.senderName !== senderName) {
+            markMessagesAsRead(cleanCurrentCode, senderName)
           }
         }
       })
@@ -227,13 +224,10 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   }, [messages])
 
   useEffect(() => {
+    isOpenRef.current = isOpen
     if (!isOpen) return
-    const activeUser = getCurrentOfficial()
-    const myName = isAuthenticated() && activeUser
-      ? (activeUser.fullName || activeUser.username)
-      : 'Vecino Comunitario'
-    markMessagesAsRead(ticketCode, myName)
-  }, [isOpen, ticketCode])
+    markMessagesAsRead(ticketCode, senderName)
+  }, [isOpen, ticketCode, senderName])
 
   useEffect(() => {
     if (isOpen) {

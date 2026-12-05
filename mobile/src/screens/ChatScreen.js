@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { useFocusEffect } from '@react-navigation/native'
 import {
   StyleSheet,
   Text,
@@ -55,6 +56,19 @@ export default function ChatScreen({ route, navigation }) {
   const [allTickets, setAllTickets] = useState([])
   const [showPicker, setShowPicker] = useState(false)
   const [currentUser, setCurrentUser] = useState(null)
+  const currentUserRef = useRef(null)
+  useEffect(() => {
+    currentUserRef.current = currentUser
+  }, [currentUser])
+
+  useFocusEffect(
+    useCallback(() => {
+      if (chatMode === 'community') {
+        const myName = currentUserRef.current?.fullName || currentUserRef.current?.username || ''
+        markMessagesAsRead(ticketCode, myName)
+      }
+    }, [chatMode, ticketCode])
+  )
 
   const [thorMessages, setThorMessages] = useState([THOR_WELCOME_MSG])
   const [thorInput, setThorInput] = useState('')
@@ -221,7 +235,7 @@ export default function ChatScreen({ route, navigation }) {
             }
             return prev
           })
-          const myName = currentUser?.fullName || currentUser?.username || 'Vecino Comunitario'
+          const myName = currentUserRef.current?.fullName || currentUserRef.current?.username || 'Vecino Comunitario'
           if (msg.senderName !== myName) {
             markMessagesAsRead(cleanCurrentCode, myName)
           }
