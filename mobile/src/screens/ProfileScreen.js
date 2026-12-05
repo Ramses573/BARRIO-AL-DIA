@@ -307,7 +307,18 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
           setActiveTab('perfil')
         }
       } else {
-        Alert.alert('Sesión vencida', res.error || 'Ingresa tu contraseña nuevamente.')
+        const isCredentialError = (res.error || '').toLowerCase().includes('credenciales')
+        if (isCredentialError) {
+          await clearBiometricCredentials()
+          await refreshBiometrics()
+          setLoginIdentifier(bioRes.identifier || '')
+          Alert.alert(
+            'Huella desactualizada',
+            'La contraseña guardada en la huella ya no coincide con el servidor. Inicia sesión manualmente con tu usuario y contraseña para actualizarla.'
+          )
+        } else {
+          Alert.alert('Sesión vencida', res.error || 'Ingresa tu contraseña nuevamente.')
+        }
       }
     } catch {
       Alert.alert('Error', 'Ocurrió un fallo al iniciar sesión con biometría.')

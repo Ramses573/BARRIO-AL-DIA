@@ -33,7 +33,7 @@ for /f "tokens=*" %%a in ('powershell -NoProfile -Command "(Get-NetIPAddress -Ad
     if not "%%a"=="" set LAN_IP=%%a
 )
 
-set REACT_NATIVE_PACKAGER_HOSTNAME=%LAN_IP%
+set REACT_NATIVE_PACKAGER_HOSTNAME=
 set EXPO_DEVTOOLS_LISTEN_ADDRESS=0.0.0.0
 
 :: Sincronizar IP en mobile\src\config.js
