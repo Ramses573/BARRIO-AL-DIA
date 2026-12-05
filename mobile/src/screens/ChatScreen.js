@@ -107,7 +107,7 @@ export default function ChatScreen({ route, navigation }) {
         playsInSilentModeIOS: true,
         shouldDuckAndroid: true,
       })
-      const { sound } = await Audio.Sound.createAsync(require('../assets/thor-bark.wav'))
+      const { sound } = await Audio.Sound.createAsync(require('../assets/thor-bark.mp3'))
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status?.didJustFinish) {
           sound.unloadAsync().catch(() => {})

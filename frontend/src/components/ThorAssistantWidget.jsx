@@ -158,7 +158,7 @@ export default function ThorAssistantWidget() {
     if (typeof window === 'undefined') return
     try {
       if (!barkAudioRef.current) {
-        barkAudioRef.current = new window.Audio('/thor-bark.wav')
+        barkAudioRef.current = new window.Audio('/thor-bark.mp3')
       }
       barkAudioRef.current.currentTime = 0
       barkAudioRef.current.volume = 0.85
