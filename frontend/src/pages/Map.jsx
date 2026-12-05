@@ -316,7 +316,8 @@ export default function Map() {
           <p style="margin: 0 0 4px; font-size: 11.5px; color: #0284c7; font-weight: 700;">
             👤 Reportado por: ${inc.isAnonymous ? 'Anónimo Protegido' : (inc.reporterName || 'Ramsés Solano Calvo')}
           </p>
-          <p style="margin: 0; font-size: 12px; color: #334155;">${inc.description}</p>
+          <p style="margin: 0 0 8px; font-size: 12px; color: #334155;">${inc.description}</p>
+          <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${inc.lat},${inc.lng}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; text-decoration: none;">🚶 Ver en Street View</a>
         </div>
       `)
 
@@ -713,6 +714,25 @@ export default function Map() {
                   }}>
                     Ver trazabilidad completa &rarr;
                   </Link>
+                  <a
+                    href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${selectedIncident.lat},${selectedIncident.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'block',
+                      textAlign: 'center',
+                      backgroundColor: '#0f766e',
+                      color: '#ffffff',
+                      padding: '0.5rem',
+                      borderRadius: '6px',
+                      fontSize: '0.82rem',
+                      fontWeight: '700',
+                      textDecoration: 'none',
+                      marginTop: '0.5rem'
+                    }}
+                  >
+                    🚶 Ver en Street View 360°
+                  </a>
                 </div>
               </div>
             ) : (

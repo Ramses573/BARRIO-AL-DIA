@@ -522,6 +522,15 @@ export default function IncidentDetail() {
             >
               <Map size={15} /> Explorar en Pantalla Completa
             </Link>
+            <a
+              href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${incident.lat},${incident.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-open-map"
+              style={{ marginTop: '0.5rem', background: '#0f766e' }}
+            >
+              🚶 Ver en Street View 360°
+            </a>
           </div>
 
           {/* Tarjeta de Compartir */}

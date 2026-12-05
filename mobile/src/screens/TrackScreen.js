@@ -281,6 +281,19 @@ export default function TrackScreen({ route, navigation }) {
             <Text style={styles.btnOpenWebMapText}>Ver en el Mapa en Tiempo Real</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity
+            style={[styles.btnOpenWebMap, { marginTop: 8, borderColor: '#0f766e' }]}
+            onPress={() => {
+              const lat = incident.lat || 9.8644
+              const lng = incident.lng || -83.9194
+              Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`)
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="eye-outline" size={14} color="#0f766e" />
+            <Text style={[styles.btnOpenWebMapText, { color: '#0f766e' }]}>Ver en Street View 360°</Text>
+          </TouchableOpacity>
+
           <Text style={styles.descText}>{incident.description}</Text>
 
           {/* Línea de Tiempo de 4 Etapas */}

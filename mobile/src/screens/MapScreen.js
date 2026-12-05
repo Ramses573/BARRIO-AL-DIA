@@ -296,7 +296,8 @@ export default function MapScreen({ navigation }) {
           '<div class="popup-ticket">' + safeTicket + ' • ' + safeStatus + '</div>' +
           '<div class="popup-title">' + safeTitle + '</div>' +
           '<div class="popup-meta">' + safeLoc + '</div>' +
-          '<button class="popup-btn" onclick="window.ReactNativeWebView.postMessage(JSON.stringify({ type: \\'track\\', ticketCode: \\'' + safeTicket + '\\' }))">Ver seguimiento</button>' +
+          '<button class="popup-btn" onclick="window.ReactNativeWebView.postMessage(JSON.stringify({ type: \\'track\\', ticketCode: \\'' + safeTicket + '\\' }))">Ver seguimiento</button> ' +
+          '<button class="popup-btn" style="background:#0f766e;margin-left:4px;" onclick="window.ReactNativeWebView.postMessage(JSON.stringify({ type: \\'streetview\\', lat: ' + m.lat + ', lng: ' + m.lng + ' }))">Street View</button>' +
         '</div>'
       );
 
@@ -363,6 +364,8 @@ export default function MapScreen({ navigation }) {
       const msg = JSON.parse(event.nativeEvent.data)
       if (msg.type === 'track' && msg.ticketCode && navigation) {
         navigation.navigate('Rastrear', { code: msg.ticketCode })
+      } else if (msg.type === 'streetview' && msg.lat && msg.lng) {
+        Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${msg.lat},${msg.lng}`)
       } else if (msg.type === 'select_incident' && msg.incident) {
         setSelectedIncident(msg.incident)
       } else if (msg.type === 'pick_location' && Number.isFinite(msg.lat) && Number.isFinite(msg.lng)) {
@@ -619,6 +622,13 @@ export default function MapScreen({ navigation }) {
             >
               <Ionicons name="add-circle-outline" size={14} color={colors.primary} />
               <Text style={styles.selectedBtnSecondaryText}>Reportar cerca</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.selectedBtnPrimary, { backgroundColor: '#0f766e' }]}
+              onPress={() => Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${selectedIncident.lat},${selectedIncident.lng}`)}
+            >
+              <Ionicons name="eye-outline" size={14} color="#ffffff" />
+              <Text style={styles.selectedBtnText}>Street View</Text>
             </TouchableOpacity>
           </View>
         </View>
