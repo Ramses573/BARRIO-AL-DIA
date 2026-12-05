@@ -56,7 +56,7 @@ export default function WelcomeModal() {
           <span>{isAdmin ? 'Panel Administrativo' : 'Comunidad BarrioAlDía'}</span>
         </div>
 
-        <img src="/logo-icon.png" alt="BarrioAlDía" className="welcome-modal-logo" />
+        <img src="/thor-mascot.png" alt="Thor, tu perro guardián" className="welcome-modal-logo" />
 
         <h2 className="welcome-modal-title">
           {isAdmin ? '¡Bienvenido, Administrador!' : '¡Bienvenido a BarrioAlDía!'}
@@ -68,8 +68,8 @@ export default function WelcomeModal() {
 
         <p className="welcome-modal-desc">
           {isAdmin
-            ? `Sesión iniciada${user?.entity ? ` en ${user.entity}` : ''}. Ya puedes gestionar incidentes, emitir alertas en vivo y dar seguimiento cantonal.`
-            : 'Ya puedes reportar incidentes con GPS, consultar el mapa en tiempo real y recibir alertas de tu comunidad.'}
+            ? `¡Hola! Soy Thor 🐶🔍. Ya tengo todo listo${user?.entity ? ` en ${user.entity}` : ''} para que gestiones incidentes, emitas alertas en vivo y supervises tu cantón.`
+            : '¡Hola! Soy Thor 🐶🔍, tu perro guardián. Ya puedes reportar incidentes con GPS, ver el mapa en tiempo real y recibir alertas de tu comunidad.'}
         </p>
 
         <div className="welcome-modal-progress-track" aria-hidden="true">

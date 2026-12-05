@@ -45,7 +45,7 @@ export default function WelcomeModal({ visible, user, onClose }) {
             </Text>
           </View>
 
-          <Image source={require('../assets/icon.png')} style={styles.logo} />
+          <Image source={require('../assets/thor-mascot.png')} style={styles.logo} />
 
           <Text style={[styles.title, { color: colors.textMain }]}>
             {isAdmin ? '¡Bienvenido, Administrador!' : '¡Bienvenido a BarrioAlDía!'}
@@ -57,8 +57,8 @@ export default function WelcomeModal({ visible, user, onClose }) {
 
           <Text style={[styles.desc, { color: colors.textMuted }]}>
             {isAdmin
-              ? 'Ya puedes revisar reportes ciudadanos, ver el mapa en vivo y coordinar con la comunidad.'
-              : 'Ya puedes reportar incidencias con GPS, ver el mapa en tiempo real y recibir alertas de tu cantón.'}
+              ? '¡Hola! Soy Thor 🐶🔍. Ya tengo todo listo para que revises reportes ciudadanos, veas el mapa en vivo y coordines con la comunidad.'
+              : '¡Hola! Soy Thor 🐶🔍, tu perro guardián. Ya puedes reportar incidencias con GPS, ver el mapa en tiempo real y recibir alertas de tu cantón.'}
           </Text>
 
           <Text style={[styles.timer, { color: colors.textMuted }]}>
@@ -106,9 +106,12 @@ const styles = StyleSheet.create({
     color: '#5b21b6',
   },
   logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 16,
+    width: 102,
+    height: 102,
+    borderRadius: 51,
+    borderWidth: 3,
+    borderColor: '#7c3aed',
+    backgroundColor: '#ffffff',
     marginBottom: 12,
   },
   title: {
