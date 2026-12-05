@@ -603,7 +603,7 @@ export default function ChatScreen({ route, navigation }) {
               { label: '🚨 Alertas activas', query: '¿Qué alertas hay activas?' },
               { label: '📋 Mis reportes', query: 'Mis reportes' },
               { label: '📰 Últimas noticias', query: 'Últimas noticias' },
-              { label: '📝 Reportar hueco', query: 'Hay un hueco en San Nicolás' }
+              { label: '📝 ¿Cómo reporto?', query: '¿Cómo reporto un incidente?' }
             ].map((chip) => (
               <TouchableOpacity
                 key={chip.label}

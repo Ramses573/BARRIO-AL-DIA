@@ -9,7 +9,7 @@ const QUICK_PROMPTS = [
   '¿Hay alertas activas?',
   'Últimas noticias',
   'Mis reportes',
-  'Hay un hueco en San Nicolás'
+  '¿Cómo reporto un problema?'
 ]
 
 const WELCOME_MESSAGE = {
