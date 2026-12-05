@@ -96,6 +96,37 @@ public class ChatController : ControllerBase
         return Ok(resultDto);
     }
 
+    // POST: api/chat/mark-read
+    [HttpPost("mark-read")]
+    public async Task<IActionResult> MarkMessagesAsRead([FromBody] MarkChatReadDto dto)
+    {
+        var code = (dto.TicketCode ?? "GENERAL").Trim().ToUpper();
+        var reader = (dto.ReaderName ?? string.Empty).Trim();
+
+        var unread = await _context.ChatMessages
+            .Where(m => m.TicketCode.ToUpper() == code && !m.IsRead &&
+                        (string.IsNullOrEmpty(reader) || m.SenderName != reader))
+            .ToListAsync();
+
+        if (unread.Count > 0)
+        {
+            foreach (var msg in unread)
+            {
+                msg.IsRead = true;
+            }
+            await _context.SaveChangesAsync();
+
+            await _hubContext.Clients.All.SendAsync("MessagesRead", new
+            {
+                ticketCode = code,
+                readerName = reader,
+                readIds = unread.Select(m => m.Id).ToList()
+            });
+        }
+
+        return Ok(new { updated = unread.Count });
+    }
+
     // POST: api/chat/upload-audio
     [HttpPost("upload-audio")]
     [Consumes("multipart/form-data")]

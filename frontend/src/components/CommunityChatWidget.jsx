@@ -14,9 +14,11 @@ import {
   Wrench,
   Radio,
   Layers,
-  ChevronDown
+  ChevronDown,
+  Check,
+  CheckCheck
 } from 'lucide-react'
-import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl } from '../services/chatService'
+import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
 import { isAuthenticated, getCurrentOfficial } from '../services/authService'
 import { getAllTrackableTickets, fetchIncidentsFromApi } from '../services/incidentService'
 import { useToast } from './Toast'
@@ -164,6 +166,28 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
             }
             return prev
           })
+          const activeUser = getCurrentOfficial()
+          const myName = isAuthenticated() && activeUser
+            ? (activeUser.fullName || activeUser.username)
+            : 'Vecino Comunitario'
+          if (isOpen && msg.senderName !== myName) {
+            markMessagesAsRead(cleanCurrentCode, myName)
+          }
+        }
+      })
+
+      connection.on('MessagesRead', (payload) => {
+        if (!isSubscribed || !payload) return
+        const cleanReadCode = (payload.ticketCode || '').replace(/^#/, '').trim().toUpperCase()
+        const cleanCurrentCode = (ticketCode || '').replace(/^#/, '').trim().toUpperCase()
+        if (cleanReadCode === cleanCurrentCode) {
+          const readSet = Array.isArray(payload.readIds) ? new Set(payload.readIds) : null
+          setMessages(prev => prev.map(m => {
+            if (readSet ? readSet.has(m.id) : m.senderName !== payload.readerName) {
+              return { ...m, isRead: true }
+            }
+            return m
+          }))
         }
       })
 
@@ -201,6 +225,15 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const activeUser = getCurrentOfficial()
+    const myName = isAuthenticated() && activeUser
+      ? (activeUser.fullName || activeUser.username)
+      : 'Vecino Comunitario'
+    markMessagesAsRead(ticketCode, myName)
+  }, [isOpen, ticketCode])
 
   useEffect(() => {
     if (isOpen) {
@@ -550,6 +583,15 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
                   </div>
                   <span className="bubble-time">
                     {new Date(msg.sentAt).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })}
+                    {isMine && (
+                      msg.isLocalPending ? (
+                        <Check size={13} className="msg-receipt-icon sent" title="Enviado" aria-label="Enviado" />
+                      ) : msg.isRead ? (
+                        <CheckCheck size={14} className="msg-receipt-icon read" title="Visto" aria-label="Visto" />
+                      ) : (
+                        <CheckCheck size={14} className="msg-receipt-icon delivered" title="Recibido" aria-label="Recibido" />
+                      )
+                    )}
                   </span>
                 </div>
               )

@@ -38,3 +38,13 @@ public class SendChatMessageDto
 
     public int? AudioDurationSeconds { get; set; }
 }
+
+public class MarkChatReadDto
+{
+    [Required]
+    [MaxLength(80)]
+    public string TicketCode { get; set; } = "GENERAL";
+
+    [MaxLength(120)]
+    public string? ReaderName { get; set; }
+}

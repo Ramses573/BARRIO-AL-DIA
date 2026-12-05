@@ -175,7 +175,8 @@ export const sendChatMessage = async ({ ticketCode, senderName, senderRole, mess
       id: Date.now(),
       ...payload,
       sentAt: new Date().toISOString(),
-      isRead: false
+      isRead: false,
+      isLocalPending: true
     }
   }
 
@@ -195,4 +196,17 @@ export const sendChatMessage = async ({ ticketCode, senderName, senderRole, mess
   }
 
   return createdMessage
+}
+
+export const markMessagesAsRead = async (ticketCode, readerName = '') => {
+  const code = (ticketCode || 'GENERAL').trim().toUpperCase()
+  try {
+    await fetch(`${getApiBase()}/chat/mark-read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticketCode: code, readerName: readerName || '' })
+    })
+  } catch {
+    // Silencioso en modo offline
+  }
 }

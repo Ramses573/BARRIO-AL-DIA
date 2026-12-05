@@ -20,7 +20,7 @@ import * as Speech from 'expo-speech'
 import { useAppTheme } from '../theme/colors'
 import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
-import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl } from '../services/chatService'
+import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
 import { getAllTrackableTickets } from '../services/incidentService'
 import { getCurrentUser } from '../services/authService'
 import {
@@ -221,6 +221,25 @@ export default function ChatScreen({ route, navigation }) {
             }
             return prev
           })
+          const myName = currentUser?.fullName || currentUser?.username || 'Vecino Comunitario'
+          if (msg.senderName !== myName) {
+            markMessagesAsRead(cleanCurrentCode, myName)
+          }
+        }
+      })
+
+      connection.on('MessagesRead', (payload) => {
+        if (!payload) return
+        const cleanReadCode = (payload.ticketCode || '').replace(/^#/, '').trim().toUpperCase()
+        const cleanCurrentCode = (ticketCode || '').replace(/^#/, '').trim().toUpperCase()
+        if (cleanReadCode === cleanCurrentCode) {
+          const readSet = Array.isArray(payload.readIds) ? new Set(payload.readIds) : null
+          setMessages(prev => prev.map(m => {
+            if (readSet ? readSet.has(m.id) : m.senderName !== payload.readerName) {
+              return { ...m, isRead: true }
+            }
+            return m
+          }))
         }
       })
 
@@ -255,6 +274,8 @@ export default function ChatScreen({ route, navigation }) {
     try {
       const msgs = await getMessagesByTicket(ticketCode)
       setMessages(msgs)
+      const myName = currentUser?.fullName || currentUser?.username || 'Vecino Comunitario'
+      markMessagesAsRead(ticketCode, myName)
     } catch {
       // Ignorar error
     } finally {
@@ -846,9 +867,19 @@ export default function ChatScreen({ route, navigation }) {
                     </Text>
                   )}
 
-                  <Text style={[styles.msgTime, isCitizen && styles.timeWhite]}>
-                    {new Date(msg.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </Text>
+                  <View style={styles.msgMetaRow}>
+                    <Text style={[styles.msgTime, isCitizen && styles.timeWhite]}>
+                      {new Date(msg.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                    {isCitizen && (
+                      <Ionicons
+                        name={msg.isLocalPending ? 'checkmark' : 'checkmark-done'}
+                        size={14}
+                        color={msg.isRead ? '#38bdf8' : 'rgba(255,255,255,0.75)'}
+                        style={{ marginTop: 3 }}
+                      />
+                    )}
+                  </View>
                 </View>
               </View>
             )
@@ -1136,11 +1167,17 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   textWhite: {
     color: '#ffffff',
   },
+  msgMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
+    marginTop: 4,
+  },
   msgTime: {
     fontSize: 10,
     color: colors.textLight,
     textAlign: 'right',
-    marginTop: 4,
   },
   timeWhite: {
     color: 'rgba(255,255,255,0.7)',

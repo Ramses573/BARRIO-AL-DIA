@@ -249,6 +249,22 @@
   font-size: 0.64rem;
   color: var(--text-muted, #94a3b8);
   margin-top: 0.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.msg-receipt-icon {
+  flex-shrink: 0;
+}
+
+.msg-receipt-icon.sent,
+.msg-receipt-icon.delivered {
+  color: var(--text-muted, #94a3b8);
+}
+
+.msg-receipt-icon.read {
+  color: #38bdf8;
 }
 
 /* Reproductor de Audio en Burbuja */

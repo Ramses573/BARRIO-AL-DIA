@@ -123,7 +123,8 @@ export const sendChatMessage = async (msgData) => {
       ...payload,
       audioUri: msgData.audioUri || null,
       sentAt: new Date().toISOString(),
-      isRead: false
+      isRead: false,
+      isLocalPending: true
     }
   }
 
@@ -138,4 +139,16 @@ export const sendChatMessage = async (msgData) => {
   }
 
   return finalMsg
+}
+
+export const markMessagesAsRead = async (ticketCode, readerName = '') => {
+  const code = (ticketCode || 'GENERAL').trim().toUpperCase()
+  try {
+    await apiPost('/chat/mark-read', {
+      ticketCode: code,
+      readerName: readerName || ''
+    })
+  } catch {
+    // Silencioso en modo offline
+  }
 }
