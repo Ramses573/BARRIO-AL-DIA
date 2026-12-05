@@ -194,8 +194,8 @@ export default function ChatScreen({ route, navigation }) {
         const fresh = await getMessagesByTicket(ticketCode)
         if (Array.isArray(fresh)) {
           setMessages(prev => {
-            const prevSig = prev.map(m => `${m.id}-${m.sentAt}`).join('|')
-            const freshSig = fresh.map(m => `${m.id}-${m.sentAt}`).join('|')
+            const prevSig = prev.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
+            const freshSig = fresh.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
             if (prevSig !== freshSig) {
               setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 50)
               return fresh
