@@ -524,6 +524,18 @@ export default function MapScreen({ navigation }) {
               <Ionicons name="refresh" size={18} color={colors.textMain} />
             )}
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.fabCircle, { backgroundColor: '#0f766e', borderColor: '#0f766e' }]}
+            onPress={() => {
+              const cantonObj = CANTONES_MAP.find((c) => c.name === activeCanton) || CANTONES_MAP[0]
+              const target = pickedCoords || selectedIncident || userCoords || cantonObj
+              Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lng}`)
+            }}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="walk" size={18} color="#ffffff" />
+          </TouchableOpacity>
         </View>
 
         {/* Botón flotante abajo-derecha: Centrar en mi ubicación actual */}

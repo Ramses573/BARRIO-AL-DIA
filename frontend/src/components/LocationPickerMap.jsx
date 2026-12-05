@@ -153,6 +153,16 @@ export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
               <Crosshair size={11} /> {z.name}
             </button>
           ))}
+          <a
+            href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(lat || 9.8644).toFixed(5)},${Number(lng || -83.9194).toFixed(5)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-zone-preset"
+            style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff', textDecoration: 'none' }}
+            title="Ver este punto en Google Street View 360°"
+          >
+            🚶 Street View
+          </a>
         </div>
       </div>
       <div ref={containerRef} className="location-picker-canvas" />

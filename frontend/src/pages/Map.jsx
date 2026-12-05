@@ -479,6 +479,24 @@ export default function Map() {
 
             <button
               type="button"
+              className="btn-locate-me"
+              style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff' }}
+              onClick={() => {
+                const targetLat = selectedIncident?.lat ?? mapInstanceRef.current?.getCenter()?.lat ?? 9.8644
+                const targetLng = selectedIncident?.lng ?? mapInstanceRef.current?.getCenter()?.lng ?? -83.9194
+                window.open(
+                  `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(targetLat).toFixed(5)},${Number(targetLng).toFixed(5)}`,
+                  '_blank',
+                  'noopener,noreferrer'
+                )
+              }}
+              title="Abrir Google Street View 360° en el punto actual del mapa"
+            >
+              🚶 Street View
+            </button>
+
+            <button
+              type="button"
               className="btn-fullscreen-toggle"
               onClick={toggleFullscreen}
             >
