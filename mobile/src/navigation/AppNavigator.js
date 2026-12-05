@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
 import { useAppTheme } from '../theme/colors'
 import OfflineSyncBanner from '../components/OfflineSyncBanner'
-import { isAuthenticated, logout } from '../services/authService'
+import WelcomeModal from '../components/WelcomeModal'
+import { isAuthenticated, logout, getCurrentUser } from '../services/authService'
 import {
   getNotifications,
   setupLocalNotificationsAsync,
@@ -28,7 +29,22 @@ export default function AppNavigator() {
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [authenticated, setAuthenticated] = useState(false)
   const [unreadAlerts, setUnreadAlerts] = useState(0)
+  const [showWelcome, setShowWelcome] = useState(false)
+  const [welcomeUser, setWelcomeUser] = useState(null)
   const lastAlertIdRef = useRef(0)
+
+  const handleAuthChange = async (status) => {
+    const nextAuth = !!status
+    setAuthenticated(nextAuth)
+    if (nextAuth) {
+      const user = await getCurrentUser()
+      setWelcomeUser(user)
+      setShowWelcome(true)
+    } else {
+      setShowWelcome(false)
+      setWelcomeUser(null)
+    }
+  }
 
   useEffect(() => {
     // Exigir inicio de sesión en cada apertura de la app móvil
@@ -118,7 +134,7 @@ export default function AppNavigator() {
             Barrio al Día • Iniciar Sesión
           </Text>
         </View>
-        <ProfileScreen onAuthChange={(status) => setAuthenticated(!!status)} />
+        <ProfileScreen onAuthChange={handleAuthChange} />
       </View>
     )
   }
@@ -126,6 +142,11 @@ export default function AppNavigator() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgPage }}>
       <OfflineSyncBanner />
+      <WelcomeModal
+        visible={showWelcome}
+        user={welcomeUser}
+        onClose={() => setShowWelcome(false)}
+      />
       <Tab.Navigator
         initialRouteName="Noticias"
         screenOptions={({ route }) => ({
@@ -246,7 +267,7 @@ export default function AppNavigator() {
           tabBarLabel: 'Perfil'
         }}
       >
-        {(props) => <ProfileScreen {...props} onAuthChange={(status) => setAuthenticated(!!status)} />}
+        {(props) => <ProfileScreen {...props} onAuthChange={handleAuthChange} />}
       </Tab.Screen>
       </Tab.Navigator>
     </View>

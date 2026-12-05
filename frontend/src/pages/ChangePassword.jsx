@@ -38,6 +38,11 @@ export default function ChangePassword() {
     setLoading(false)
 
     if (res.success) {
+      try {
+        sessionStorage.setItem('barrio_welcome_pending', '1')
+      } catch {
+        // ignore
+      }
       addToast('¡Contraseña actualizada! Bienvenido a Barrio al Día.', 'success')
       navigate('/', { replace: true })
     } else {

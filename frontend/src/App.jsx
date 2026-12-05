@@ -7,6 +7,7 @@ import OfflineSyncBanner from './components/OfflineSyncBanner'
 import CommunityChatWidget from './components/CommunityChatWidget'
 import ThorAssistantWidget from './components/ThorAssistantWidget'
 import IntroVideoOverlay from './components/IntroVideoOverlay'
+import WelcomeModal from './components/WelcomeModal'
 import { isAuthenticated, mustChangePassword } from './services/authService'
 import './App.css'
 
@@ -55,6 +56,7 @@ export default function App() {
       <Router>
         <Navbar />
         <OfflineSyncBanner />
+        <WelcomeModal />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/login" element={<Login />} />

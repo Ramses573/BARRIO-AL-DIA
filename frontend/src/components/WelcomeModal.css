@@ -1,0 +1,128 @@
+.welcome-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: welcomeFadeIn 0.2s ease-out;
+}
+
+@keyframes welcomeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.welcome-modal-card {
+  width: 100%;
+  max-width: 410px;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #1a2332);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 20px;
+  padding: 1.75rem 1.5rem 1.5rem;
+  text-align: center;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  animation: welcomePopIn 0.24s ease-out;
+}
+
+@keyframes welcomePopIn {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.welcome-modal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(109, 40, 217, 0.12);
+  color: #6d28d9;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 0.9rem;
+}
+
+[data-theme="tech-innovation"] .welcome-modal-badge {
+  background: rgba(139, 92, 246, 0.22);
+  color: #ddd6fe;
+}
+
+.welcome-modal-logo {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  object-fit: cover;
+  display: block;
+  margin: 0 auto 0.85rem;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.18);
+}
+
+.welcome-modal-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--text-main, #1a2332);
+}
+
+.welcome-modal-name {
+  margin: 0 0 0.6rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--primary-color, #0284c7);
+}
+
+[data-theme="tech-innovation"] .welcome-modal-name {
+  color: #7dd3fc;
+}
+
+.welcome-modal-desc {
+  margin: 0 0 1.15rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-muted, #64748b);
+}
+
+.welcome-modal-progress-track {
+  width: 100%;
+  height: 5px;
+  background: var(--border-color, #e2e8f0);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 0.45rem;
+}
+
+.welcome-modal-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6d28d9, #0284c7);
+  transition: width 0.9s linear;
+}
+
+.welcome-modal-timer {
+  margin: 0 0 1rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+.welcome-modal-btn {
+  width: 100%;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6d28d9, #0284c7);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.welcome-modal-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}

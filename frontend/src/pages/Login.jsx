@@ -62,6 +62,11 @@ export default function Login() {
         if (result.official?.mustChangePassword) {
           navigate('/change-password', { replace: true })
         } else {
+          try {
+            sessionStorage.setItem('barrio_welcome_pending', '1')
+          } catch {
+            // ignore
+          }
           const destination = location.state?.from?.pathname || '/'
           navigate(destination, { replace: true })
         }
