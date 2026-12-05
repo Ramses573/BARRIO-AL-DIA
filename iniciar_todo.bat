@@ -62,8 +62,8 @@ tailscale funnel --bg 5000 >nul 2>&1
 echo [INFO] Esperando inicio de interfaz web...
 powershell -NoProfile -Command "for ($i=0; $i -lt 25; $i++) { try { $res = Invoke-WebRequest -Uri http://localhost:3000 -UseBasicParsing -TimeoutSec 1 -ErrorAction Stop; if ($res.StatusCode -eq 200) { exit 0 } } catch {}; Start-Sleep -Milliseconds 300 }; exit 0" >nul 2>&1
 
-echo [INFO] Abriendo aplicacion Web en el navegador...
-start http://localhost:3000
+echo [INFO] Abriendo aplicacion Web publica en el navegador...
+start https://barrio-al-dia.vercel.app
 
 echo [6/6] Iniciando Metro Bundler para Aplicacion Movil (QR Expo Go)...
 echo.
@@ -71,6 +71,7 @@ echo ========================================================
 echo   [SISTEMA EN LINEA CON BACKEND HTTPS FIJO]
 echo   - Backend API (HTTPS): https://madrenzo.tail8f3798.ts.net/swagger
 echo   - API Servidor Movil:  https://madrenzo.tail8f3798.ts.net/api
+echo   - Frontend Web (Pub):  https://barrio-al-dia.vercel.app
 echo   - Frontend Web (PC):   http://localhost:3000
 echo   - Escanea el QR de abajo con Expo Go en tu celular
 echo   ------------------------------------------------------
