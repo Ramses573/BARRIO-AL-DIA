@@ -1,7 +1,7 @@
 .thor-widget-root {
   position: fixed;
-  bottom: 84px;
-  left: 22px;
+  bottom: 1.5rem;
+  right: 1.5rem;
   z-index: 1100;
   font-family: inherit;
 }
@@ -54,7 +54,7 @@
 .thor-window {
   position: absolute;
   bottom: 0;
-  left: 126px;
+  right: 126px;
   width: 350px;
   max-width: calc(100vw - 148px);
   height: 470px;
@@ -306,8 +306,8 @@
 
 @media (max-width: 600px) {
   .thor-widget-root {
-    bottom: 78px;
-    left: 14px;
+    bottom: 1.25rem;
+    right: 14px;
   }
 
   .thor-fab-btn {
@@ -317,7 +317,99 @@
 
   .thor-window {
     bottom: 100px;
-    left: 0;
+    right: 0;
+    left: auto;
+    top: auto;
     max-width: calc(100vw - 28px);
   }
+}
+
+.thor-draggable {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.thor-draggable:active {
+  cursor: grabbing;
+}
+
+.thor-window.open-left {
+  right: 126px;
+  left: auto;
+}
+
+.thor-window.open-right {
+  left: 126px;
+  right: auto;
+}
+
+.thor-window.open-up {
+  bottom: 0;
+  top: auto;
+}
+
+.thor-window.open-down {
+  top: 0;
+  bottom: auto;
+}
+
+.thor-fab-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.thor-fab-min-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: #475569;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.thor-fab-min-btn:hover {
+  background: #0f172a;
+  transform: scale(1.08);
+}
+
+.thor-minimized-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6d28d9, #0284c7);
+  padding: 2px;
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.35);
+}
+
+.thor-min-restore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.82rem;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.thor-min-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #ffffff;
 }

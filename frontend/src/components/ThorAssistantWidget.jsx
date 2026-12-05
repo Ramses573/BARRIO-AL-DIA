@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Send, X, Sparkles, Mic, MicOff, Volume2, Trash2, ArrowUpRight } from 'lucide-react'
+import { Send, X, Sparkles, Mic, MicOff, Volume2, Trash2, ArrowUpRight, Minus, Maximize2 } from 'lucide-react'
 import { getApiBase } from '../services/chatService'
 import { getCurrentOfficial, getAuthHeaders } from '../services/authService'
 import './ThorAssistantWidget.css'
@@ -24,9 +24,31 @@ function getStorageKey() {
   return `barrio_thor_history_${suffix}`
 }
 
+const POS_STORAGE_KEY = 'barrio_thor_pos'
+const MIN_STORAGE_KEY = 'barrio_thor_minimized'
+
 export default function ThorAssistantWidget() {
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
+  const [isMinimized, setIsMinimized] = useState(() => {
+    try {
+      return localStorage.getItem(MIN_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+  const [position, setPosition] = useState(() => {
+    try {
+      const raw = localStorage.getItem(POS_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') return parsed
+      }
+    } catch {
+      // ignore
+    }
+    return null
+  })
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [listening, setListening] = useState(false)
@@ -42,6 +64,8 @@ export default function ThorAssistantWidget() {
     }
     return [WELCOME_MESSAGE]
   })
+  const rootRef = useRef(null)
+  const dragStateRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 })
   const endRef = useRef(null)
   const recognitionRef = useRef(null)
 
@@ -62,6 +86,72 @@ export default function ThorAssistantWidget() {
       endRef.current.scrollIntoView({ behavior: 'smooth' })
     }
   }, [messages, isOpen])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MIN_STORAGE_KEY, String(isMinimized))
+    } catch {
+      // ignore
+    }
+  }, [isMinimized])
+
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      const st = dragStateRef.current
+      if (!st.active) return
+      const dx = e.clientX - st.startX
+      const dy = e.clientY - st.startY
+      if (Math.hypot(dx, dy) > 5) {
+        st.moved = true
+      }
+      if (!st.moved) return
+      const elWidth = rootRef.current?.offsetWidth || 112
+      const elHeight = rootRef.current?.offsetHeight || 112
+      const nextX = Math.max(8, Math.min(window.innerWidth - elWidth - 8, st.origX + dx))
+      const nextY = Math.max(8, Math.min(window.innerHeight - elHeight - 8, st.origY + dy))
+      setPosition({ x: nextX, y: nextY })
+    }
+
+    const handlePointerUp = () => {
+      const st = dragStateRef.current
+      if (!st.active) return
+      st.active = false
+      if (st.moved) {
+        setPosition((curr) => {
+          if (curr) {
+            try {
+              localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(curr))
+            } catch {
+              // ignore
+            }
+          }
+          return curr
+        })
+      }
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', handlePointerUp)
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+    }
+  }, [])
+
+  const startDrag = (e) => {
+    if (e.button !== undefined && e.button !== 0) return
+    if (e.target.closest('button[data-no-drag="true"]')) return
+    const rect = rootRef.current?.getBoundingClientRect()
+    if (!rect) return
+    dragStateRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top
+    }
+  }
 
   const speakText = (text) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
@@ -172,21 +262,30 @@ export default function ThorAssistantWidget() {
     }
   }
 
+  const rootStyle = position
+    ? { left: `${position.x}px`, top: `${position.y}px`, right: 'auto', bottom: 'auto' }
+    : undefined
+
+  const openLeft = typeof window !== 'undefined' && position ? position.x > window.innerWidth / 2 : true
+  const openUp = typeof window !== 'undefined' && position ? position.y > window.innerHeight / 2 : true
+  const windowAlignClass = `${openLeft ? 'open-left' : 'open-right'} ${openUp ? 'open-up' : 'open-down'}`
+
   return (
-    <div className="thor-widget-root">
-      {isOpen && (
-        <div className="thor-window" role="dialog" aria-label="Asistente Virtual Thor">
-          <div className="thor-header">
+    <div ref={rootRef} className="thor-widget-root" style={rootStyle}>
+      {isOpen && !isMinimized && (
+        <div className={`thor-window ${windowAlignClass}`} role="dialog" aria-label="Asistente Virtual Thor">
+          <div className="thor-header thor-draggable" onPointerDown={startDrag} title="Arrastra para mover">
             <div className="thor-header-info">
               <img src="/thor-bot.jpg" alt="Thor" className="thor-avatar-sm" />
               <div>
                 <strong>Thor • Asistente BarrioAlDía</strong>
-                <span><Sparkles size={11} /> En línea para ayudarte</span>
+                <span><Sparkles size={11} /> Arrastra para mover</span>
               </div>
             </div>
             <div className="thor-header-actions">
               <button
                 type="button"
+                data-no-drag="true"
                 className="thor-close-btn"
                 onClick={clearHistory}
                 title="Limpiar historial"
@@ -196,6 +295,20 @@ export default function ThorAssistantWidget() {
               </button>
               <button
                 type="button"
+                data-no-drag="true"
+                className="thor-close-btn"
+                onClick={() => {
+                  setIsOpen(false)
+                  setIsMinimized(true)
+                }}
+                title="Minimizar asistente"
+                aria-label="Minimizar asistente Thor"
+              >
+                <Minus size={16} />
+              </button>
+              <button
+                type="button"
+                data-no-drag="true"
                 className="thor-close-btn"
                 onClick={() => setIsOpen(false)}
                 aria-label="Cerrar asistente Thor"
@@ -295,16 +408,54 @@ export default function ThorAssistantWidget() {
         </div>
       )}
 
-      <button
-        type="button"
-        className="thor-fab-btn"
-        onClick={() => setIsOpen((prev) => !prev)}
-        title="¡Hola, soy Thor! Tu asistente virtual"
-        aria-label="Abrir chat con Thor"
-      >
-        <img src="/thor-mascot.png" alt="Thor Asistente" className="thor-fab-img" />
-        <span className="thor-fab-badge">Thor</span>
-      </button>
+      {isMinimized ? (
+        <div className="thor-minimized-pill thor-draggable" onPointerDown={startDrag}>
+          <button
+            type="button"
+            className="thor-min-restore-btn"
+            onClick={() => {
+              if (dragStateRef.current.moved) return
+              setIsMinimized(false)
+              setIsOpen(true)
+            }}
+            title="Restaurar asistente Thor (arrastra para mover)"
+          >
+            <img src="/thor-bot.jpg" alt="Thor" className="thor-min-avatar" />
+            <span>Thor</span>
+            <Maximize2 size={13} />
+          </button>
+        </div>
+      ) : (
+        <div className="thor-fab-wrap">
+          <button
+            type="button"
+            data-no-drag="true"
+            className="thor-fab-min-btn"
+            onClick={() => {
+              setIsOpen(false)
+              setIsMinimized(true)
+            }}
+            title="Minimizar Thor"
+            aria-label="Minimizar asistente Thor"
+          >
+            <Minus size={13} />
+          </button>
+          <button
+            type="button"
+            className="thor-fab-btn thor-draggable"
+            onPointerDown={startDrag}
+            onClick={() => {
+              if (dragStateRef.current.moved) return
+              setIsOpen((prev) => !prev)
+            }}
+            title="¡Hola, soy Thor! Clic para abrir o arrastra para mover"
+            aria-label="Abrir chat con Thor"
+          >
+            <img src="/thor-mascot.png" alt="Thor Asistente" className="thor-fab-img" draggable={false} />
+            <span className="thor-fab-badge">Thor</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }
