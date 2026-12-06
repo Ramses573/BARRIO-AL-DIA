@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Map as MapIcon,
-  Globe,
   Satellite,
   Mountain,
   MapPin,
@@ -101,7 +100,7 @@ export default function Map() {
       }
     )
 
-    // 2. Google Maps Híbrido HD
+    // 2. Google Maps Satélite HD (con nombres de calles y lugares)
     const googleHybrid = L.tileLayer(
       'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
       {
@@ -111,17 +110,7 @@ export default function Map() {
       }
     )
 
-    // 3. Google Maps Satélite (con nombres de calles y lugares)
-    const googleSatellite = L.tileLayer(
-      'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
-      {
-        subdomains: ['0', '1', '2', '3'],
-        attribution: '&copy; Google Maps • BarrioAlDía',
-        maxZoom: 20,
-      }
-    )
-
-    // 4. Google Maps Terreno
+    // 3. Google Maps Terreno
     const googleTerrain = L.tileLayer(
       'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',
       {
@@ -136,7 +125,6 @@ export default function Map() {
     layersDictRef.current = {
       'google-calles': googleStreets,
       'google-hibrido': googleHybrid,
-      'google-satelite': googleSatellite,
       'google-terreno': googleTerrain,
     }
 
@@ -571,13 +559,7 @@ export default function Map() {
                 className={`btn-layer ${activeMapStyle === 'google-hibrido' ? 'active' : ''}`}
                 onClick={() => switchMapStyle('google-hibrido')}
               >
-                <Globe size={13} className="inline-icon" /> Híbrido HD
-              </button>
-              <button
-                className={`btn-layer ${activeMapStyle === 'google-satelite' ? 'active' : ''}`}
-                onClick={() => switchMapStyle('google-satelite')}
-              >
-                <Satellite size={13} className="inline-icon" /> Satélite
+                <Satellite size={13} className="inline-icon" /> Satélite HD
               </button>
               <button
                 className={`btn-layer ${activeMapStyle === 'google-terreno' ? 'active' : ''}`}
