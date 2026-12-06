@@ -777,22 +777,39 @@ export default function MapScreen({ navigation }) {
             </TouchableOpacity>
           </View>
 
-          {streetViewTarget && (
-            <WebView
-              key={streetViewMode}
-              source={{
-                uri: streetViewMode === 'satellite'
-                  ? `https://www.google.com/maps/@${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)},19z/data=!3m1!1e3`
-                  : `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}`
-              }}
-              userAgent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-              onShouldStartLoadWithRequest={(req) => req.url.startsWith('http://') || req.url.startsWith('https://')}
-              style={{ flex: 1 }}
-              javaScriptEnabled
-              domStorageEnabled
-              setSupportMultipleWindows={false}
-            />
-          )}
+          {streetViewTarget && (() => {
+            const lat = Number(streetViewTarget.lat).toFixed(5)
+            const lng = Number(streetViewTarget.lng).toFixed(5)
+            const embedUrl = streetViewMode === 'satellite'
+              ? `https://maps.google.com/maps?q=${lat},${lng}&t=k&z=19&output=embed`
+              : `https://maps.google.com/maps?q=${lat},${lng}&layer=c&cbll=${lat},${lng}&cbp=12,0,0,0,0&output=svembed`
+            const embedHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1120; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <iframe src="${embedUrl}" allowfullscreen loading="eager"></iframe>
+</body>
+</html>`
+            return (
+              <WebView
+                key={`${streetViewMode}-${lat}-${lng}`}
+                originWhitelist={['*']}
+                source={{ html: embedHtml, baseUrl: 'https://maps.google.com' }}
+                userAgent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                onShouldStartLoadWithRequest={(req) => req.url.startsWith('http://') || req.url.startsWith('https://') || req.url === 'about:blank'}
+                style={{ flex: 1, backgroundColor: '#0b1120' }}
+                javaScriptEnabled
+                domStorageEnabled
+                setSupportMultipleWindows={false}
+              />
+            )
+          })()}
         </View>
       </Modal>
     </View>
