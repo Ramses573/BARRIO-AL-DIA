@@ -592,4 +592,163 @@ public class AssistantController : ControllerBase
             return null;
         }
     }
+
+    // POST: api/assistant/transcribe
+    [HttpPost("transcribe")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> TranscribeAudio([FromForm] IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new { message = "No se recibió ningún archivo de audio." });
+        }
+
+        var groqKey = _config["Groq:ApiKey"] ?? Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        var openAiKey = _config["OpenAI:ApiKey"] ?? Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+        var geminiKey = _config["Gemini:ApiKey"] ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+
+        if (string.IsNullOrWhiteSpace(groqKey) &&
+            string.IsNullOrWhiteSpace(openAiKey) &&
+            string.IsNullOrWhiteSpace(geminiKey))
+        {
+            return StatusCode(503, new
+            {
+                missingKey = true,
+                message = "Falta configurar Groq:ApiKey, OpenAI:ApiKey o Gemini:ApiKey en appsettings.json para transcribir voz."
+            });
+        }
+
+        try
+        {
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms);
+            var bytes = ms.ToArray();
+            var fileName = string.IsNullOrWhiteSpace(file.FileName) ? "audio.m4a" : file.FileName;
+            var mimeType = string.IsNullOrWhiteSpace(file.ContentType) ? "audio/mp4" : file.ContentType;
+
+            if (!string.IsNullOrWhiteSpace(groqKey))
+            {
+                var text = await TranscribeWithWhisperCompatibleAsync(
+                    "https://api.groq.com/openai/v1/audio/transcriptions",
+                    groqKey.Trim(),
+                    "whisper-large-v3-turbo",
+                    bytes,
+                    fileName,
+                    mimeType);
+                if (!string.IsNullOrWhiteSpace(text)) return Ok(new { text, provider = "groq" });
+            }
+
+            if (!string.IsNullOrWhiteSpace(openAiKey))
+            {
+                var text = await TranscribeWithWhisperCompatibleAsync(
+                    "https://api.openai.com/v1/audio/transcriptions",
+                    openAiKey.Trim(),
+                    "whisper-1",
+                    bytes,
+                    fileName,
+                    mimeType);
+                if (!string.IsNullOrWhiteSpace(text)) return Ok(new { text, provider = "openai" });
+            }
+
+            if (!string.IsNullOrWhiteSpace(geminiKey))
+            {
+                var text = await TranscribeWithGeminiAsync(geminiKey.Trim(), bytes, mimeType);
+                if (!string.IsNullOrWhiteSpace(text)) return Ok(new { text, provider = "gemini" });
+            }
+
+            return StatusCode(502, new { message = "No se pudo transcribir el audio con el proveedor configurado." });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error transcribiendo audio para Thor.");
+            return StatusCode(500, new { message = "Error interno al procesar el audio." });
+        }
+    }
+
+    private async Task<string?> TranscribeWithWhisperCompatibleAsync(
+        string endpoint,
+        string apiKey,
+        string model,
+        byte[] audioBytes,
+        string fileName,
+        string mimeType)
+    {
+        var client = _httpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(25);
+
+        using var form = new MultipartFormDataContent();
+        var fileContent = new ByteArrayContent(audioBytes);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
+        form.Add(fileContent, "file", fileName);
+        form.Add(new StringContent(model), "model");
+        form.Add(new StringContent("es"), "language");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        req.Content = form;
+
+        using var res = await client.SendAsync(req);
+        if (!res.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Whisper endpoint {Endpoint} respondió {Status}", endpoint, res.StatusCode);
+            return null;
+        }
+
+        using var stream = await res.Content.ReadAsStreamAsync();
+        using var doc = await JsonDocument.ParseAsync(stream);
+        return doc.RootElement.TryGetProperty("text", out var textProp)
+            ? textProp.GetString()?.Trim()
+            : null;
+    }
+
+    private async Task<string?> TranscribeWithGeminiAsync(string apiKey, byte[] audioBytes, string mimeType)
+    {
+        var client = _httpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(25);
+
+        var body = JsonSerializer.Serialize(new
+        {
+            contents = new[]
+            {
+                new
+                {
+                    parts = new object[]
+                    {
+                        new { text = "Transcribe este audio en español exactamente como se escucha, sin agregar comentarios ni comillas." },
+                        new
+                        {
+                            inline_data = new
+                            {
+                                mime_type = mimeType,
+                                data = Convert.ToBase64String(audioBytes)
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={Uri.EscapeDataString(apiKey)}";
+        using var req = new HttpRequestMessage(HttpMethod.Post, url);
+        req.Content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        using var res = await client.SendAsync(req);
+        if (!res.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Gemini STT respondió {Status}", res.StatusCode);
+            return null;
+        }
+
+        using var stream = await res.Content.ReadAsStreamAsync();
+        using var doc = await JsonDocument.ParseAsync(stream);
+        if (doc.RootElement.TryGetProperty("candidates", out var candidates) && candidates.GetArrayLength() > 0)
+        {
+            var parts = candidates[0].GetProperty("content").GetProperty("parts");
+            if (parts.GetArrayLength() > 0 && parts[0].TryGetProperty("text", out var textProp))
+            {
+                return textProp.GetString()?.Trim();
+            }
+        }
+        return null;
+    }
 }

@@ -75,3 +75,32 @@ export const askThorAssistant = async (message, history = [], user = null) => {
     actions: []
   }
 }
+
+export const transcribeThorAudio = async (fileUri) => {
+  if (!fileUri) return { text: '', error: 'Audio vacío' }
+  try {
+    const base = await getApiBase()
+    const formData = new FormData()
+    formData.append('file', {
+      uri: fileUri,
+      name: `thor_voice_${Date.now()}.m4a`,
+      type: 'audio/mp4'
+    })
+
+    const res = await fetch(`${base}/assistant/transcribe`, {
+      method: 'POST',
+      body: formData
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data?.text) {
+      return { text: data.text }
+    }
+    return {
+      text: '',
+      missingKey: Boolean(data?.missingKey),
+      error: data?.message || 'No se pudo transcribir el audio.'
+    }
+  } catch {
+    return { text: '', error: 'Sin conexión con el servidor de transcripción.' }
+  }
+}
