@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { getApiBase } from './api'
+import { DEV_PC_IP } from '../config'
 
 const TOKEN_KEY = '@barrio_auth_token'
 const THOR_HISTORY_PREFIX = '@barrio_thor_history_'
@@ -76,31 +77,68 @@ export const askThorAssistant = async (message, history = [], user = null) => {
   }
 }
 
-export const transcribeThorAudio = async (fileUri) => {
-  if (!fileUri) return { text: '', error: 'Audio vacío' }
-  try {
-    const base = await getApiBase()
+const uploadAudioWithXhr = (url, fileUri) =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    xhr.timeout = 30000
+    xhr.setRequestHeader('Accept', 'application/json')
+    xhr.onload = () => {
+      let data = {}
+      try {
+        data = JSON.parse(xhr.responseText || '{}')
+      } catch {
+        data = {}
+      }
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data })
+    }
+    xhr.onerror = () => reject(new Error(`Error de red (HTTP ${xhr.status || 0})`))
+    xhr.ontimeout = () => reject(new Error('Tiempo de espera agotado al transcribir'))
+
+    const normalizedUri =
+      fileUri.startsWith('file://') || fileUri.startsWith('content://')
+        ? fileUri
+        : `file://${fileUri}`
+
     const formData = new FormData()
     formData.append('file', {
-      uri: fileUri,
+      uri: normalizedUri,
       name: `thor_voice_${Date.now()}.m4a`,
       type: 'audio/mp4'
     })
+    xhr.send(formData)
+  })
 
-    const res = await fetch(`${base}/assistant/transcribe`, {
-      method: 'POST',
-      body: formData
-    })
-    const data = await res.json().catch(() => ({}))
-    if (res.ok && data?.text) {
-      return { text: data.text }
+export const transcribeThorAudio = async (fileUri) => {
+  if (!fileUri) return { text: '', error: 'Audio vacío' }
+  const base = await getApiBase()
+  const endpoints = [`${base}/assistant/transcribe`]
+  const lanUrl = `http://${DEV_PC_IP}:5000/api/assistant/transcribe`
+  if (!endpoints.includes(lanUrl)) {
+    endpoints.push(lanUrl)
+  }
+
+  let lastErr = ''
+  for (const url of endpoints) {
+    try {
+      const { ok, data } = await uploadAudioWithXhr(url, fileUri)
+      if (ok && data?.text) {
+        return { text: data.text }
+      }
+      if (data?.missingKey || data?.message) {
+        return {
+          text: '',
+          missingKey: Boolean(data?.missingKey),
+          error: data.message || 'No se pudo transcribir el audio.'
+        }
+      }
+    } catch (err) {
+      lastErr = err?.message || 'Error de red'
     }
-    return {
-      text: '',
-      missingKey: Boolean(data?.missingKey),
-      error: data?.message || 'No se pudo transcribir el audio.'
-    }
-  } catch {
-    return { text: '', error: 'Sin conexión con el servidor de transcripción.' }
+  }
+
+  return {
+    text: '',
+    error: `Sin conexión con el servidor de transcripción (${lastErr || 'revisa red/backend'}).`
   }
 }
