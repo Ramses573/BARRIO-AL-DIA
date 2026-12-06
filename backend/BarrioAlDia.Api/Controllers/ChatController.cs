@@ -16,6 +16,15 @@ public class ChatController : ControllerBase
     private readonly BarrioDbContext _context;
     private readonly IHubContext<ChatHub> _hubContext;
 
+    private const string AdminChannelCode = "ADMIN-ONLY";
+
+    private static bool IsAdminChannel(string? ticketCode) =>
+        string.Equals((ticketCode ?? string.Empty).Trim(), AdminChannelCode, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsOfficialUser() =>
+        User?.Identity?.IsAuthenticated == true &&
+        User.HasClaim("userType", "Official");
+
     public ChatController(BarrioDbContext context, IHubContext<ChatHub> hubContext)
     {
         _context = context;
@@ -32,6 +41,10 @@ public class ChatController : ControllerBase
         Response.Headers["Expires"] = "0";
 
         var code = ticketCode.Trim().ToUpper();
+        if (IsAdminChannel(code) && !IsOfficialUser())
+        {
+            return Forbid();
+        }
 
         var messages = await _context.ChatMessages
             .Where(m => m.TicketCode.ToUpper() == code)
@@ -62,6 +75,11 @@ public class ChatController : ControllerBase
             return BadRequest(ModelState);
         }
 
+        if (IsAdminChannel(dto.TicketCode) && !IsOfficialUser())
+        {
+            return Forbid();
+        }
+
         var message = new ChatMessage
         {
             TicketCode = dto.TicketCode.Trim().ToUpper(),
@@ -90,8 +108,15 @@ public class ChatController : ControllerBase
             IsRead = message.IsRead
         };
 
-        // Broadcast en tiempo real vía SignalR
-        await _hubContext.Clients.All.SendAsync("ReceiveMessage", resultDto);
+        // Broadcast en tiempo real vía SignalR (canal admin solo al grupo ADMIN-ONLY)
+        if (IsAdminChannel(message.TicketCode))
+        {
+            await _hubContext.Clients.Group(AdminChannelCode).SendAsync("ReceiveMessage", resultDto);
+        }
+        else
+        {
+            await _hubContext.Clients.All.SendAsync("ReceiveMessage", resultDto);
+        }
 
         return Ok(resultDto);
     }
@@ -101,6 +126,10 @@ public class ChatController : ControllerBase
     public async Task<IActionResult> MarkMessagesAsRead([FromBody] MarkChatReadDto dto)
     {
         var code = (dto.TicketCode ?? "GENERAL").Trim().ToUpper();
+        if (IsAdminChannel(code) && !IsOfficialUser())
+        {
+            return Forbid();
+        }
         var reader = (dto.ReaderName ?? string.Empty).Trim();
 
         var unread = await _context.ChatMessages
@@ -132,6 +161,11 @@ public class ChatController : ControllerBase
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadAudioFile([FromForm] IFormFile? file, [FromForm] string ticketCode, [FromForm] int? durationSeconds)
     {
+        if (IsAdminChannel(ticketCode) && !IsOfficialUser())
+        {
+            return Forbid();
+        }
+
         if (file == null || file.Length == 0)
         {
             return BadRequest(new { message = "Archivo de audio no provisto o vacío." });

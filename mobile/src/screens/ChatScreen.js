@@ -16,6 +16,7 @@ import {
   Animated
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
   useAudioPlayer,
   useAudioRecorder,
@@ -36,6 +37,13 @@ import {
   saveThorHistory,
   clearThorHistory
 } from '../services/assistantService'
+
+const ADMIN_CHANNEL = {
+  code: 'ADMIN-ONLY',
+  title: '🛡️ Chat de Administradores',
+  subtitle: 'Canal privado exclusivo para coordinación administrativa',
+  icon: 'shield-checkmark'
+}
 
 const DIRECT_CHANNELS = [
   { code: 'GENERAL', title: '📢 Canal General Comunitario', subtitle: 'Avisos vecinales y coordinación abierta', icon: 'megaphone' },
@@ -233,7 +241,16 @@ export default function ChatScreen({ route, navigation }) {
           : `http://${DEV_PC_IP}:5000/chatHub`)
 
       connection = new signalR.HubConnectionBuilder()
-        .withUrl(hubUrl)
+        .withUrl(hubUrl, {
+          accessTokenFactory: async () => {
+            try {
+              const token = await AsyncStorage.getItem('@barrio_auth_token')
+              return token || ''
+            } catch {
+              return ''
+            }
+          }
+        })
         .withAutomaticReconnect([0, 1000, 2000, 5000])
         .build()
 
@@ -272,7 +289,12 @@ export default function ChatScreen({ route, navigation }) {
         }
       })
 
-      connection.start().catch(() => {})
+      connection.start()
+        .then(() => {
+          const cleanCode = (ticketCode || 'GENERAL').replace(/^#/, '').trim().toUpperCase()
+          connection.invoke('JoinTicketChat', cleanCode).catch(() => {})
+        })
+        .catch(() => {})
     } catch {
       // Silencioso
     }
@@ -480,7 +502,12 @@ export default function ChatScreen({ route, navigation }) {
     }
   }
 
-  const selectedChannel = DIRECT_CHANNELS.find(c => c.code === ticketCode)
+  const isAdmin = currentUser?.userType === 'Official' || Boolean(currentUser?.badgeNumber)
+  const availableChannels = useMemo(
+    () => (isAdmin ? [ADMIN_CHANNEL, ...DIRECT_CHANNELS] : DIRECT_CHANNELS),
+    [isAdmin]
+  )
+  const selectedChannel = availableChannels.find(c => c.code === ticketCode)
   const selectedTicket = allTickets.find(t => (t.ticketCode || String(t.id)).toUpperCase() === ticketCode.toUpperCase())
   const selectedTitle = selectedChannel ? selectedChannel.title : (selectedTicket ? `${selectedTicket.title} (${selectedTicket.status})` : 'Canal Comunitario')
 
@@ -490,31 +517,77 @@ export default function ChatScreen({ route, navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
-      {/* Selector de modo: Thor Asistente vs Chat Vecinal */}
+      {/* Selector de modo: Thor Asistente vs Chat Vecinal (+ Admins si es administrador) */}
       <View style={styles.modeSwitcherBar}>
         <TouchableOpacity
           style={[styles.modeTab, chatMode === 'thor' && styles.modeTabActive]}
           onPress={() => setChatMode('thor')}
         >
           <Image source={require('../assets/thor-bot.jpg')} style={styles.modeTabAvatar} />
-          <Text style={[styles.modeTabText, chatMode === 'thor' && styles.modeTabTextActive]}>
-            Thor Asistente
+          <Text
+            style={[styles.modeTabText, chatMode === 'thor' && styles.modeTabTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Thor
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.modeTab, chatMode === 'community' && styles.modeTabActive]}
-          onPress={() => setChatMode('community')}
+          onPress={() => {
+            setChatMode('community')
+            if (ticketCode === 'ADMIN-ONLY') {
+              setTicketCode('GENERAL')
+            }
+          }}
         >
           <Ionicons
             name="chatbubbles-outline"
             size={16}
             color={chatMode === 'community' ? '#ffffff' : colors.textSecondary}
           />
-          <Text style={[styles.modeTabText, chatMode === 'community' && styles.modeTabTextActive]}>
-            Chat Vecinal
+          <Text
+            style={[styles.modeTabText, chatMode === 'community' && styles.modeTabTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Vecinal
           </Text>
         </TouchableOpacity>
+
+        {isAdmin && (
+          <TouchableOpacity
+            style={[
+              styles.modeTab,
+              chatMode === 'admin' && { backgroundColor: '#6d28d9' }
+            ]}
+            onPress={() => {
+              setChatMode('admin')
+              setTicketCode('ADMIN-ONLY')
+            }}
+          >
+            <Ionicons
+              name="shield-checkmark"
+              size={16}
+              color={chatMode === 'admin' ? '#ffffff' : '#6d28d9'}
+            />
+            <Text
+              style={[
+                styles.modeTabText,
+                { color: '#6d28d9' },
+                chatMode === 'admin' && styles.modeTabTextActive
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              Admins
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {chatMode === 'thor' ? (
@@ -652,8 +725,40 @@ export default function ChatScreen({ route, navigation }) {
         </View>
       ) : (
         <>
-          {/* ComboBox Selector de Canal o Ticket Cantonal (Sin input manual) */}
-          <View style={styles.topComboboxBar}>
+          {chatMode === 'admin' ? (
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: '#4c1d95',
+              paddingHorizontal: 14,
+              paddingVertical: 11,
+              borderBottomWidth: 1,
+              borderBottomColor: '#6d28d9'
+            }}>
+              <View style={{
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: 'rgba(255,255,255,0.18)',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Ionicons name="shield-checkmark" size={18} color="#ffffff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 13.5 }}>
+                  Chat Privado de Administradores
+                </Text>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>
+                  Solo visible para funcionarios municipales autenticados
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <>
+              {/* ComboBox Selector de Canal o Ticket Cantonal (Sin input manual) */}
+              <View style={styles.topComboboxBar}>
         <View style={styles.topComboboxHeaderRow}>
           <Text style={styles.topComboboxLabel}>CANAL / TICKET (COMBOBOX):</Text>
           <Text style={styles.topComboboxHint}>Toca para cambiar</Text>
@@ -711,6 +816,8 @@ export default function ChatScreen({ route, navigation }) {
           })}
         </ScrollView>
       </View>
+            </>
+          )}
 
       {/* Modal Picker tipo ComboBox */}
       <Modal

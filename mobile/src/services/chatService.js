@@ -35,8 +35,19 @@ export const uploadChatAudio = async (fileUri, ticketCode, durationSeconds) => {
     formData.append('ticketCode', code)
     formData.append('durationSeconds', String(durationSeconds || 1))
 
+    const headers = {}
+    try {
+      const token = await AsyncStorage.getItem('@barrio_auth_token')
+      if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+        headers.Authorization = `Bearer ${token}`
+      }
+    } catch {
+      // Ignorar si AsyncStorage no responde
+    }
+
     const res = await fetch(`${base}/chat/upload-audio`, {
       method: 'POST',
+      headers,
       body: formData
     })
     if (res.ok) {
