@@ -35,7 +35,8 @@ import {
   askThorAssistant,
   loadThorHistory,
   saveThorHistory,
-  clearThorHistory
+  clearThorHistory,
+  transcribeThorAudio
 } from '../services/assistantService'
 
 const ADMIN_CHANNEL = {
@@ -87,6 +88,8 @@ export default function ChatScreen({ route, navigation }) {
   const [thorMessages, setThorMessages] = useState([THOR_WELCOME_MSG])
   const [thorInput, setThorInput] = useState('')
   const [thorLoading, setThorLoading] = useState(false)
+  const [isRecordingThor, setIsRecordingThor] = useState(false)
+  const [isTranscribingThor, setIsTranscribingThor] = useState(false)
   const thorScrollRef = useRef(null)
   const thorInputRef = useRef(null)
   const livePulse = useRef(new Animated.Value(1)).current
@@ -388,6 +391,53 @@ export default function ChatScreen({ route, navigation }) {
       }, 1000)
     } catch {
       Alert.alert('Error', 'No se pudo iniciar la grabación de audio')
+    }
+  }
+
+  const toggleThorVoiceRecording = async () => {
+    if (isTranscribingThor || thorLoading) return
+    if (!isRecordingThor) {
+      try {
+        const perm = await requestRecordingPermissionsAsync()
+        if (perm.status !== 'granted') {
+          Alert.alert('Permiso requerido', 'Se requiere acceso al micrófono para dictarle a Thor.')
+          return
+        }
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
+        await audioRecorder.prepareToRecordAsync()
+        audioRecorder.record()
+        setIsRecordingThor(true)
+      } catch {
+        Alert.alert('Error', 'No se pudo iniciar la grabación de voz para Thor.')
+      }
+      return
+    }
+
+    setIsRecordingThor(false)
+    setIsTranscribingThor(true)
+    try {
+      await audioRecorder.stop()
+      const uri = audioRecorder.uri
+      if (!uri) {
+        setIsTranscribingThor(false)
+        return
+      }
+      const res = await transcribeThorAudio(uri)
+      if (res?.text) {
+        await handleSendThor(res.text)
+      } else if (res?.missingKey) {
+        thorInputRef.current?.focus()
+        Alert.alert(
+          'Falta API Key de voz en el backend',
+          'Agrega Groq:ApiKey (gratis), OpenAI:ApiKey o Gemini:ApiKey en appsettings.json del backend. Mientras tanto puedes usar el micrófono del teclado.'
+        )
+      } else {
+        Alert.alert('Transcripción', res?.error || 'No se pudo entender el audio. Intenta de nuevo.')
+      }
+    } catch {
+      Alert.alert('Error', 'No se pudo procesar el audio para Thor.')
+    } finally {
+      setIsTranscribingThor(false)
     }
   }
 
@@ -706,19 +756,28 @@ export default function ChatScreen({ route, navigation }) {
           </ScrollView>
 
           <View style={styles.bottomBar}>
+            {isRecordingThor && (
+              <Text style={{ fontSize: 11.5, color: '#dc2626', fontWeight: '700', marginBottom: 6 }}>
+                🎙️ Grabando para Thor... Toca el botón rojo para transcribir y enviar
+              </Text>
+            )}
+            {isTranscribingThor && (
+              <Text style={{ fontSize: 11.5, color: '#6d28d9', fontWeight: '700', marginBottom: 6 }}>
+                ⏳ Transcribiendo audio...
+              </Text>
+            )}
             <View style={styles.inputRow}>
               <TouchableOpacity
-                style={[styles.btnMic, { backgroundColor: '#6d28d9' }]}
-                onPress={() => {
-                  thorInputRef.current?.focus()
-                  Alert.alert(
-                    'Dictado por voz para Thor',
-                    'Usa el botón de micrófono del teclado de tu teléfono (Gboard / dictado iOS) para dictarle directamente a Thor en español.'
-                  )
-                }}
+                style={[styles.btnMic, { backgroundColor: isRecordingThor ? '#dc2626' : '#6d28d9' }]}
+                onPress={toggleThorVoiceRecording}
+                disabled={isTranscribingThor || thorLoading}
                 accessibilityLabel="Dictar por voz a Thor"
               >
-                <Ionicons name="mic" size={18} color="#ffffff" />
+                {isTranscribingThor ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Ionicons name={isRecordingThor ? 'stop' : 'mic'} size={18} color="#ffffff" />
+                )}
               </TouchableOpacity>
               <TextInput
                 ref={thorInputRef}
