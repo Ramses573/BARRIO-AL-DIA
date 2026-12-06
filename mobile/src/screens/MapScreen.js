@@ -714,13 +714,17 @@ export default function MapScreen({ navigation }) {
                   Linking.openURL(url)
                 }}
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: 'rgba(255,255,255,0.22)',
                   paddingHorizontal: 10,
                   paddingVertical: 7,
                   borderRadius: 8,
                 }}
               >
-                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 12 }}>Abrir Maps</Text>
+                <Ionicons name="open-outline" size={15} color="#ffffff" />
+                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 12 }}>Abrir app</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
@@ -781,6 +785,8 @@ export default function MapScreen({ navigation }) {
                   ? `https://www.google.com/maps/@${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)},19z/data=!3m1!1e3`
                   : `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}`
               }}
+              userAgent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+              onShouldStartLoadWithRequest={(req) => req.url.startsWith('http://') || req.url.startsWith('https://')}
               style={{ flex: 1 }}
               javaScriptEnabled
               domStorageEnabled
