@@ -725,10 +725,15 @@ public class AssistantController : ControllerBase
                         }
                     }
                 }
+            },
+            generationConfig = new
+            {
+                temperature = 0,
+                maxOutputTokens = 200
             }
         });
 
-        var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={Uri.EscapeDataString(apiKey)}";
+        var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key={Uri.EscapeDataString(apiKey)}";
         using var req = new HttpRequestMessage(HttpMethod.Post, url);
         req.Content = new StringContent(body, Encoding.UTF8, "application/json");
 
