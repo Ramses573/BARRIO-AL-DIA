@@ -16,8 +16,14 @@ import {
   Animated
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { Audio } from 'expo-av'
-import * as Speech from 'expo-speech'
+import {
+  useAudioPlayer,
+  useAudioRecorder,
+  RecordingPresets,
+  createAudioPlayer,
+  setAudioModeAsync,
+  requestRecordingPermissionsAsync
+} from 'expo-audio'
 import { useAppTheme } from '../theme/colors'
 import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
@@ -87,7 +93,6 @@ export default function ChatScreen({ route, navigation }) {
     })()
     return () => {
       mounted = false
-      Speech.stop()
     }
   }, [])
 
@@ -95,25 +100,22 @@ export default function ChatScreen({ route, navigation }) {
     saveThorHistory(currentUser, thorMessages)
   }, [thorMessages, currentUser])
 
+  const barkPlayer = useAudioPlayer(require('../assets/thor-bark.mp3'))
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
+
   const handleClearThorHistory = async () => {
-    Speech.stop()
     setThorMessages([THOR_WELCOME_MSG])
     await clearThorHistory(currentUser)
   }
 
   const handleSpeakThor = async () => {
     try {
-      await Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
       })
-      const { sound } = await Audio.Sound.createAsync(require('../assets/thor-bark.mp3'))
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (status?.didJustFinish) {
-          sound.unloadAsync().catch(() => {})
-        }
-      })
-      await sound.playAsync()
+      await barkPlayer.seekTo(0)
+      barkPlayer.play()
     } catch {
       // ignore bark playback errors
     }
@@ -337,25 +339,24 @@ export default function ChatScreen({ route, navigation }) {
     }
   }
 
-  // Iniciar grabación de audio nativa con expo-av
+  // Iniciar grabación de audio nativa con expo-audio
   const startRecording = async () => {
     try {
-      const perm = await Audio.requestPermissionsAsync()
+      const perm = await requestRecordingPermissionsAsync()
       if (perm.status !== 'granted') {
         Alert.alert('Permiso requerido', 'Se requiere acceso al micrófono para grabar notas de voz.')
         return
       }
 
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true
       })
 
-      const { recording: newRecording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      )
+      await audioRecorder.prepareToRecordAsync()
+      audioRecorder.record()
 
-      setRecording(newRecording)
+      setRecording(audioRecorder)
       setIsRecording(true)
       setRecordingSeconds(0)
 
@@ -375,12 +376,12 @@ export default function ChatScreen({ route, navigation }) {
     setIsRecording(false)
 
     try {
-      await recording.stopAndUnloadAsync()
-      const uri = recording.getURI()
+      await audioRecorder.stop()
+      const uri = audioRecorder.uri
       const duration = recordingSeconds
       setRecording(null)
 
-      if (duration < 1) {
+      if (duration < 1 || !uri) {
         Alert.alert('Audio muy corto', 'La nota de voz debe durar al menos 1 segundo.')
         return
       }
@@ -415,12 +416,12 @@ export default function ChatScreen({ route, navigation }) {
     }
   }
 
-  // Reproducir nota de voz
+  // Reproducir nota de voz con expo-audio
   const playAudio = async (msgId, uri) => {
     try {
       if (sound) {
-        await sound.stopAsync()
-        await sound.unloadAsync()
+        sound.pause()
+        sound.remove()
         setSound(null)
         if (playingId === msgId) {
           setPlayingId(null)
@@ -441,35 +442,36 @@ export default function ChatScreen({ route, navigation }) {
         return
       }
 
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        playsInSilentModeIOS: true
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true
       })
 
       setPlayProgress(0)
       setPlayCurrentSec(0)
 
-      const { sound: newSound } = await Audio.Sound.createAsync(
-        { uri: resolvedUri },
-        { shouldPlay: true, progressUpdateIntervalMillis: 100 }
-      )
-      setSound(newSound)
+      const newPlayer = createAudioPlayer({ uri: resolvedUri }, { updateInterval: 100 })
+      setSound(newPlayer)
       setPlayingId(msgId)
 
-      newSound.setOnPlaybackStatusUpdate(status => {
-        if (status.isLoaded) {
-          if (status.durationMillis && status.durationMillis > 0) {
-            const pct = Math.min(100, Math.round((status.positionMillis / status.durationMillis) * 100))
+      newPlayer.addListener('playbackStatusUpdate', status => {
+        if (status?.isLoaded) {
+          if (status.duration && status.duration > 0) {
+            const pct = Math.min(100, Math.round(((status.currentTime || 0) / status.duration) * 100))
             setPlayProgress(pct)
           }
-          setPlayCurrentSec(Math.floor((status.positionMillis || 0) / 1000))
+          setPlayCurrentSec(Math.floor(status.currentTime || 0))
         }
-        if (status.didJustFinish) {
+        if (status?.didJustFinish) {
           setPlayingId(null)
           setPlayProgress(0)
           setPlayCurrentSec(0)
+          newPlayer.remove()
+          setSound(null)
         }
       })
+
+      newPlayer.play()
     } catch {
       setPlayingId(null)
       setPlayProgress(0)
