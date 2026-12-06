@@ -649,7 +649,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                         onPress={() => setShowRolePicker(true)}
                         activeOpacity={0.75}
                       >
-                        <Text style={{ color: '#0f172a', fontSize: 13.5, flex: 1 }} numberOfLines={1}>
+                        <Text style={{ color: colors.textMain, fontSize: 13.5, flex: 1 }} numberOfLines={1}>
                           {editRole || 'Seleccionar cargo municipal...'}
                         </Text>
                         <Ionicons name="chevron-down" size={18} color={colors.primary} />
@@ -1202,14 +1202,14 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         onRequestClose={() => setShowRolePicker(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%', paddingBottom: 24 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
+          <View style={{ backgroundColor: colors.bgCard, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%', paddingBottom: 24 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Cargo o Rol Municipal</Text>
-                <Text style={{ fontSize: 12, color: '#64748b' }}>Código Municipal (Ley N.º 7794 • Costa Rica)</Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: colors.textMain }}>Cargo o Rol Municipal</Text>
+                <Text style={{ fontSize: 12, color: colors.textMuted }}>Código Municipal (Ley N.º 7794 • Costa Rica)</Text>
               </View>
               <TouchableOpacity onPress={() => setShowRolePicker(false)} style={{ padding: 6 }}>
-                <Ionicons name="close" size={22} color="#64748b" />
+                <Ionicons name="close" size={22} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <ScrollView style={{ paddingHorizontal: 16, paddingTop: 8 }}>
@@ -1235,12 +1235,12 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                           paddingHorizontal: 12,
                           borderRadius: 10,
                           marginBottom: 4,
-                          backgroundColor: selected ? colors.primary + '14' : '#f8fafc',
+                          backgroundColor: selected ? colors.primary + '14' : colors.bgSubtle,
                           borderWidth: 1,
-                          borderColor: selected ? colors.primary : '#e2e8f0',
+                          borderColor: selected ? colors.primary : colors.border,
                         }}
                       >
-                        <Text style={{ fontSize: 13.5, fontWeight: selected ? '700' : '500', color: selected ? colors.primary : '#0f172a', flex: 1 }}>
+                        <Text style={{ fontSize: 13.5, fontWeight: selected ? '700' : '500', color: selected ? colors.primary : colors.textMain, flex: 1 }}>
                           {r}
                         </Text>
                         {selected && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
@@ -1260,7 +1260,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 const createStyles = (colors, shadows) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc'
+    backgroundColor: colors.bgPage
   },
   scrollContent: {
     padding: 16,
@@ -1268,13 +1268,13 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   },
   tabsRow: {
     flexDirection: 'row',
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderRadius: 12,
     padding: 4,
     gap: 4,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
     ...shadows.sm
   },
   tabBtn: {
@@ -1301,12 +1301,12 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     color: colors.primary
   },
   profileCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
     marginBottom: 16,
     ...shadows.sm
   },
@@ -1367,18 +1367,18 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   editFieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#475569',
+    color: colors.textMuted,
     marginTop: 4,
   },
   editInput: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.bgSubtle,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 13.5,
-    color: '#1e293b',
+    color: colors.textMain,
   },
   editActionsRow: {
     flexDirection: 'row',
@@ -1390,11 +1390,11 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.border,
     alignItems: 'center',
   },
   btnCancelEditText: {
-    color: '#475569',
+    color: colors.textMuted,
     fontWeight: '700',
     fontSize: 13,
   },
@@ -1413,7 +1413,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   profileName: {
     fontSize: 19,
     fontWeight: '800',
-    color: '#1e293b',
+    color: colors.textMain,
     textAlign: 'center'
   },
   profileRole: {
@@ -1426,7 +1426,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: colors.bgSubtle,
     paddingVertical: 4,
     paddingHorizontal: 12,
     borderRadius: 20,
@@ -1435,13 +1435,13 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   },
   badgeLocationText: {
     fontSize: 12,
-    color: '#475569',
+    color: colors.textMuted,
     fontWeight: '600'
   },
   infoGrid: {
     width: '100%',
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: colors.border,
     paddingTop: 12,
     gap: 10
   },

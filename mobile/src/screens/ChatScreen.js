@@ -1151,7 +1151,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -1167,11 +1167,11 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   modalTitle: {
     fontSize: 16.5,
     fontWeight: '800',
-    color: '#1e293b',
+    color: colors.textMain,
   },
   modalSubtitle: {
     fontSize: 11.5,
-    color: '#64748b',
+    color: colors.textMuted,
     marginTop: 2,
   },
   modalCloseBtn: {
@@ -1193,37 +1193,37 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
     marginBottom: 8,
     gap: 10,
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.bgSubtle,
   },
   modalItemSelected: {
     borderColor: colors.primary,
-    backgroundColor: colors.primary + '0a',
+    backgroundColor: colors.primary + '14',
   },
   modalItemAvatar: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalItemCode: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#1e293b',
+    color: colors.textMain,
   },
   modalItemTitle: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#334155',
+    color: colors.textMain,
     marginTop: 1,
   },
   modalItemSub: {
     fontSize: 11,
-    color: '#64748b',
+    color: colors.textMuted,
     marginTop: 1,
   },
   centerBox: {
