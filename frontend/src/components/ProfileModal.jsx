@@ -19,6 +19,7 @@ import {
 import { updateOfficialProfile, uploadAvatar, resolveAvatarUrl } from '../services/authService'
 import { compressImageFile } from '../utils/imageUtils'
 import { useToast } from './Toast'
+import { MUNICIPAL_ROLE_GROUPS, ALL_MUNICIPAL_ROLES } from '../constants/municipalRoles'
 import './ProfileModal.css'
 
 export default function ProfileModal({ official, isOpen, onClose, onProfileUpdated }) {
@@ -174,7 +175,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               id="prof-fullname"
               type="text"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}              required
+              onChange={(e) => setFullName(e.target.value)}
+              required
             />
           </div>
 
@@ -200,12 +202,24 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               <label htmlFor="prof-role">
                 <Briefcase size={14} className="inline-icon text-blue" /> Cargo Institucional
               </label>
-              <input
+              <select
                 id="prof-role"
-                type="text"
                 value={role}
-                onChange={(e) => setRole(e.target.value)}                required
-              />
+                onChange={(e) => setRole(e.target.value)}
+                className="profile-select"
+                required
+              >
+                {role && !ALL_MUNICIPAL_ROLES.includes(role) && (
+                  <option value={role}>{role}</option>
+                )}
+                {MUNICIPAL_ROLE_GROUPS.map((grp) => (
+                  <optgroup key={grp.group} label={grp.group}>
+                    {grp.roles.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -218,7 +232,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}                required
+                onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
 
@@ -230,7 +245,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-badge"
                 type="text"
                 value={badgeNumber}
-                onChange={(e) => setBadgeNumber(e.target.value)}              />
+                onChange={(e) => setBadgeNumber(e.target.value)}
+              />
             </div>
           </div>
 
@@ -243,7 +259,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-phone"
                 type="tel"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}              />
+                onChange={(e) => setPhoneNumber(e.target.value)}
+              />
             </div>
 
             <div className="profile-input-group">
@@ -254,7 +271,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-schedule"
                 type="text"
                 value={workSchedule}
-                onChange={(e) => setWorkSchedule(e.target.value)}              />
+                onChange={(e) => setWorkSchedule(e.target.value)}
+              />
             </div>
           </div>
 
@@ -283,7 +301,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-district"
                 type="text"
                 value={district}
-                onChange={(e) => setDistrict(e.target.value)}              />
+                onChange={(e) => setDistrict(e.target.value)}
+              />
             </div>
           </div>
 
@@ -295,7 +314,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               id="prof-bio"
               type="text"
               value={bio}
-              onChange={(e) => setBio(e.target.value)}            />
+              onChange={(e) => setBio(e.target.value)}
+            />
           </div>
 
           <div className="profile-password-section">
@@ -311,7 +331,8 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 id="prof-newpwd"
                 type="password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}              />
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
             </div>
           </div>
 

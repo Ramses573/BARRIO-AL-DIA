@@ -16,6 +16,7 @@ import {
   Search
 } from 'lucide-react'
 import { login, register, isAuthenticated } from '../services/authService'
+import { MUNICIPAL_ROLE_GROUPS } from '../constants/municipalRoles'
 import { useToast } from '../components/Toast'
 import './Login.css'
 
@@ -176,7 +177,8 @@ export default function Login() {
                   id="username"
                   type="text"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}                  required
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
                   autoFocus
                 />
               </div>
@@ -189,7 +191,8 @@ export default function Login() {
                   id="password"
                   type="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}                  required
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
               </div>
 
@@ -226,7 +229,8 @@ export default function Login() {
                 id="reg-fullname"
                 type="text"
                 value={regFullName}
-                onChange={(e) => setRegFullName(e.target.value)}                required
+                onChange={(e) => setRegFullName(e.target.value)}
+                required
                 autoFocus
               />
             </div>
@@ -240,7 +244,8 @@ export default function Login() {
                   id="reg-username"
                   type="text"
                   value={regUsername}
-                  onChange={(e) => setRegUsername(e.target.value)}                  required
+                  onChange={(e) => setRegUsername(e.target.value)}
+                  required
                 />
               </div>
 
@@ -265,12 +270,21 @@ export default function Login() {
               <label htmlFor="reg-role">
                 <Briefcase size={14} className="inline-icon text-blue" /> Cargo o Rol *
               </label>
-              <input
+              <select
                 id="reg-role"
-                type="text"
                 value={regRole}
-                onChange={(e) => setRegRole(e.target.value)}                required
-              />
+                onChange={(e) => setRegRole(e.target.value)}
+                className="login-select"
+                required
+              >
+                {MUNICIPAL_ROLE_GROUPS.map((grp) => (
+                  <optgroup key={grp.group} label={grp.group}>
+                    {grp.roles.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
             </div>
 
             <div className="login-input-group">
@@ -281,7 +295,8 @@ export default function Login() {
                 id="reg-email"
                 type="email"
                 value={regEmail}
-                onChange={(e) => setRegEmail(e.target.value)}                required
+                onChange={(e) => setRegEmail(e.target.value)}
+                required
               />
             </div>
 
