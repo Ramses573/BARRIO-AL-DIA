@@ -139,11 +139,16 @@
 
 .login-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.85rem;
 }
 
 .login-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
   padding: 0.75rem 0.95rem;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: var(--radius-sm, 8px);
