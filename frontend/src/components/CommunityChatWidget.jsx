@@ -151,7 +151,15 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
             : 'http://localhost:5000/chatHub'
 
       connection = new signalR.HubConnectionBuilder()
-        .withUrl(hubUrl)
+        .withUrl(hubUrl, {
+          accessTokenFactory: () => {
+            try {
+              return localStorage.getItem('barrio_auth_token') || localStorage.getItem('token') || ''
+            } catch {
+              return ''
+            }
+          }
+        })
         .withAutomaticReconnect([0, 1000, 2000, 5000])
         .build()
 
@@ -188,7 +196,12 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
         }
       })
 
-      connection.start().catch(() => {})
+      connection.start()
+        .then(() => {
+          const cleanCode = (ticketCode || 'GENERAL').replace(/^#/, '').trim().toUpperCase()
+          connection.invoke('JoinTicketChat', cleanCode).catch(() => {})
+        })
+        .catch(() => {})
     } catch {
       // Polling activo como respaldo
     }
@@ -495,6 +508,11 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
                 value={ticketCode}
                 onChange={(e) => setTicketCode(e.target.value)}
               >
+                {isAuth && (
+                  <optgroup label="🛡️ Sala Privada">
+                    <option value="ADMIN-ONLY">🛡️ Chat Interno de Administradores</option>
+                  </optgroup>
+                )}
                 <optgroup label="📡 Canales de Comunicación Directa">
                   <option value="GENERAL">📢 Canal General de la Comunidad</option>
                   <option value="EMERGENCIA-CARTAGO">🚨 Mesa de Emergencias Cartago</option>
