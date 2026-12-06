@@ -4,7 +4,7 @@
     "slug": "barrio-al-dia-mobile",
     "version": "1.0.0",
     "icon": "./src/assets/icon.png",
-    "orientation": "portrait",
+    "orientation": "default",
     "newArchEnabled": true,
     "userInterfaceStyle": "light",
     "splash": {

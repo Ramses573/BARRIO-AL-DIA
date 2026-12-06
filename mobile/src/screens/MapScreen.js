@@ -9,7 +9,8 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
-  Modal
+  Modal,
+  useWindowDimensions
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView } from 'react-native-webview'
@@ -54,6 +55,8 @@ const getCategoryColor = (cat) => {
 
 export default function MapScreen({ navigation }) {
   const { colors, shadows, isDark } = useAppTheme()
+  const { width, height } = useWindowDimensions()
+  const isLandscape = width > height
   const styles = useMemo(() => createStyles(colors, shadows, isDark), [colors, shadows, isDark])
   const webViewRef = useRef(null)
 
@@ -680,6 +683,7 @@ export default function MapScreen({ navigation }) {
       <Modal
         visible={!!streetViewTarget}
         animationType="slide"
+        supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}
         onRequestClose={() => setStreetViewTarget(null)}
       >
         <View style={{ flex: 1, backgroundColor: '#0b1120' }}>
@@ -688,7 +692,7 @@ export default function MapScreen({ navigation }) {
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingHorizontal: 14,
-            paddingTop: Platform.OS === 'ios' ? 50 : 14,
+            paddingTop: Platform.OS === 'ios' ? (isLandscape ? 14 : 50) : 14,
             paddingBottom: 12,
             backgroundColor: '#0f766e',
           }}>
