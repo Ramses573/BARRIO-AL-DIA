@@ -88,6 +88,7 @@ export default function ChatScreen({ route, navigation }) {
   const [thorInput, setThorInput] = useState('')
   const [thorLoading, setThorLoading] = useState(false)
   const thorScrollRef = useRef(null)
+  const thorInputRef = useRef(null)
   const livePulse = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
@@ -706,10 +707,26 @@ export default function ChatScreen({ route, navigation }) {
 
           <View style={styles.bottomBar}>
             <View style={styles.inputRow}>
+              <TouchableOpacity
+                style={[styles.btnMic, { backgroundColor: '#6d28d9' }]}
+                onPress={() => {
+                  thorInputRef.current?.focus()
+                  Alert.alert(
+                    'Dictado por voz para Thor',
+                    'Usa el botón de micrófono del teclado de tu teléfono (Gboard / dictado iOS) para dictarle directamente a Thor en español.'
+                  )
+                }}
+                accessibilityLabel="Dictar por voz a Thor"
+              >
+                <Ionicons name="mic" size={18} color="#ffffff" />
+              </TouchableOpacity>
               <TextInput
+                ref={thorInputRef}
                 style={styles.chatTextInput}
                 value={thorInput}
-                onChangeText={setThorInput}                placeholderTextColor={colors.textLight}
+                onChangeText={setThorInput}
+                placeholder="Pregúntale a Thor o usa el micrófono..."
+                placeholderTextColor={colors.textLight}
                 multiline
                 editable={!thorLoading}
               />
@@ -1040,7 +1057,8 @@ export default function ChatScreen({ route, navigation }) {
             <TextInput
               style={styles.chatTextInput}
               value={inputText}
-              onChangeText={setInputText}              placeholderTextColor={colors.textLight}
+              onChangeText={setInputText}
+              placeholderTextColor={colors.textLight}
               multiline
             />
 
