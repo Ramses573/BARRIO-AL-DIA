@@ -360,10 +360,59 @@ public class IncidentsController : ControllerBase
             return NotFound(new { message = $"Incidente #{id} no encontrado." });
         }
 
+        var previousStatus = incident.Status;
         incident.Status = dto.Status;
         if (!string.IsNullOrWhiteSpace(dto.InstitutionalNote))
         {
             incident.InstitutionalNote = dto.InstitutionalNote;
+        }
+
+        var nextNorm = (dto.Status ?? string.Empty).Trim().ToLowerInvariant();
+        if (previousStatus != dto.Status && (nextNorm == "en atención" || nextNorm == "resuelto"))
+        {
+            var locLower = (incident.Location ?? string.Empty).ToLowerInvariant();
+            var canton = locLower.Contains("turrialba")
+                ? "Turrialba"
+                : locLower.Contains("tarrazú") || locLower.Contains("tarrazu")
+                    ? "Tarrazú"
+                    : "Cartago";
+
+            var newsCategory = (incident.Category ?? string.Empty).ToLowerInvariant() switch
+            {
+                var c when c.Contains("calle") || c.Contains("accidente") => "Vial",
+                var c when c.Contains("inund") => "Agua y Alcantarillado",
+                var c when c.Contains("luz") || c.Contains("poste") => "Electricidad",
+                var c when c.Contains("incendio") || c.Contains("insegur") => "Alerta CNE",
+                _ => "Comunitario"
+            };
+
+            var ticketCode = string.IsNullOrWhiteSpace(incident.TicketCode) ? $"#{incident.Id}" : incident.TicketCode;
+            var statusLabel = nextNorm == "resuelto" ? "Resuelto" : "En atención";
+            var noteDetail = string.IsNullOrWhiteSpace(incident.InstitutionalNote)
+                ? "Cuadrilla municipal asignada para seguimiento en sitio."
+                : incident.InstitutionalNote;
+
+            var titleText = $"{statusLabel}: {incident.Category} en {incident.Location} ({ticketCode})";
+            if (titleText.Length > 200) titleText = titleText[..200];
+
+            var summaryText = $"Reporte {ticketCode} actualizado a \"{statusLabel}\". {noteDetail}";
+            if (summaryText.Length > 500) summaryText = summaryText[..500];
+
+            _context.NewsArticles.Add(new NewsArticle
+            {
+                Title = titleText,
+                Summary = summaryText,
+                Content = $"Comunicado oficial ({ticketCode}): El reporte de {incident.Category} ubicado en {incident.Location} pasó a estado \"{statusLabel}\".\n\nDetalle ciudadano: {incident.Description}\n\nNota institucional: {noteDetail}",
+                Category = newsCategory,
+                Canton = canton,
+                District = "Centro",
+                AuthorEntity = $"Municipalidad de {canton}",
+                PublishedAt = DateTime.UtcNow,
+                IsUrgent = string.Equals(incident.Priority, "Alta", StringComparison.OrdinalIgnoreCase),
+                ImageUrl = incident.Photo,
+                Lat = (double)incident.Lat,
+                Lng = (double)incident.Lng
+            });
         }
 
         await _context.SaveChangesAsync();
@@ -374,6 +423,10 @@ public class IncidentsController : ControllerBase
             id = incident.Id,
             status = incident.Status
         });
+        if (previousStatus != dto.Status && (nextNorm == "en atención" || nextNorm == "resuelto"))
+        {
+            await _hubContext.Clients.All.SendAsync("NewsUpdated");
+        }
 
         return Ok(new
         {
