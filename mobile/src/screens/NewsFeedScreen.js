@@ -369,7 +369,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     color: colors.textMuted,
   },
   emptyCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderRadius: 14,
     padding: 30,
     alignItems: 'center',
@@ -390,7 +390,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     marginTop: 4,
   },
   newsCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderRadius: 14,
     padding: 0,
     overflow: 'hidden',
