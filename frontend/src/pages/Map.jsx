@@ -111,9 +111,9 @@ export default function Map() {
       }
     )
 
-    // 3. Google Maps Satélite
+    // 3. Google Maps Satélite (con nombres de calles y lugares)
     const googleSatellite = L.tileLayer(
-      'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+      'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
       {
         subdomains: ['0', '1', '2', '3'],
         attribution: '&copy; Google Maps • BarrioAlDía',
