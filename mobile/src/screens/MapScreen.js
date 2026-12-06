@@ -248,9 +248,9 @@ export default function MapScreen({ navigation }) {
     const map = L.map('map', { zoomControl: true }).setView([${initialCenter.lat}, ${initialCenter.lng}], ${initialCenter.zoom});
 
     const layers = {
-      'google-calles': L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], maxZoom: 20, attribution: '&copy; Google' }),
-      'google-hibrido': L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], maxZoom: 20, attribution: '&copy; Google' }),
-      'google-terreno': L.tileLayer('https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], maxZoom: 20, attribution: '&copy; Google' }),
+      'google-calles': L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&scale=2&hl=es&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], tileSize: 256, maxZoom: 21, maxNativeZoom: 21, attribution: '&copy; Google' }),
+      'google-hibrido': L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&scale=2&hl=es&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], tileSize: 256, maxZoom: 21, maxNativeZoom: 21, attribution: '&copy; Google' }),
+      'google-terreno': L.tileLayer('https://mt{s}.google.com/vt/lyrs=p&scale=2&hl=es&x={x}&y={y}&z={z}', { subdomains: ['0','1','2','3'], tileSize: 256, maxZoom: 21, maxNativeZoom: 21, attribution: '&copy; Google' }),
     };
 
     let currentLayer = layers['${activeMapStyle}'] || layers['google-calles'];
