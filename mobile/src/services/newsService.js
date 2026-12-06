@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { apiGet, apiPost } from './api'
+import { apiGet, apiPost, getApiBase } from './api'
 
 const NEWS_STORAGE_KEY = '@barrio_cantonal_news_v4'
 
@@ -62,5 +62,27 @@ export const wipeNews = async () => {
     return await apiPost('/news/wipe', {})
   } catch {
     return { message: 'Barrido local completado' }
+  }
+}
+
+export const createNews = async (payload) => {
+  return await apiPost('/news', payload)
+}
+
+export const deleteNews = async (id) => {
+  try {
+    const base = await getApiBase()
+    const headers = {}
+    const token = await AsyncStorage.getItem('@barrio_auth_token')
+    if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+      headers.Authorization = `Bearer ${token}`
+    }
+    const res = await fetch(`${base}/news/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers
+    })
+    return res.ok
+  } catch {
+    return false
   }
 }
