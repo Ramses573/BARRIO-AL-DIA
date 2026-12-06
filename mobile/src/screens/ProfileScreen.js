@@ -497,10 +497,15 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         >
           <Ionicons
             name="person-circle"
-            size={18}
+            size={15}
             color={activeTab === 'perfil' ? colors.primary : colors.textMuted}
           />
-          <Text style={[styles.tabBtnText, activeTab === 'perfil' && styles.tabBtnTextActive]}>
+          <Text
+            style={[styles.tabBtnText, activeTab === 'perfil' && styles.tabBtnTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             Mi Perfil
           </Text>
         </TouchableOpacity>
@@ -511,10 +516,15 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         >
           <Ionicons
             name="log-in"
-            size={18}
+            size={15}
             color={activeTab === 'login' ? colors.primary : colors.textMuted}
           />
-          <Text style={[styles.tabBtnText, activeTab === 'login' && styles.tabBtnTextActive]}>
+          <Text
+            style={[styles.tabBtnText, activeTab === 'login' && styles.tabBtnTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             Ingresar
           </Text>
         </TouchableOpacity>
@@ -525,10 +535,15 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         >
           <Ionicons
             name="person-add"
-            size={18}
+            size={15}
             color={activeTab === 'register' ? colors.primary : colors.textMuted}
           />
-          <Text style={[styles.tabBtnText, activeTab === 'register' && styles.tabBtnTextActive]}>
+          <Text
+            style={[styles.tabBtnText, activeTab === 'register' && styles.tabBtnTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             Crear Cuenta
           </Text>
         </TouchableOpacity>
@@ -1154,6 +1169,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 12,
     padding: 4,
+    gap: 4,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: '#e2e8f0',
@@ -1161,20 +1177,23 @@ const createStyles = (colors, shadows) => StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
+    paddingHorizontal: 4,
     borderRadius: 8,
-    gap: 6
+    gap: 4
   },
   tabBtnActive: {
     backgroundColor: colors.primary + '14'
   },
   tabBtnText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
-    color: colors.textMuted
+    color: colors.textMuted,
+    flexShrink: 1
   },
   tabBtnTextActive: {
     color: colors.primary
