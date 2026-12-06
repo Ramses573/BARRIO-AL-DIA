@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  Image
+  Image,
+  Modal
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import { useAppTheme } from '../theme/colors'
+import { MUNICIPAL_ROLE_GROUPS } from '../constants/municipalRoles'
 import {
   getCurrentUser,
   getRegisteredCitizens,
@@ -55,6 +57,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
   const [editEmergencyContact, setEditEmergencyContact] = useState('')
   const [editWorkSchedule, setEditWorkSchedule] = useState('')
   const [editBadgeNumber, setEditBadgeNumber] = useState('')
+  const [editRole, setEditRole] = useState('')
+  const [showRolePicker, setShowRolePicker] = useState(false)
 
   // Formulario Login
   const [loginIdentifier, setLoginIdentifier] = useState('')
@@ -118,6 +122,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
     setEditEmergencyContact(u.emergencyContact || '')
     setEditWorkSchedule(u.workSchedule || '')
     setEditBadgeNumber(u.badgeNumber || '')
+    setEditRole(u.role || 'Administrador Municipal')
     const av = await resolveAvatarUrl(u.avatarUrl || '')
     setResolvedAvatar(av)
   }
@@ -196,7 +201,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         bio: editBio.trim(),
         emergencyContact: editEmergencyContact.trim(),
         workSchedule: editWorkSchedule.trim(),
-        badgeNumber: editBadgeNumber.trim()
+        badgeNumber: editBadgeNumber.trim(),
+        role: (currentUser.badgeNumber || currentUser.userType === 'Official') ? editRole : currentUser.role
       })
       if (res.success) {
         setCurrentUser(res.user)
@@ -587,7 +593,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                   <TextInput
                     style={styles.editInput}
                     value={editFullName}
-                    onChangeText={setEditFullName}                  />
+                    onChangeText={setEditFullName}
+                  />
 
                   <Text style={styles.editFieldLabel}>Correo Electrónico</Text>
                   <TextInput
@@ -595,51 +602,71 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                     value={editEmail}
                     onChangeText={setEditEmail}
                     keyboardType="email-address"
-                    autoCapitalize="none"                  />
+                    autoCapitalize="none"
+                  />
 
                   <Text style={styles.editFieldLabel}>Teléfono / WhatsApp</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editPhone}
                     onChangeText={setEditPhone}
-                    keyboardType="phone-pad"                  />
+                    keyboardType="phone-pad"
+                  />
 
                   <Text style={styles.editFieldLabel}>Cantón</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editCanton}
-                    onChangeText={setEditCanton}                  />
+                    onChangeText={setEditCanton}
+                  />
 
                   <Text style={styles.editFieldLabel}>Distrito</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editDistrict}
-                    onChangeText={setEditDistrict}                  />
+                    onChangeText={setEditDistrict}
+                  />
 
                   <Text style={styles.editFieldLabel}>Barrio / Comunidad</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editNeighborhood}
-                    onChangeText={setEditNeighborhood}                  />
+                    onChangeText={setEditNeighborhood}
+                  />
 
                   <Text style={styles.editFieldLabel}>Biografía / Rol Comunitario</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editBio}
-                    onChangeText={setEditBio}                  />
+                    onChangeText={setEditBio}
+                  />
 
                   {currentUser.badgeNumber || currentUser.userType === 'Official' ? (
                     <>
+                      <Text style={styles.editFieldLabel}>Cargo o Rol Municipal (ComboBox)</Text>
+                      <TouchableOpacity
+                        style={[styles.editInput, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                        onPress={() => setShowRolePicker(true)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={{ color: '#0f172a', fontSize: 13.5, flex: 1 }} numberOfLines={1}>
+                          {editRole || 'Seleccionar cargo municipal...'}
+                        </Text>
+                        <Ionicons name="chevron-down" size={18} color={colors.primary} />
+                      </TouchableOpacity>
+
                       <Text style={styles.editFieldLabel}>Placa / Folio Institucional</Text>
                       <TextInput
                         style={styles.editInput}
                         value={editBadgeNumber}
-                        onChangeText={setEditBadgeNumber}                      />
+                        onChangeText={setEditBadgeNumber}
+                      />
                       <Text style={styles.editFieldLabel}>Turno / Horario de Atención</Text>
                       <TextInput
                         style={styles.editInput}
                         value={editWorkSchedule}
-                        onChangeText={setEditWorkSchedule}                      />
+                        onChangeText={setEditWorkSchedule}
+                      />
                     </>
                   ) : (
                     <>
@@ -647,7 +674,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                       <TextInput
                         style={styles.editInput}
                         value={editEmergencyContact}
-                        onChangeText={setEditEmergencyContact}                      />
+                        onChangeText={setEditEmergencyContact}
+                      />
                     </>
                   )}
 
@@ -832,7 +860,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Usuario, Correo o Teléfono:</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             value={loginIdentifier}
             onChangeText={setLoginIdentifier}
             autoCapitalize="none"
@@ -840,7 +869,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Contraseña:</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             value={loginPassword}
             onChangeText={setLoginPassword}
             secureTextEntry
@@ -904,14 +934,16 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Nombre y Apellidos completos (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             value={regFullName}
             onChangeText={setRegFullName}
           />
 
           <Text style={styles.inputLabel}>Correo Electrónico (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             keyboardType="email-address"
             autoCapitalize="none"
             value={regEmail}
@@ -938,14 +970,16 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Barrio o Comunidad (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             value={regBarrio}
             onChangeText={setRegBarrio}
           />
 
           <Text style={styles.inputLabel}>Teléfono Celular:</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             keyboardType="phone-pad"
             value={regPhone}
             onChangeText={setRegPhone}
@@ -986,7 +1020,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Correo Electrónico (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             keyboardType="email-address"
             autoCapitalize="none"
             value={verifyEmailAddr}
@@ -995,7 +1030,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Código de Verificación (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             keyboardType="number-pad"
             maxLength={10}
             value={verifyCode}
@@ -1033,7 +1069,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Contraseña Temporal Actual (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={currTempPass}
             onChangeText={setCurrTempPass}
@@ -1041,7 +1078,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={newPersonalPass}
             onChangeText={setNewPersonalPass}
@@ -1049,7 +1087,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={confirmPersonalPass}
             onChangeText={setConfirmPersonalPass}
@@ -1088,7 +1127,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
           <Text style={styles.inputLabel}>Correo Electrónico o Usuario (*):</Text>
           <TextInput
-            style={styles.input}            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            placeholderTextColor={colors.textMuted}
             autoCapitalize="none"
             value={forgotEmail}
             onChangeText={setForgotEmail}
@@ -1098,7 +1138,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
             <>
               <Text style={styles.inputLabel}>Código de Recuperación (*):</Text>
               <TextInput
-                style={styles.input}                placeholderTextColor={colors.textMuted}
+                style={styles.input}
+                placeholderTextColor={colors.textMuted}
                 keyboardType="number-pad"
                 maxLength={10}
                 value={forgotCode}
@@ -1107,7 +1148,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
               <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
               <TextInput
-                style={styles.input}                placeholderTextColor={colors.textMuted}
+                style={styles.input}
+                placeholderTextColor={colors.textMuted}
                 secureTextEntry
                 value={forgotNewPass}
                 onChangeText={setForgotNewPass}
@@ -1115,7 +1157,8 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
 
               <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
               <TextInput
-                style={styles.input}                placeholderTextColor={colors.textMuted}
+                style={styles.input}
+                placeholderTextColor={colors.textMuted}
                 secureTextEntry
                 value={forgotConfirmPass}
                 onChangeText={setForgotConfirmPass}
@@ -1151,6 +1194,65 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
           </TouchableOpacity>
         </View>
       )}
+      {/* Modal ComboBox de Cargos Municipales */}
+      <Modal
+        visible={showRolePicker}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowRolePicker(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%', paddingBottom: 24 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Cargo o Rol Municipal</Text>
+                <Text style={{ fontSize: 12, color: '#64748b' }}>Código Municipal (Ley N.º 7794 • Costa Rica)</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowRolePicker(false)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={22} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+              {MUNICIPAL_ROLE_GROUPS.map((grp) => (
+                <View key={grp.group} style={{ marginBottom: 14 }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+                    {grp.group}
+                  </Text>
+                  {grp.roles.map((r) => {
+                    const selected = editRole === r
+                    return (
+                      <TouchableOpacity
+                        key={r}
+                        onPress={() => {
+                          setEditRole(r)
+                          setShowRolePicker(false)
+                        }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingVertical: 11,
+                          paddingHorizontal: 12,
+                          borderRadius: 10,
+                          marginBottom: 4,
+                          backgroundColor: selected ? colors.primary + '14' : '#f8fafc',
+                          borderWidth: 1,
+                          borderColor: selected ? colors.primary : '#e2e8f0',
+                        }}
+                      >
+                        <Text style={{ fontSize: 13.5, fontWeight: selected ? '700' : '500', color: selected ? colors.primary : '#0f172a', flex: 1 }}>
+                          {r}
+                        </Text>
+                        {selected && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   )
 }
