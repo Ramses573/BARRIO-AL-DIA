@@ -702,20 +702,41 @@ export default function MapScreen({ navigation }) {
                 </Text>
               )}
             </View>
-            <TouchableOpacity
-              onPress={() => {
-                setStreetViewTarget(null)
-                setStreetViewMode('streetview')
-              }}
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.2)',
-                paddingHorizontal: 12,
-                paddingVertical: 7,
-                borderRadius: 8,
-              }}
-            >
-              <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 13 }}>Cerrar</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  if (!streetViewTarget) return
+                  const lat = Number(streetViewTarget.lat).toFixed(5)
+                  const lng = Number(streetViewTarget.lng).toFixed(5)
+                  const url = streetViewMode === 'satellite'
+                    ? `https://www.google.com/maps/@${lat},${lng},19z/data=!3m1!1e3`
+                    : `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`
+                  Linking.openURL(url)
+                }}
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                }}
+              >
+                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 12 }}>Abrir Maps</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setStreetViewTarget(null)
+                  setStreetViewMode('streetview')
+                }}
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                }}
+              >
+                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 13 }}>Cerrar</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={{
@@ -757,12 +778,13 @@ export default function MapScreen({ navigation }) {
               key={streetViewMode}
               source={{
                 uri: streetViewMode === 'satellite'
-                  ? `https://maps.google.com/maps?q=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&t=k&z=19&output=embed`
-                  : `https://maps.google.com/maps?q=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&layer=c&cbll=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}&cbp=12,0,0,0,0&output=svembed`
+                  ? `https://www.google.com/maps/@${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)},19z/data=!3m1!1e3`
+                  : `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(streetViewTarget.lat).toFixed(5)},${Number(streetViewTarget.lng).toFixed(5)}`
               }}
               style={{ flex: 1 }}
               javaScriptEnabled
               domStorageEnabled
+              setSupportMultipleWindows={false}
             />
           )}
         </View>
