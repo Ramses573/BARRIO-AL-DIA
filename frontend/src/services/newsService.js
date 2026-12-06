@@ -98,3 +98,31 @@ export const wipeNews = async () => {
   }
   return { message: 'Barrido local completado' }
 }
+
+export const createNews = async (payload) => {
+  const res = await fetch(`${getApiBase()}/news`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders()
+    },
+    body: JSON.stringify(payload)
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'No se pudo publicar la noticia')
+  }
+  return await res.json()
+}
+
+export const deleteNews = async (id) => {
+  const res = await fetch(`${getApiBase()}/news/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders()
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'No se pudo eliminar la noticia')
+  }
+  return await res.json().catch(() => ({ deleted: true }))
+}

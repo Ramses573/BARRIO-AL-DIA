@@ -16,19 +16,35 @@ import {
   Radio,
   PlusCircle,
   X,
-  Navigation
+  Navigation,
+  Trash2
 } from 'lucide-react'
-import { fetchNewsFromApi, getNews } from '../services/newsService'
+import { fetchNewsFromApi, getNews, createNews, deleteNews } from '../services/newsService'
+import { isAuthenticated, getCurrentOfficial } from '../services/authService'
 import './NewsFeed.css'
 
 export default function NewsFeed() {
   const navigate = useNavigate()
+  const isAdmin = isAuthenticated()
+  const currentOfficial = isAdmin ? getCurrentOfficial() : null
   const [news, setNews] = useState(getNews())
   const [isLoading, setIsLoading] = useState(true)
   const [selectedCanton, setSelectedCanton] = useState('todos')
   const [selectedCategory, setSelectedCategory] = useState('todos')
   const [urgentOnly, setUrgentOnly] = useState(false)
   const [selectedArticle, setSelectedArticle] = useState(null)
+
+  // Modal de publicación (solo administradores)
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [creatingNews, setCreatingNews] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const [newTitle, setNewTitle] = useState('')
+  const [newCanton, setNewCanton] = useState('Cartago')
+  const [newCategory, setNewCategory] = useState('Comunitario')
+  const [newSummary, setNewSummary] = useState('')
+  const [newContent, setNewContent] = useState('')
+  const [newOfficialLink, setNewOfficialLink] = useState('')
+  const [newIsUrgent, setNewIsUrgent] = useState(false)
 
   const loadNews = useCallback(async () => {
     try {
@@ -152,6 +168,20 @@ export default function NewsFeed() {
               />
               <span>Solo avisos urgentes</span>
             </label>
+
+            {isAdmin && (
+              <button
+                type="button"
+                className="btn-modal-map-link"
+                style={{ marginLeft: 'auto', padding: '0.55rem 1rem', fontSize: '0.84rem' }}
+                onClick={() => {
+                  setCreateError('')
+                  setShowCreateModal(true)
+                }}
+              >
+                <PlusCircle size={15} className="inline-icon" /> Publicar Noticia
+              </button>
+            )}
           </div>
         </header>
 
@@ -327,7 +357,7 @@ export default function NewsFeed() {
               </div>
 
               {/* Botón de Navegación Directa al Mapa */}
-              <div className="news-modal-cta-row">
+              <div className="news-modal-cta-row" style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn-modal-map-link"
@@ -337,7 +367,215 @@ export default function NewsFeed() {
                 >
                   <Navigation size={15} className="inline-icon" /> Ver punto exacto en el Mapa en Tiempo Real
                 </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    style={{
+                      background: '#dc2626',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '0.65rem 1rem',
+                      fontWeight: 700,
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.4rem'
+                    }}
+                    onClick={async () => {
+                      try {
+                        await deleteNews(selectedArticle.id)
+                        setSelectedArticle(null)
+                        loadNews()
+                      } catch {
+                        // Ignorar
+                      }
+                    }}
+                  >
+                    <Trash2 size={15} /> Eliminar Noticia
+                  </button>
+                )}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Publicar Noticia (Solo Administradores) */}
+        {showCreateModal && isAdmin && (
+          <div className="news-modal-overlay" onClick={() => setShowCreateModal(false)}>
+            <div className="news-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
+              <button
+                type="button"
+                className="news-modal-close"
+                onClick={() => setShowCreateModal(false)}
+                aria-label="Cerrar"
+              >
+                <X size={20} />
+              </button>
+              <h2 style={{ marginTop: 0 }}>Publicar Noticia / Comunicado Oficial</h2>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', marginTop: '-0.35rem', marginBottom: '1rem' }}>
+                Emisor: <strong>{currentOfficial?.entity || `Municipalidad de ${newCanton}`}</strong>
+              </p>
+
+              {createError && (
+                <div style={{ background: 'rgba(220,38,38,0.12)', color: '#ef4444', padding: '0.6rem 0.85rem', borderRadius: 8, marginBottom: '0.85rem', fontSize: '0.85rem', fontWeight: 600 }}>
+                  {createError}
+                </div>
+              )}
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (!newTitle.trim() || !newContent.trim()) {
+                    setCreateError('Título y contenido son obligatorios.')
+                    return
+                  }
+                  setCreatingNews(true)
+                  setCreateError('')
+                  try {
+                    await createNews({
+                      title: newTitle.trim(),
+                      summary: newSummary.trim() || newTitle.trim(),
+                      content: newContent.trim(),
+                      category: newCategory,
+                      canton: newCanton,
+                      district: 'Todo el cantón',
+                      authorEntity: currentOfficial?.entity || `Municipalidad de ${newCanton}`,
+                      isUrgent: newIsUrgent,
+                      officialLink: newOfficialLink.trim() || null
+                    })
+                    setNewTitle('')
+                    setNewSummary('')
+                    setNewContent('')
+                    setNewOfficialLink('')
+                    setNewIsUrgent(false)
+                    setShowCreateModal(false)
+                    loadNews()
+                  } catch (err) {
+                    setCreateError(err?.message || 'Error al publicar la noticia.')
+                  } finally {
+                    setCreatingNews(false)
+                  }
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
+              >
+                <div className="filter-group" style={{ width: '100%' }}>
+                  <label htmlFor="news-new-title">Título del Comunicado *</label>
+                  <input
+                    id="news-new-title"
+                    type="text"
+                    className="news-select"
+                    style={{ width: '100%' }}
+                    placeholder="Ej: Cierre temporal de vía en centro de Cartago"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    maxLength={200}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.75rem' }}>
+                  <div className="filter-group">
+                    <label htmlFor="news-new-canton">Cantón *</label>
+                    <select
+                      id="news-new-canton"
+                      className="news-select"
+                      style={{ width: '100%' }}
+                      value={newCanton}
+                      onChange={(e) => setNewCanton(e.target.value)}
+                    >
+                      <option value="Cartago">Cartago</option>
+                      <option value="Turrialba">Turrialba</option>
+                      <option value="Tarrazú">Tarrazú</option>
+                    </select>
+                  </div>
+                  <div className="filter-group">
+                    <label htmlFor="news-new-category">Categoría *</label>
+                    <select
+                      id="news-new-category"
+                      className="news-select"
+                      style={{ width: '100%' }}
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                    >
+                      <option value="Comunitario">Gestión Comunitaria</option>
+                      <option value="Vial">Obras Viales / Cierres</option>
+                      <option value="Agua y Alcantarillado">Agua y Acueductos</option>
+                      <option value="Alerta CNE">Alertas y Emergencias CNE</option>
+                      <option value="Electricidad">Alumbrado y Electricidad</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="filter-group" style={{ width: '100%' }}>
+                  <label htmlFor="news-new-summary">Resumen corto (opcional)</label>
+                  <input
+                    id="news-new-summary"
+                    type="text"
+                    className="news-select"
+                    style={{ width: '100%' }}
+                    placeholder="Breve resumen visible en la tarjeta"
+                    value={newSummary}
+                    onChange={(e) => setNewSummary(e.target.value)}
+                    maxLength={500}
+                  />
+                </div>
+
+                <div className="filter-group" style={{ width: '100%' }}>
+                  <label htmlFor="news-new-content">Contenido completo *</label>
+                  <textarea
+                    id="news-new-content"
+                    className="news-select"
+                    style={{ width: '100%', minHeight: '95px', resize: 'vertical' }}
+                    placeholder="Detalle fechas, horarios, rutas alternas o indicaciones oficiales..."
+                    value={newContent}
+                    onChange={(e) => setNewContent(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="filter-group" style={{ width: '100%' }}>
+                  <label htmlFor="news-new-link">Enlace oficial (opcional)</label>
+                  <input
+                    id="news-new-link"
+                    type="url"
+                    className="news-select"
+                    style={{ width: '100%' }}
+                    placeholder="https://..."
+                    value={newOfficialLink}
+                    onChange={(e) => setNewOfficialLink(e.target.value)}
+                  />
+                </div>
+
+                <label className="checkbox-urgent-label" style={{ alignSelf: 'flex-start' }}>
+                  <input
+                    type="checkbox"
+                    checked={newIsUrgent}
+                    onChange={(e) => setNewIsUrgent(e.target.checked)}
+                  />
+                  <span>Marcar como aviso URGENTE</span>
+                </label>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.35rem' }}>
+                  <button
+                    type="button"
+                    className="news-select"
+                    onClick={() => setShowCreateModal(false)}
+                    disabled={creatingNews}
+                    style={{ cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-modal-map-link"
+                    disabled={creatingNews}
+                  >
+                    <PlusCircle size={15} className="inline-icon" /> {creatingNews ? 'Publicando...' : 'Publicar Comunicado'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

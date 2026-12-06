@@ -10,15 +10,19 @@ import {
   ActivityIndicator,
   RefreshControl,
   Image,
-  Platform
+  Platform,
+  TextInput,
+  Alert
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
 import { useAppTheme } from '../theme/colors'
-import { getNews } from '../services/newsService'
+import { getNews, createNews, deleteNews } from '../services/newsService'
+import { getCurrentUser } from '../services/authService'
 import { getWebMapUrl, DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
 const CANTONES = ['todos', 'Cartago', 'Turrialba', 'Tarrazú']
+const NEWS_CATEGORIES = ['Comunitario', 'Vial', 'Agua y Alcantarillado', 'Alerta CNE', 'Electricidad']
 
 export default function NewsFeedScreen() {
   const { colors, shadows } = useAppTheme()
@@ -29,6 +33,22 @@ export default function NewsFeedScreen() {
   const [selectedCanton, setSelectedCanton] = useState('todos')
   const [urgentOnly, setUrgentOnly] = useState(false)
   const [selectedArticle, setSelectedArticle] = useState(null)
+  const [currentUser, setCurrentUser] = useState(null)
+
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [newTitle, setNewTitle] = useState('')
+  const [newCanton, setNewCanton] = useState('Cartago')
+  const [newCategory, setNewCategory] = useState('Comunitario')
+  const [newSummary, setNewSummary] = useState('')
+  const [newContent, setNewContent] = useState('')
+  const [newIsUrgent, setNewIsUrgent] = useState(false)
+
+  useEffect(() => {
+    getCurrentUser().then(setCurrentUser).catch(() => {})
+  }, [])
+
+  const isAdmin = currentUser?.userType === 'Official' || Boolean(currentUser?.badgeNumber)
 
   const fetchNews = useCallback(async () => {
     try {
@@ -119,21 +139,42 @@ export default function NewsFeedScreen() {
           })}
         </ScrollView>
 
-        {/* Filtro Urgente */}
-        <TouchableOpacity
-          style={[styles.urgentFilterToggle, urgentOnly && styles.urgentFilterToggleActive]}
-          onPress={() => setUrgentOnly(!urgentOnly)}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={urgentOnly ? 'flame' : 'flame-outline'}
-            size={16}
-            color={urgentOnly ? '#ffffff' : colors.cne}
-          />
-          <Text style={[styles.urgentFilterText, urgentOnly && styles.urgentFilterTextActive]}>
-            Solo Alertas Urgentes
-          </Text>
-        </TouchableOpacity>
+        {/* Filtro Urgente + Botón Publicar para Admins */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <TouchableOpacity
+            style={[styles.urgentFilterToggle, urgentOnly && styles.urgentFilterToggleActive]}
+            onPress={() => setUrgentOnly(!urgentOnly)}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={urgentOnly ? 'flame' : 'flame-outline'}
+              size={16}
+              color={urgentOnly ? '#ffffff' : colors.cne}
+            />
+            <Text style={[styles.urgentFilterText, urgentOnly && styles.urgentFilterTextActive]}>
+              Solo Alertas Urgentes
+            </Text>
+          </TouchableOpacity>
+
+          {isAdmin && (
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: colors.primary,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 10,
+              }}
+              onPress={() => setShowCreateModal(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="add-circle" size={16} color="#ffffff" />
+              <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12.5 }}>Publicar</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Listado de Noticias */}
@@ -282,11 +323,198 @@ export default function NewsFeedScreen() {
                   <Ionicons name="map" size={17} color="#ffffff" />
                   <Text style={styles.btnOpenMapRealtimeText}>Ver punto exacto en el Mapa en Tiempo Real</Text>
                 </TouchableOpacity>
+
+                {isAdmin && (
+                  <TouchableOpacity
+                    style={{
+                      marginTop: 10,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      backgroundColor: '#dc2626',
+                      paddingVertical: 11,
+                      borderRadius: 10,
+                    }}
+                    onPress={() => {
+                      Alert.alert('Eliminar noticia', '¿Deseas eliminar este comunicado oficial?', [
+                        { text: 'Cancelar', style: 'cancel' },
+                        {
+                          text: 'Eliminar',
+                          style: 'destructive',
+                          onPress: async () => {
+                            const ok = await deleteNews(selectedArticle.id)
+                            if (ok) {
+                              setSelectedArticle(null)
+                              fetchNews()
+                            } else {
+                              Alert.alert('Error', 'No se pudo eliminar la noticia.')
+                            }
+                          }
+                        }
+                      ])
+                    }}
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#ffffff" />
+                    <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>Eliminar Noticia</Text>
+                  </TouchableOpacity>
+                )}
               </ScrollView>
             </View>
           </View>
         </Modal>
       )}
+
+      {/* Modal Publicar Noticia (Solo Administradores) */}
+      <Modal
+        visible={showCreateModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowCreateModal(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: colors.bgCard, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%', padding: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16.5, fontWeight: '800', color: colors.textMain }}>Publicar Comunicado Oficial</Text>
+                <Text style={{ fontSize: 12, color: colors.textMuted }}>
+                  Emisor: {currentUser?.entity || `Municipalidad de ${newCanton}`}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowCreateModal(false)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={22} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 4 }}>Título *</Text>
+              <TextInput
+                style={{ backgroundColor: colors.bgSubtle, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, color: colors.textMain, marginBottom: 10 }}
+                placeholder="Ej: Cierre temporal de vía en Cartago"
+                placeholderTextColor={colors.textMuted}
+                value={newTitle}
+                onChangeText={setNewTitle}
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 6 }}>Cantón</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                {['Cartago', 'Turrialba', 'Tarrazú'].map((c) => (
+                  <TouchableOpacity
+                    key={c}
+                    onPress={() => setNewCanton(c)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 8,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                      backgroundColor: newCanton === c ? colors.primary : colors.bgSubtle,
+                      borderWidth: 1,
+                      borderColor: newCanton === c ? colors.primary : colors.border,
+                    }}
+                  >
+                    <Text style={{ color: newCanton === c ? '#ffffff' : colors.textMain, fontWeight: '700', fontSize: 12.5 }}>{c}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 6 }}>Categoría</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {NEWS_CATEGORIES.map((cat) => (
+                    <TouchableOpacity
+                      key={cat}
+                      onPress={() => setNewCategory(cat)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: 16,
+                        backgroundColor: newCategory === cat ? colors.primary : colors.bgSubtle,
+                        borderWidth: 1,
+                        borderColor: newCategory === cat ? colors.primary : colors.border,
+                      }}
+                    >
+                      <Text style={{ color: newCategory === cat ? '#ffffff' : colors.textMain, fontWeight: '700', fontSize: 12 }}>{cat}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 4 }}>Resumen (opcional)</Text>
+              <TextInput
+                style={{ backgroundColor: colors.bgSubtle, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, color: colors.textMain, marginBottom: 10 }}
+                placeholder="Resumen breve del comunicado"
+                placeholderTextColor={colors.textMuted}
+                value={newSummary}
+                onChangeText={setNewSummary}
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 4 }}>Contenido *</Text>
+              <TextInput
+                style={{ backgroundColor: colors.bgSubtle, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, color: colors.textMain, minHeight: 90, textAlignVertical: 'top', marginBottom: 10 }}
+                placeholder="Detalle fechas, horarios o indicaciones..."
+                placeholderTextColor={colors.textMuted}
+                multiline
+                value={newContent}
+                onChangeText={setNewContent}
+              />
+
+              <TouchableOpacity
+                onPress={() => setNewIsUrgent(!newIsUrgent)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}
+              >
+                <Ionicons name={newIsUrgent ? 'checkbox' : 'square-outline'} size={20} color={newIsUrgent ? '#dc2626' : colors.textMuted} />
+                <Text style={{ color: colors.textMain, fontWeight: '700', fontSize: 13 }}>Marcar como aviso URGENTE</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                disabled={publishing}
+                onPress={async () => {
+                  if (!newTitle.trim() || !newContent.trim()) {
+                    Alert.alert('Campos requeridos', 'Ingresa título y contenido para publicar la noticia.')
+                    return
+                  }
+                  setPublishing(true)
+                  try {
+                    const created = await createNews({
+                      title: newTitle.trim(),
+                      summary: newSummary.trim() || newTitle.trim(),
+                      content: newContent.trim(),
+                      category: newCategory,
+                      canton: newCanton,
+                      district: 'Todo el cantón',
+                      authorEntity: currentUser?.entity || `Municipalidad de ${newCanton}`,
+                      isUrgent: newIsUrgent
+                    })
+                    if (created) {
+                      setNewTitle('')
+                      setNewSummary('')
+                      setNewContent('')
+                      setNewIsUrgent(false)
+                      setShowCreateModal(false)
+                      fetchNews()
+                    } else {
+                      Alert.alert('Error', 'No se pudo publicar la noticia. Verifica tu sesión de administrador.')
+                    }
+                  } finally {
+                    setPublishing(false)
+                  }
+                }}
+                style={{
+                  backgroundColor: colors.primary,
+                  paddingVertical: 13,
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  marginBottom: 10,
+                }}
+              >
+                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 14 }}>
+                  {publishing ? 'Publicando...' : 'Publicar Comunicado'}
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   )
 }
@@ -297,7 +525,7 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     backgroundColor: colors.bgPage,
   },
   filtersWrapper: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     paddingVertical: 10,
