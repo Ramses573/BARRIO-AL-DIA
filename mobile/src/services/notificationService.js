@@ -1,22 +1,53 @@
-import { Platform, Vibration } from 'react-native'
+import { Platform, Vibration, LogBox } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import * as Notifications from 'expo-notifications'
 import { apiGet, apiPost } from './api'
 
 const ALERTS_STORAGE_KEY = '@barrio_alerts_v1'
 const ANDROID_CHANNEL_ID = 'barrio-alerts'
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-})
+LogBox.ignoreLogs([
+  'expo-notifications',
+  '`expo-notifications` functionality is not fully supported in Expo Go',
+])
+
+let NotificationsMod = null
+const getNotifications = () => {
+  if (NotificationsMod) return NotificationsMod
+  const origWarn = console.warn
+  const origError = console.error
+  const isExpoGoNotifNotice = (args) => {
+    const first = typeof args[0] === 'string' ? args[0] : ''
+    return (
+      first.includes('[expo-notifications]') ||
+      first.includes('expo-notifications` functionality is not fully supported in Expo Go')
+    )
+  }
+  console.warn = (...args) => {
+    if (!isExpoGoNotifNotice(args)) origWarn(...args)
+  }
+  console.error = (...args) => {
+    if (!isExpoGoNotifNotice(args)) origError(...args)
+  }
+  try {
+    NotificationsMod = require('expo-notifications')
+  } finally {
+    console.warn = origWarn
+    console.error = origError
+  }
+  return NotificationsMod
+}
 
 export const setupLocalNotificationsAsync = async () => {
   if (Platform.OS === 'web') return false
   try {
+    const Notifications = getNotifications()
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    })
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
         name: 'Alertas Comunitarias',
@@ -44,6 +75,7 @@ export const setupLocalNotificationsAsync = async () => {
 export const triggerLocalAlertNotification = async (alertItem) => {
   if (!alertItem || Platform.OS === 'web') return
   try {
+    const Notifications = getNotifications()
     Vibration.vibrate([0, 250, 120, 250])
     const risk = alertItem.riskLevel ? `[${alertItem.riskLevel}] ` : ''
     const title = `${risk}${alertItem.title || 'Nueva alerta comunitaria'}`
