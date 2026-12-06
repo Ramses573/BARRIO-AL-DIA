@@ -11,7 +11,7 @@ LogBox.ignoreLogs([
 ])
 
 let NotificationsMod = null
-const getNotifications = () => {
+const loadNotificationsModule = () => {
   if (NotificationsMod) return NotificationsMod
   const origWarn = console.warn
   const origError = console.error
@@ -40,7 +40,7 @@ const getNotifications = () => {
 export const setupLocalNotificationsAsync = async () => {
   if (Platform.OS === 'web') return false
   try {
-    const Notifications = getNotifications()
+    const Notifications = loadNotificationsModule()
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
         shouldShowAlert: true,
@@ -75,7 +75,7 @@ export const setupLocalNotificationsAsync = async () => {
 export const triggerLocalAlertNotification = async (alertItem) => {
   if (!alertItem || Platform.OS === 'web') return
   try {
-    const Notifications = getNotifications()
+    const Notifications = loadNotificationsModule()
     Vibration.vibrate([0, 250, 120, 250])
     const risk = alertItem.riskLevel ? `[${alertItem.riskLevel}] ` : ''
     const title = `${risk}${alertItem.title || 'Nueva alerta comunitaria'}`
