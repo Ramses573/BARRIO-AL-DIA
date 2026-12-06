@@ -289,6 +289,38 @@ public class IncidentsController : ControllerBase
         }
 
         _context.Incidents.Add(incident);
+
+        var priorityNorm = (incident.Priority ?? "Media").Trim().ToLowerInvariant();
+        var riskLevel = priorityNorm switch
+        {
+            "alta" => "RIESGO ALTO",
+            "baja" => "RIESGO BAJO",
+            _ => "RIESGO MEDIO"
+        };
+        var recommendation = riskLevel switch
+        {
+            "RIESGO ALTO" => "Evitar la zona y seguir indicaciones de emergencias o municipalidad.",
+            "RIESGO BAJO" => "Aviso preventivo comunitario registrado para seguimiento municipal.",
+            _ => "Transitar con precaución mientras la cuadrilla atiende el reporte."
+        };
+
+        var autoAlert = new Notification
+        {
+            Title = string.IsNullOrWhiteSpace(incident.Title)
+                ? $"{incident.Category} en {incident.Location}"
+                : incident.Title,
+            Category = incident.Category,
+            Location = incident.Location,
+            Date = incident.Date,
+            Time = DateTime.Now.ToString("h:mm tt"),
+            RiskLevel = riskLevel,
+            Description = incident.Description,
+            Recommendation = recommendation,
+            Status = $"Ticket {incident.TicketCode}",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Notifications.Add(autoAlert);
+
         await _context.SaveChangesAsync();
 
         await _hubContext.Clients.All.SendAsync("IncidentsUpdated", new
@@ -297,6 +329,7 @@ public class IncidentsController : ControllerBase
             id = incident.Id,
             status = incident.Status
         });
+        await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
 
         return CreatedAtAction(nameof(GetIncidentById), new { id = incident.Id }, new
         {
