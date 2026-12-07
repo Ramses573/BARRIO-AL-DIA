@@ -75,7 +75,7 @@ export default function ChatScreen({ route, navigation }) {
       getCurrentUser()
         .then((u) => {
           setCurrentUser(u)
-          const stillAdmin = u?.userType === 'Official' || Boolean(u?.badgeNumber)
+          const stillAdmin = u?.userType === 'Official'
           if (!stillAdmin && chatMode === 'admin') {
             setChatMode('thor')
             setTicketCode('GENERAL')
@@ -570,7 +570,7 @@ export default function ChatScreen({ route, navigation }) {
     }
   }
 
-  const isAdmin = currentUser?.userType === 'Official' || Boolean(currentUser?.badgeNumber)
+  const isAdmin = currentUser?.userType === 'Official'
   const availableChannels = useMemo(
     () => (isAdmin ? [ADMIN_CHANNEL, ...DIRECT_CHANNELS] : DIRECT_CHANNELS),
     [isAdmin]
