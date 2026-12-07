@@ -10,7 +10,8 @@ import {
   Platform,
   Alert,
   Modal,
-  useWindowDimensions
+  useWindowDimensions,
+  Animated
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView } from 'react-native-webview'
@@ -59,6 +60,18 @@ export default function MapScreen({ navigation }) {
   const isLandscape = width > height
   const styles = useMemo(() => createStyles(colors, shadows, isDark), [colors, shadows, isDark])
   const webViewRef = useRef(null)
+  const dotPulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(dotPulse, { toValue: 0.35, duration: 750, useNativeDriver: true }),
+        Animated.timing(dotPulse, { toValue: 1, duration: 750, useNativeDriver: true }),
+      ])
+    )
+    anim.start()
+    return () => anim.stop()
+  }, [dotPulse])
 
   const [incidents, setIncidents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -449,7 +462,16 @@ export default function MapScreen({ navigation }) {
               ]}
               onPress={() => setActiveCategory(cat.name)}
             >
-              <View style={[styles.dot, { backgroundColor: active ? '#ffffff' : cat.color }]} />
+              <Animated.View
+                style={[
+                  styles.dot,
+                  {
+                    backgroundColor: active ? '#ffffff' : cat.color,
+                    opacity: dotPulse,
+                    transform: [{ scale: dotPulse.interpolate({ inputRange: [0.35, 1], outputRange: [1.2, 1] }) }]
+                  }
+                ]}
+              />
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
             </TouchableOpacity>
           )
