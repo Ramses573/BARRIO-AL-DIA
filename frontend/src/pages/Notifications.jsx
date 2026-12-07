@@ -178,7 +178,9 @@ export default function Notifications() {
         <div className="alerts-header-left">
           <div className="alerts-live-pill">
             <span className="alerts-live-dot" />
-            <span>DESPACHO EN VIVO • SIGNALR</span>
+            <span>DESPACHO EN VIVO</span>
+            <span className="alerts-live-dot" />
+            <span>SIGNALR</span>
           </div>
           <h1>Centro de Alertas Comunitarias</h1>
           <p>
