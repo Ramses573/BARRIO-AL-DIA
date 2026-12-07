@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { getIncidents, fetchIncidentsFromApi } from '../services/incidentService'
 import { getNotifications } from '../services/notificationService'
+import { isOfficialUser } from '../services/authService'
 import './Home.css'
 
 const VALIDATION_INTERVIEWS = [
@@ -428,9 +429,11 @@ export default function Home() {
           <Link to="/report" className="btn btn-secondary-hero">
             <PlusCircle size={18} className="btn-icon" /> Reportar Incidente Vecinal
           </Link>
-          <Link to="/admin" className="btn btn-institutional-hero">
-            <Building2 size={18} className="btn-icon" /> Panel Municipal
-          </Link>
+          {isOfficialUser() && (
+            <Link to="/admin" className="btn btn-institutional-hero">
+              <Building2 size={18} className="btn-icon" /> Panel Municipal
+            </Link>
+          )}
         </div>
 
         {/* Cantones Activos */}
