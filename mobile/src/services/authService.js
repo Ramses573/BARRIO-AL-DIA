@@ -265,7 +265,7 @@ export const updateUserProfile = async (profileData) => {
       bio: merged.bio || '',
       workSchedule: merged.workSchedule || '',
       emergencyContact: merged.emergencyContact || '',
-      userType: merged.userType || (merged.badgeNumber ? 'Official' : 'Citizen')
+      userType: merged.userType || 'Citizen'
     }
 
     const headers = { 'Content-Type': 'application/json' }

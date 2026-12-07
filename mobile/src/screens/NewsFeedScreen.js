@@ -51,7 +51,7 @@ export default function NewsFeedScreen() {
     }, [])
   )
 
-  const isAdmin = currentUser?.userType === 'Official' || Boolean(currentUser?.badgeNumber)
+  const isAdmin = currentUser?.userType === 'Official'
 
   const fetchNews = useCallback(async () => {
     try {

@@ -25,7 +25,7 @@ import './ProfileModal.css'
 export default function ProfileModal({ official, isOpen, onClose, onProfileUpdated }) {
   const { addToast } = useToast()
   const fileInputRef = useRef(null)
-  const isOfficial = official?.userType === 'Official' || Boolean(official?.badgeNumber)
+  const isOfficial = official?.userType === 'Official'
 
   const [fullName, setFullName] = useState(official?.fullName || '')
   const [role, setRole] = useState(official?.role || '')

@@ -287,5 +287,5 @@ export const isAuthenticated = () => {
 export const isOfficialUser = () => {
   if (!isAuthenticated()) return false
   const u = getCurrentOfficial()
-  return u?.userType === 'Official' || Boolean(u?.badgeNumber)
+  return u?.userType === 'Official'
 }

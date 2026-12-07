@@ -202,7 +202,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         emergencyContact: editEmergencyContact.trim(),
         workSchedule: editWorkSchedule.trim(),
         badgeNumber: editBadgeNumber.trim(),
-        role: (currentUser.badgeNumber || currentUser.userType === 'Official') ? editRole : currentUser.role
+        role: currentUser.userType === 'Official' ? editRole : currentUser.role
       })
       if (res.success) {
         setCurrentUser(res.user)
@@ -641,7 +641,7 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
                     onChangeText={setEditBio}
                   />
 
-                  {currentUser.badgeNumber || currentUser.userType === 'Official' ? (
+                  {currentUser.userType === 'Official' ? (
                     <>
                       <Text style={styles.editFieldLabel}>Cargo o Rol Municipal (ComboBox)</Text>
                       <TouchableOpacity
