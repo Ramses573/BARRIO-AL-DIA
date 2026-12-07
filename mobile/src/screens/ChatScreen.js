@@ -72,7 +72,17 @@ export default function ChatScreen({ route, navigation }) {
 
   useFocusEffect(
     useCallback(() => {
-      if (chatMode === 'community') {
+      getCurrentUser()
+        .then((u) => {
+          setCurrentUser(u)
+          const stillAdmin = u?.userType === 'Official' || Boolean(u?.badgeNumber)
+          if (!stillAdmin && chatMode === 'admin') {
+            setChatMode('thor')
+            setTicketCode('GENERAL')
+          }
+        })
+        .catch(() => {})
+      if (chatMode === 'community' || chatMode === 'admin') {
         const myName = currentUserRef.current?.fullName || currentUserRef.current?.username || ''
         markMessagesAsRead(ticketCode, myName)
       }

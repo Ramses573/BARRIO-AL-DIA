@@ -11,6 +11,7 @@ import {
   FileCheck2,
   Lock
 } from 'lucide-react'
+import { isOfficialUser } from '../services/authService'
 import './Footer.css'
 
 export default function Footer() {
@@ -75,7 +76,9 @@ export default function Footer() {
             <li><Link to="/report">Portal de Reporte Ciudadano</Link></li>
             <li><Link to="/track">Seguimiento de Ticket por Código</Link></li>
             <li><Link to="/incidents">Listado de Incidencias Públicas</Link></li>
-            <li><Link to="/admin">Consola de Gestión Municipal</Link></li>
+            {isOfficialUser() && (
+              <li><Link to="/admin">Consola de Gestión Municipal</Link></li>
+            )}
           </ul>
         </div>
 

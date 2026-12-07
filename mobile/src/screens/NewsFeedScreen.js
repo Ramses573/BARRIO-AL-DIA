@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { useFocusEffect } from '@react-navigation/native'
 import {
   StyleSheet,
   Text,
@@ -44,9 +45,11 @@ export default function NewsFeedScreen() {
   const [newContent, setNewContent] = useState('')
   const [newIsUrgent, setNewIsUrgent] = useState(false)
 
-  useEffect(() => {
-    getCurrentUser().then(setCurrentUser).catch(() => {})
-  }, [])
+  useFocusEffect(
+    useCallback(() => {
+      getCurrentUser().then(setCurrentUser).catch(() => {})
+    }, [])
+  )
 
   const isAdmin = currentUser?.userType === 'Official' || Boolean(currentUser?.badgeNumber)
 

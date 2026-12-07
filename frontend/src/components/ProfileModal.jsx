@@ -25,6 +25,7 @@ import './ProfileModal.css'
 export default function ProfileModal({ official, isOpen, onClose, onProfileUpdated }) {
   const { addToast } = useToast()
   const fileInputRef = useRef(null)
+  const isOfficial = official?.userType === 'Official' || Boolean(official?.badgeNumber)
 
   const [fullName, setFullName] = useState(official?.fullName || '')
   const [role, setRole] = useState(official?.role || '')
@@ -122,7 +123,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               <ShieldCheck size={22} className="text-blue" />
             </div>
             <div>
-              <h3>Personalizar Perfil de Administrador</h3>
+              <h3>{isOfficial ? 'Personalizar Perfil de Administrador' : 'Mi Perfil Ciudadano'}</h3>
               <p className="profile-header-subtitle">
                 Gestión de identidad y credenciales para @{official?.username}
               </p>
@@ -160,10 +161,12 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
             <div className="profile-avatar-meta">
               <strong>{fullName || official?.username}</strong>
               <span>{uploadingPhoto ? 'Subiendo foto...' : 'Clic en el círculo para cambiar foto de perfil'}</span>
-              <div className="profile-badge-summary">
-                <BadgeCheck size={14} className="text-blue" />
-                <span>Placa: <strong>{badgeNumber || 'MC-4921'}</strong></span>
-              </div>
+              {isOfficial && (
+                <div className="profile-badge-summary">
+                  <BadgeCheck size={14} className="text-blue" />
+                  <span>Placa: <strong>{badgeNumber || 'MC-4921'}</strong></span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -180,6 +183,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
             />
           </div>
 
+          {isOfficial && (
           <div className="profile-form-row">
             <div className="profile-input-group">
               <label htmlFor="prof-entity">
@@ -222,11 +226,12 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               </select>
             </div>
           </div>
+          )}
 
           <div className="profile-form-row">
             <div className="profile-input-group">
               <label htmlFor="prof-email">
-                <Mail size={14} className="inline-icon text-blue" /> Correo Institucional
+                <Mail size={14} className="inline-icon text-blue" /> {isOfficial ? 'Correo Institucional' : 'Correo Electrónico'}
               </label>
               <input
                 id="prof-email"
@@ -237,6 +242,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               />
             </div>
 
+            {isOfficial && (
             <div className="profile-input-group">
               <label htmlFor="prof-badge">
                 <BadgeCheck size={14} className="inline-icon text-blue" /> Placa / Folio
@@ -248,6 +254,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 onChange={(e) => setBadgeNumber(e.target.value)}
               />
             </div>
+            )}
           </div>
 
           <div className="profile-form-row">
