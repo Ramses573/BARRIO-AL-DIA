@@ -283,3 +283,9 @@ export const getAuthHeaders = () => {
 export const isAuthenticated = () => {
   return !!getToken()
 }
+
+export const isOfficialUser = () => {
+  if (!isAuthenticated()) return false
+  const u = getCurrentOfficial()
+  return u?.userType === 'Official' || Boolean(u?.badgeNumber)
+}

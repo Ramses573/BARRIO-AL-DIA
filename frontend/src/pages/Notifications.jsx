@@ -22,12 +22,14 @@ import {
 } from '../services/notificationService'
 import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
+import { isOfficialUser } from '../services/authService'
 import './Notifications.css'
 
 const RISK_FILTERS = ['Todas', 'RIESGO ALTO', 'RIESGO MEDIO', 'RIESGO BAJO']
 
 export default function Notifications() {
   const { addToast } = useToast()
+  const isOfficial = isOfficialUser()
   const [notifications, setNotifications] = useState(getNotifications())
   const [riskFilter, setRiskFilter] = useState('Todas')
   const [showPreferences, setShowPreferences] = useState(false)
@@ -239,8 +241,9 @@ export default function Notifications() {
         </div>
       )}
 
-      <div className="alerts-main-grid">
-        {/* Formulario para emitir nueva alerta */}
+      <div className="alerts-main-grid" style={!isOfficial ? { gridTemplateColumns: '1fr' } : undefined}>
+        {/* Formulario para emitir nueva alerta (solo administradores) */}
+        {isOfficial && (
         <section className="alerts-composer-card">
           <div className="alerts-card-title">
             <BellRing size={18} className="text-blue" />
@@ -323,6 +326,7 @@ export default function Notifications() {
             </button>
           </form>
         </section>
+        )}
 
         {/* Lista en vivo de alertas emitidas */}
         <section className="alerts-feed-card">
@@ -370,14 +374,16 @@ export default function Notifications() {
                       <span className="alert-time">
                         <Clock size={12} /> {item.time || item.date || 'Reciente'}
                       </span>
-                      <button
-                        type="button"
-                        className="btn-dismiss-alert"
-                        onClick={() => handleDismiss(item.id)}
-                        title="Descartar alerta"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {isOfficial && (
+                        <button
+                          type="button"
+                          className="btn-dismiss-alert"
+                          onClick={() => handleDismiss(item.id)}
+                          title="Descartar alerta"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
 
                     <h3>{item.title}</h3>
