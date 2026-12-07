@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Map, PlusCircle, ClipboardList, Bell, Building2, Palette, Lock, LogOut, UserCheck, Settings, Search, Newspaper, Menu, X } from 'lucide-react'
 import { THEMES, getCurrentTheme, applyTheme } from '../services/themeService'
-import { isAuthenticated, getCurrentOfficial, logout, resolveAvatarUrl } from '../services/authService'
+import { isAuthenticated, isOfficialUser, getCurrentOfficial, logout, resolveAvatarUrl } from '../services/authService'
 import ProfileModal from './ProfileModal'
 import './Navbar.css'
 
@@ -11,6 +11,7 @@ export default function Navbar() {
   const navigate = useNavigate()
   const [currentTheme, setCurrentTheme] = useState(getCurrentTheme())
   const isAuth = isAuthenticated()
+  const isOfficial = isOfficialUser()
   const [official, setOfficial] = useState(isAuth ? getCurrentOfficial() : null)
   const [showProfileModal, setShowProfileModal] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -96,11 +97,13 @@ export default function Navbar() {
                     <Newspaper size={15} className="nav-icon" /> Noticias
                   </Link>
                 </li>
-                <li>
-                  <Link to="/admin" className={location.pathname === '/admin' ? 'active' : ''}>
-                    <Building2 size={15} className="nav-icon" /> Gestión Municipal
-                  </Link>
-                </li>
+                {isOfficial && (
+                  <li>
+                    <Link to="/admin" className={location.pathname === '/admin' ? 'active' : ''}>
+                      <Building2 size={15} className="nav-icon" /> Gestión Municipal
+                    </Link>
+                  </li>
+                )}
               </ul>
 
               <button

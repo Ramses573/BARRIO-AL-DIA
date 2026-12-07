@@ -29,23 +29,23 @@
 }
 
 .alerts-live-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: #dc2626;
-  animation: alertsLivePulse 1.3s ease-in-out infinite;
+  animation: alertsLivePulse 0.95s ease-in-out infinite;
 }
 
 @keyframes alertsLivePulse {
   0%, 100% {
     opacity: 1;
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
   }
   50% {
-    opacity: 0.35;
-    transform: scale(0.85);
-    box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+    opacity: 0.12;
+    transform: scale(1.25);
+    box-shadow: 0 0 0 7px rgba(220, 38, 38, 0);
   }
 }
 

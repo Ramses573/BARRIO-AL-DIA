@@ -19,7 +19,7 @@ import {
   CheckCheck
 } from 'lucide-react'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
-import { isAuthenticated, getCurrentOfficial } from '../services/authService'
+import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
 import { getAllTrackableTickets, fetchIncidentsFromApi } from '../services/incidentService'
 import { useToast } from './Toast'
 import './CommunityChatWidget.css'
@@ -27,6 +27,7 @@ import './CommunityChatWidget.css'
 export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const { addToast } = useToast()
   const isAuth = isAuthenticated()
+  const isOfficial = isOfficialUser()
   const currentOfficial = isAuth ? getCurrentOfficial() : null
 
   const [isOpen, setIsOpen] = useState(false)
@@ -35,8 +36,8 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
   const [allTickets, setAllTickets] = useState([])
-  const senderRole = isAuth ? 'Cuadrilla Municipal' : 'Ciudadano'
-  const senderName = isAuth ? (currentOfficial?.fullName || 'Funcionario') : 'Ramsés Solano Calvo'
+  const senderRole = isOfficial ? 'Cuadrilla Municipal' : 'Ciudadano'
+  const senderName = isAuth ? (currentOfficial?.fullName || (isOfficial ? 'Funcionario' : 'Vecino Comunitario')) : 'Ramsés Solano Calvo'
 
   // Estados de grabación de audio
   const [isRecording, setIsRecording] = useState(false)
@@ -508,7 +509,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
                 value={ticketCode}
                 onChange={(e) => setTicketCode(e.target.value)}
               >
-                {isAuth && (
+                {isOfficial && (
                   <optgroup label="🛡️ Sala Privada">
                     <option value="ADMIN-ONLY">🛡️ Chat Interno de Administradores</option>
                   </optgroup>

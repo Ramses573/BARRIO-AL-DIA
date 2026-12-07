@@ -20,12 +20,12 @@ import {
   Trash2
 } from 'lucide-react'
 import { fetchNewsFromApi, getNews, createNews, deleteNews } from '../services/newsService'
-import { isAuthenticated, getCurrentOfficial } from '../services/authService'
+import { isOfficialUser, getCurrentOfficial } from '../services/authService'
 import './NewsFeed.css'
 
 export default function NewsFeed() {
   const navigate = useNavigate()
-  const isAdmin = isAuthenticated()
+  const isAdmin = isOfficialUser()
   const currentOfficial = isAdmin ? getCurrentOfficial() : null
   const [news, setNews] = useState(getNews())
   const [isLoading, setIsLoading] = useState(true)

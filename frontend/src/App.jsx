@@ -8,7 +8,7 @@ import CommunityChatWidget from './components/CommunityChatWidget'
 import ThorAssistantWidget from './components/ThorAssistantWidget'
 import IntroVideoOverlay from './components/IntroVideoOverlay'
 import WelcomeModal from './components/WelcomeModal'
-import { isAuthenticated, mustChangePassword } from './services/authService'
+import { isAuthenticated, isOfficialUser, mustChangePassword } from './services/authService'
 import './App.css'
 
 const Home = lazy(() => import('./pages/Home'))
@@ -34,7 +34,7 @@ function RouteFallback() {
   )
 }
 
-function ProtectedRoute({ children, allowTempPassword = false }) {
+function ProtectedRoute({ children, allowTempPassword = false, officialOnly = false }) {
   const isAuth = isAuthenticated()
   const location = useLocation()
 
@@ -44,6 +44,10 @@ function ProtectedRoute({ children, allowTempPassword = false }) {
 
   if (!allowTempPassword && mustChangePassword()) {
     return <Navigate to="/change-password" replace />
+  }
+
+  if (officialOnly && !isOfficialUser()) {
+    return <Navigate to="/" replace />
   }
 
   return children
@@ -72,7 +76,7 @@ export default function App() {
             <Route path="/noticias" element={<ProtectedRoute><NewsFeed /></ProtectedRoute>} />
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute officialOnly><AdminDashboard /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </Suspense>
