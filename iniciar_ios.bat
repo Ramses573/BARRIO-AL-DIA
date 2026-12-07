@@ -41,10 +41,10 @@ sqllocaldb start MSSQLLocalDB >nul 2>&1
 powershell -NoProfile -Command "$c = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue; if ($c) { exit 0 } else { exit 1 }"
 if errorlevel 1 (
   echo [INFO] Compilando y levantando Backend .NET 9...
-  dotnet build backend\BarrioAlDia.Api\BarrioAlDia.Api.csproj -c Debug --no-restore
+  dotnet build backend\BarrioAlDia.Api\BarrioAlDia.Api.csproj -c Debug
   set ASPNETCORE_ENVIRONMENT=Development
   start /b cmd /c "dotnet backend\BarrioAlDia.Api\bin\Debug\net9.0\BarrioAlDia.Api.dll --urls http://0.0.0.0:5000 > backend.log 2>&1"
-  timeout /t 3 /nobreak >nul
+  powershell -NoProfile -Command "for ($i=0; $i -lt 30; $i++) { try { $res = Invoke-RestMethod -Uri http://localhost:5000/api/health -TimeoutSec 1 -ErrorAction Stop; if ($res.status -eq 'Healthy') { exit 0 } } catch {}; Start-Sleep -Milliseconds 400 }; exit 0" >nul 2>&1
 ) else (
   echo [OK] Backend ya esta escuchando en puerto 5000.
 )
@@ -55,7 +55,8 @@ if not errorlevel 1 (
   start /b cmd /c "tailscale funnel --bg 5000 >nul 2>&1"
 )
 
-echo [5/5] Iniciando Expo Metro en modo Tunnel para iPhone (Expo Go)...
+echo [5/5] Liberando puerto 8081 e iniciando Expo Metro en modo Tunnel para iPhone (Expo Go)...
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
 echo Escanea el codigo QR con la Camara de tu iPhone.
 echo.
 pushd mobile
