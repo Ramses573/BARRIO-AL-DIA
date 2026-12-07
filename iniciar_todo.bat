@@ -25,7 +25,7 @@ if not exist "mobile\node_modules\" (
 
 echo [3/6] Liberando puertos 3000 (Web), 5000 (API) y 8081 (Metro)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 3000, 5000, 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
-powershell -NoProfile -Command "$project = (Get-Location).Path; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -gt 0 -and $_.Name -in @('node.exe','dotnet.exe') -and ($_.CommandLine -like ('*' + $project + '*') -or ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -like '*BarrioAlDia.Api*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+powershell -NoProfile -Command "$project = (Get-Location).Path; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -gt 0 -and $_.ProcessId -ne $PID -and ( ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -like '*BarrioAlDia.Api*') -or ($_.Name -eq 'node.exe' -and $_.CommandLine -like ('*' + $project + '*') -and ($_.CommandLine -like '*vite*' -or $_.CommandLine -like '*expo*' -or $_.CommandLine -like '*metro*' -or $_.CommandLine -like '*ngrok*') -and $_.CommandLine -notlike '*antigravity*' -and $_.CommandLine -notlike '*deepseek*' -and $_.CommandLine -notlike '*.gemini*' -and $_.CommandLine -notlike '*mcp*') -or ($_.Name -eq 'ngrok.exe' -and $_.CommandLine -like '*expo*') ) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 
 :: Detectar IP de red local limpia
 set LAN_IP=192.168.0.4
@@ -48,7 +48,7 @@ if errorlevel 1 (
 
 echo [4/6] Iniciando Backend .NET 9 API (Puerto 5000 en 0.0.0.0)...
 echo [INFO] Compilando Backend .NET 9...
-dotnet build backend\BarrioAlDia.Api\BarrioAlDia.Api.csproj -c Debug --no-restore
+dotnet build backend\BarrioAlDia.Api\BarrioAlDia.Api.csproj -c Debug
 set ASPNETCORE_ENVIRONMENT=Development
 start /b cmd /c "dotnet backend\BarrioAlDia.Api\bin\Debug\net9.0\BarrioAlDia.Api.dll --urls http://0.0.0.0:5000 > backend.log 2>&1"
 

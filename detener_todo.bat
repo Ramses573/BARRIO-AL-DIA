@@ -10,6 +10,7 @@ cd /d "%~dp0"
 
 echo [1/3] Cerrando ventanas y procesos de Barrio al Dia...
 taskkill /F /FI "WINDOWTITLE eq BARRIO_AL_DIA_TODO*" >nul 2>&1
+taskkill /F /FI "WINDOWTITLE eq BarrioAlDia - Modo iOS*" >nul 2>&1
 
 echo [2/3] Liberando puertos 3000 (Web), 5000 (API) y 8081 (Metro)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 3000, 5000, 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
