@@ -231,10 +231,25 @@
   color: #ffffff;
 }
 
+@keyframes pillDotPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  50% {
+    opacity: 0.38;
+    transform: scale(1.22);
+    box-shadow: 0 0 6px 1px currentColor;
+  }
+}
+
 .pill-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  flex-shrink: 0;
+  animation: pillDotPulse 1.5s ease-in-out infinite;
 }
 
 /* Filtro Temporal */
