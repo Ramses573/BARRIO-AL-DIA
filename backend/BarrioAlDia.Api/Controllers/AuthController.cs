@@ -616,23 +616,18 @@ public class AuthController : ControllerBase
         needsRehash = false;
         if (string.IsNullOrEmpty(official.PasswordHash)) return false;
 
-        if (official.PasswordHash.StartsWith("AQAAAA", StringComparison.Ordinal))
+        if (!official.PasswordHash.StartsWith("AQAAAA", StringComparison.Ordinal))
         {
-            var result = _passwordHasher.VerifyHashedPassword(official, official.PasswordHash, password);
-            if (result == PasswordVerificationResult.SuccessRehashNeeded)
-            {
-                needsRehash = true;
-                return true;
-            }
-            return result == PasswordVerificationResult.Success;
+            return false;
         }
 
-        if (official.PasswordHash == password)
+        var result = _passwordHasher.VerifyHashedPassword(official, official.PasswordHash, password);
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
             needsRehash = true;
             return true;
         }
-        return false;
+        return result == PasswordVerificationResult.Success;
     }
 
     private string GenerateJwtToken(Models.OfficialUser official)
