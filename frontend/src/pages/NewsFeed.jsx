@@ -56,6 +56,10 @@ export default function NewsFeed() {
       addToast('Inicia sesión para reaccionar a las noticias.', 'info')
       return
     }
+    if (isAdmin) {
+      addToast('Solo los vecinos pueden reaccionar; como administrador visualizas el conteo ciudadano.', 'info')
+      return
+    }
     try {
       const res = await reactToNews(articleId, reactionType)
       setNews(prev => prev.map(n => n.id === articleId

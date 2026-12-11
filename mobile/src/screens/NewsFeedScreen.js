@@ -68,6 +68,10 @@ export default function NewsFeedScreen() {
       Alert.alert('Inicia sesión', 'Inicia sesión para reaccionar a las noticias.')
       return
     }
+    if (isAdmin) {
+      Alert.alert('Solo vecinos', 'Los administradores solo visualizan el conteo de reacciones vecinales.')
+      return
+    }
     try {
       const res = await reactToNews(articleId, reactionType)
       if (!res) return

@@ -160,6 +160,38 @@ export default function AdminDashboard() {
     addToast(`Exportados ${filtered.length} reportes a CSV`, 'success')
   }
 
+  const detectCantonKey = (inc) => {
+    const l = (inc?.location || '').toLowerCase()
+    if (l.includes('turrialba') || l.includes('el mora') || l.includes('la suiza')) return 'turrialba'
+    if (l.includes('tarrazú') || l.includes('tarrazu') || l.includes('san marcos') || l.includes('marcos')) return 'tarrazu'
+    if (l.includes('cartago') || l.includes('san blas') || l.includes('carmen') || l.includes('dique')) return 'cartago'
+
+    const lat = Number(inc?.lat)
+    const lng = Number(inc?.lng)
+    if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      const centers = [
+        { key: 'cartago', lat: 9.8644, lng: -83.9194 },
+        { key: 'turrialba', lat: 9.9056, lng: -83.6836 },
+        { key: 'tarrazu', lat: 9.6594, lng: -84.0222 }
+      ]
+      let nearest = centers[0]
+      let minDist = Infinity
+      for (const c of centers) {
+        const d = (lat - c.lat) ** 2 + (lng - c.lng) ** 2
+        if (d < minDist) {
+          minDist = d
+          nearest = c
+        }
+      }
+      return nearest.key
+    }
+
+    const code = (inc?.ticketCode || '').toUpperCase()
+    if (code.includes('-TURR-')) return 'turrialba'
+    if (code.includes('-TARZ-')) return 'tarrazu'
+    return 'cartago'
+  }
+
   // Filter logic
   const filtered = incidents.filter(inc => {
     const locLower = (inc.location || '').toLowerCase()
@@ -173,11 +205,8 @@ export default function AdminDashboard() {
       descLower.includes(query) ||
       String(inc.id) === query
 
-    const matchesCanton =
-      selectedCanton === 'todos' ||
-      (selectedCanton === 'cartago' && (locLower.includes('cartago') || locLower.includes('san blas') || locLower.includes('carmen') || locLower.includes('dique'))) ||
-      (selectedCanton === 'turrialba' && locLower.includes('turrialba')) ||
-      (selectedCanton === 'tarrazu' && (locLower.includes('tarrazú') || locLower.includes('tarrazu') || locLower.includes('marcos')))
+    const cantonKey = detectCantonKey(inc)
+    const matchesCanton = selectedCanton === 'todos' || selectedCanton === cantonKey
 
     const matchesStatus = selectedStatus === 'todos' || inc.status === selectedStatus
     return matchesSearch && matchesCanton && matchesStatus
@@ -191,15 +220,9 @@ export default function AdminDashboard() {
   const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : 0
 
   // Distribución Cantonal para el gráfico analítico
-  const cartagoCount = incidents.filter(i => {
-    const l = (i.location || '').toLowerCase()
-    return l.includes('cartago') || l.includes('san blas') || l.includes('carmen')
-  }).length
-  const turrialbaCount = incidents.filter(i => (i.location || '').toLowerCase().includes('turrialba')).length
-  const tarrazuCount = incidents.filter(i => {
-    const l = (i.location || '').toLowerCase()
-    return l.includes('tarrazú') || l.includes('tarrazu') || l.includes('marcos')
-  }).length
+  const cartagoCount = incidents.filter(i => detectCantonKey(i) === 'cartago').length
+  const turrialbaCount = incidents.filter(i => detectCantonKey(i) === 'turrialba').length
+  const tarrazuCount = incidents.filter(i => detectCantonKey(i) === 'tarrazu').length
 
   // Categorías de incidencias
   const categoryStats = [
