@@ -148,15 +148,31 @@ if (!Directory.Exists(avatarsPath))
 var contentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 contentTypeProvider.Mappings[".m4a"] = "audio/mp4";
 contentTypeProvider.Mappings[".mp4"] = "video/mp4";
-contentTypeProvider.Mappings[".webm"] = "audio/webm";
+contentTypeProvider.Mappings[".m4v"] = "video/mp4";
+contentTypeProvider.Mappings[".mov"] = "video/quicktime";
+contentTypeProvider.Mappings[".mkv"] = "video/x-matroska";
+contentTypeProvider.Mappings[".avi"] = "video/x-msvideo";
+contentTypeProvider.Mappings[".3gp"] = "video/3gpp";
+contentTypeProvider.Mappings[".wmv"] = "video/x-ms-wmv";
+contentTypeProvider.Mappings[".webm"] = "video/webm";
+contentTypeProvider.Mappings[".m4a"] = "audio/mp4";
+contentTypeProvider.Mappings[".aac"] = "audio/aac";
+contentTypeProvider.Mappings[".opus"] = "audio/opus";
+contentTypeProvider.Mappings[".flac"] = "audio/flac";
+contentTypeProvider.Mappings[".amr"] = "audio/amr";
+contentTypeProvider.Mappings[".caf"] = "audio/x-caf";
 contentTypeProvider.Mappings[".wav"] = "audio/wav";
 contentTypeProvider.Mappings[".ogg"] = "audio/ogg";
 contentTypeProvider.Mappings[".mp3"] = "audio/mpeg";
+contentTypeProvider.Mappings[".heic"] = "image/heic";
+contentTypeProvider.Mappings[".heif"] = "image/heif";
+contentTypeProvider.Mappings[".avif"] = "image/avif";
 
 app.UseStaticFiles(new StaticFileOptions
 {
     ContentTypeProvider = contentTypeProvider,
-    ServeUnknownFileTypes = false,
+    ServeUnknownFileTypes = true,
+    DefaultContentType = "application/octet-stream",
     OnPrepareResponse = ctx =>
     {
         ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = "*";
