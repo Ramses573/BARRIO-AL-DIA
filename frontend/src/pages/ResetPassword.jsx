@@ -114,6 +114,7 @@ export default function ResetPassword() {
                 id="reset-email"
                 type="text"
                 value={email}
+                placeholder="Ej. usuario@gmail.com o marco.solano"
                 onChange={(e) => setEmail(e.target.value)}                required
               />
             </div>
@@ -138,6 +139,7 @@ export default function ResetPassword() {
                 id="reset-email-2"
                 type="email"
                 value={email}
+                placeholder="Ej. usuario@gmail.com o marco.solano"
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
