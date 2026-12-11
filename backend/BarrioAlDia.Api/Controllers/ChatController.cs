@@ -30,7 +30,7 @@ public class ChatController : ControllerBase
     private async Task<bool> CanAccessTicketChannelAsync(string? rawTicketCode)
     {
         var code = (rawTicketCode ?? "GENERAL").Trim().ToUpperInvariant();
-        if (code == "GENERAL") return true;
+        if (code == "GENERAL" || code.StartsWith("EMERGENCIA-", StringComparison.Ordinal)) return true;
         if (IsAdminChannel(code)) return IsOfficialUser();
         if (IsOfficialUser()) return true;
         if (User?.Identity?.IsAuthenticated != true) return false;
