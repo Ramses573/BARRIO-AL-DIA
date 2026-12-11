@@ -40,7 +40,8 @@ if not exist "%ANDROID_DIR%\mobile\package.json" (
   )
 ) else (
   pushd "%ANDROID_DIR%"
-  git pull --ff-only origin main >nul 2>&1
+  git fetch origin main >nul 2>&1
+  git checkout -f origin/main >nul 2>&1
   popd
 )
 
