@@ -213,6 +213,10 @@ export const addIncident = async (newIncident) => {
       gpsAccuracy: createdItem.gpsAccuracy,
       reporterName: createdItem.isAnonymous ? null : createdItem.reporterName,
       ticketCode: createdItem.ticketCode,
+      photo: typeof createdItem.photo === 'string' && !createdItem.photo.startsWith('file://') ? createdItem.photo : null,
+      photos: Array.isArray(createdItem.photos)
+        ? createdItem.photos.filter(p => p?.preview && !String(p.preview).startsWith('file://'))
+        : [],
       video: createdItem.video ? (typeof createdItem.video === 'string' ? createdItem.video : (createdItem.video.uri || createdItem.video.name)) : null
     })
   } catch {

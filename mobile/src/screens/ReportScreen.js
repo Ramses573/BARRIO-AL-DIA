@@ -227,8 +227,8 @@ export default function ReportScreen({ navigation, route }) {
           return
         }
         const result = await ImagePicker.launchCameraAsync({
-          quality: 0.85,
-          allowsEditing: true
+          mediaTypes: ['images'],
+          quality: 0.8
         })
         if (!result.canceled && result.assets && result.assets.length > 0) {
           const compressedUri = await compressPickedPhoto(result.assets[0].uri)
@@ -241,8 +241,8 @@ export default function ReportScreen({ navigation, route }) {
           return
         }
         const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          quality: 0.85,
+          mediaTypes: ['images'],
+          quality: 0.8,
           allowsMultipleSelection: false
         })
         if (!result.canceled && result.assets && result.assets.length > 0) {
@@ -250,8 +250,8 @@ export default function ReportScreen({ navigation, route }) {
           setPhotos(prev => [...prev, { uri: compressedUri, id: Date.now() + Math.random() }])
         }
       }
-    } catch {
-      Alert.alert('Error', 'No se pudo cargar la imagen seleccionada.')
+    } catch (err) {
+      Alert.alert('Error', err?.message ? `No se pudo cargar la imagen: ${err.message}` : 'No se pudo cargar la imagen seleccionada.')
     }
   }
 
