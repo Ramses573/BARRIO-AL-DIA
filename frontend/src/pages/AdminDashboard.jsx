@@ -72,7 +72,7 @@ export default function AdminDashboard() {
           ? selectedEntity
           : (activeOfficial?.entity || `Municipalidad de ${canton}`),
         isUrgent: item.urgency === 'Riesgo Alto' || item.urgency === 'Alta',
-        imageUrl: item.photos?.[0]?.photoUrl || item.photoUrl || null,
+        imageUrl: item.image || item.photos?.[0]?.preview || item.photo || null,
         lat: item.lat,
         lng: item.lng
       })

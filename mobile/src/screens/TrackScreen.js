@@ -15,7 +15,8 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useAppTheme } from '../theme/colors'
-import { getIncidentByTicket, getAllTrackableTickets } from '../services/incidentService'
+import { getIncidentByTicket, getMyChatTickets } from '../services/incidentService'
+import { getCurrentUser } from '../services/authService'
 import { getWebMapUrl } from '../config'
 
 const STAGES = [
@@ -48,12 +49,13 @@ export default function TrackScreen({ route, navigation }) {
 
   const loadInitialData = async () => {
     try {
-      const list = await getAllTrackableTickets()
+      const user = await getCurrentUser()
+      const list = await getMyChatTickets(user)
       setAllTickets(list)
       const codeToSearch = initialCode || (list[0] ? list[0].ticketCode : '')
       setTicketInput(codeToSearch)
       if (codeToSearch) {
-        searchTicket(codeToSearch)
+        searchTicket(codeToSearch, user)
       }
     } catch {
       if (initialCode) {
@@ -62,7 +64,7 @@ export default function TrackScreen({ route, navigation }) {
     }
   }
 
-  const searchTicket = async (codeToSearch) => {
+  const searchTicket = async (codeToSearch, userOverride = null) => {
     const code = (codeToSearch || ticketInput).trim().toUpperCase()
     if (!code) {
       Alert.alert('Código requerido', 'Ingresa un código de ticket como TKT-CART-5821')
@@ -71,7 +73,8 @@ export default function TrackScreen({ route, navigation }) {
 
     setLoading(true)
     try {
-      const found = await getIncidentByTicket(code)
+      const user = userOverride || await getCurrentUser()
+      const found = await getIncidentByTicket(code, user)
       if (found) {
         setIncident(found)
       } else {

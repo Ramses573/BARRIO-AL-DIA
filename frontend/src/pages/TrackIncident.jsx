@@ -19,7 +19,7 @@ import {
   ChevronRight,
   User
 } from 'lucide-react'
-import { getAllTrackableTickets, getIncidentByTicketCode, fetchIncidentsFromApi } from '../services/incidentService'
+import { fetchMyChatTickets } from '../services/incidentService'
 import { useToast } from '../components/Toast'
 import './TrackIncident.css'
 
@@ -28,36 +28,31 @@ export default function TrackIncident() {
   const { code: paramCode } = useParams()
   const { addToast } = useToast()
 
-  const [ticketsList, setTicketsList] = useState(getAllTrackableTickets())
-  const initialCode = paramCode || searchParams.get('code') || (ticketsList[0] ? (ticketsList[0].ticketCode || String(ticketsList[0].id)) : '')
+  const [ticketsList, setTicketsList] = useState([])
+  const initialCode = paramCode || searchParams.get('code') || ''
   const [ticketInput, setTicketInput] = useState(initialCode)
   const [ticketData, setTicketData] = useState(null)
   const [hasSearched, setHasSearched] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
 
-  // Sincronizar tickets desde la API de .NET 9
+  // Sincronizar solo los tickets permitidos para el usuario (admin ve todos, vecino solo los suyos)
   useEffect(() => {
-    fetchIncidentsFromApi().then(apiData => {
-      if (Array.isArray(apiData) && apiData.length) {
-        const full = getAllTrackableTickets()
-        setTicketsList(full)
-        if (!ticketInput && full[0]) {
-          const firstCode = full[0].ticketCode || String(full[0].id)
-          setTicketInput(firstCode)
-          handleSearch(firstCode)
-        }
+    fetchMyChatTickets().then(myTickets => {
+      const list = Array.isArray(myTickets) ? myTickets : []
+      setTicketsList(list)
+      const code = initialCode || (list[0] ? (list[0].ticketCode || String(list[0].id)) : '')
+      if (code) {
+        setTicketInput(code)
+        const cleaned = code.trim().toUpperCase()
+        const match = list.find(item =>
+          (item.ticketCode && item.ticketCode.toUpperCase() === cleaned) ||
+          String(item.id) === cleaned
+        )
+        setHasSearched(true)
+        setTicketData(match || null)
       }
     }).catch(() => {})
-  }, [])
-
-  // Auto-cargar ticket inicial
-  useEffect(() => {
-    const code = initialCode || (ticketsList[0] ? (ticketsList[0].ticketCode || String(ticketsList[0].id)) : '')
-    if (code) {
-      setTicketInput(code)
-      handleSearch(code)
-    }
-  }, [initialCode, ticketsList])
+  }, [initialCode])
 
   const handleSearch = (codeToSearch) => {
     const query = (codeToSearch || ticketInput).trim()
@@ -67,14 +62,18 @@ export default function TrackIncident() {
     }
 
     setHasSearched(true)
-    const result = getIncidentByTicketCode(query)
+    const cleaned = query.toUpperCase()
+    const result = ticketsList.find(item =>
+      (item.ticketCode && item.ticketCode.toUpperCase() === cleaned) ||
+      String(item.id) === cleaned
+    ) || null
 
     if (result) {
       setTicketData(result)
       addToast(`Ticket ${result.ticketCode || '#' + result.id} localizado`, 'success')
     } else {
       setTicketData(null)
-      addToast('No se encontró ningún reporte con ese código.', 'error')
+      addToast('No se encontró ese ticket o pertenece a otro vecino.', 'error')
     }
   }
 
