@@ -55,14 +55,15 @@ if not errorlevel 1 (
   start /b cmd /c "tailscale funnel --bg 5000 >nul 2>&1"
 )
 
-echo [INFO] Abriendo aplicacion Web publica en el navegador...
+echo [INFO] Abriendo aplicacion Web publica y QR del enlace en el navegador...
 start https://madrenzo.tail8f3798.ts.net
+start "" "%~dp0qr_web.html"
 
 echo [5/5] Liberando puerto 8081 e iniciando Expo Metro en modo Tunnel para iPhone (Expo Go)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
 echo Escanea el codigo QR con la Camara de tu iPhone.
 echo.
 pushd mobile
-call npx expo start --tunnel ngrok -c
+call npx expo start --tunnel -c
 popd
 pause
