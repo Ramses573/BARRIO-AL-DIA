@@ -516,9 +516,15 @@ public class IncidentsController : ControllerBase
     }
 
     // POST: api/incidents/5/vote
+    [Authorize]
     [HttpPost("{id:int}/vote")]
     public async Task<IActionResult> VoteIncident(int id, [FromBody] VoteIncidentDto dto)
     {
+        if (string.Equals(User.FindFirstValue("userType"), "Official", StringComparison.OrdinalIgnoreCase))
+        {
+            return StatusCode(403, new { message = "Solo los vecinos pueden respaldar reportes ciudadanos." });
+        }
+
         var incident = await _context.Incidents.FindAsync(id);
         if (incident == null)
         {
