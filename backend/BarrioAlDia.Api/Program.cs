@@ -225,6 +225,15 @@ using (var scope = app.Services.CreateScope())
             IF COL_LENGTH('OfficialUsers', 'MustChangePassword') IS NULL ALTER TABLE OfficialUsers ADD MustChangePassword BIT NOT NULL DEFAULT 0;
             IF COL_LENGTH('NewsArticles', 'IsApproved') IS NULL ALTER TABLE NewsArticles ADD IsApproved BIT NOT NULL DEFAULT 1;
             IF COL_LENGTH('NewsArticles', 'SubmittedBy') IS NULL ALTER TABLE NewsArticles ADD SubmittedBy NVARCHAR(100) NULL;
+            IF OBJECT_ID('NewsReactions', 'U') IS NULL
+            CREATE TABLE NewsReactions (
+                Id INT IDENTITY(1,1) PRIMARY KEY,
+                NewsArticleId INT NOT NULL,
+                Username NVARCHAR(100) NOT NULL,
+                ReactionType NVARCHAR(20) NOT NULL,
+                CreatedAt DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
+                CONSTRAINT FK_NewsReactions_NewsArticles FOREIGN KEY (NewsArticleId) REFERENCES NewsArticles(Id) ON DELETE CASCADE
+            );
         ");
     }
     catch (Exception ex)

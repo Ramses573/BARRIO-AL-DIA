@@ -15,6 +15,7 @@ public class BarrioDbContext : DbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<OfficialUser> OfficialUsers => Set<OfficialUser>();
     public DbSet<NewsArticle> NewsArticles => Set<NewsArticle>();
+    public DbSet<NewsReaction> NewsReactions => Set<NewsReaction>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
