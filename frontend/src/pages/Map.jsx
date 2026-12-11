@@ -98,8 +98,15 @@ export default function Map() {
     const map = L.map(mapContainerRef.current, {
       center: [initialLat, initialLng],
       zoom: initialZoom,
-      scrollWheelZoom: true,
+      scrollWheelZoom: false,
     })
+
+    // Activar zoom con rueda solo al hacer clic/interactuar dentro del mapa y desactivar al salir
+    const mapEl = mapContainerRef.current
+    const enableWheelZoom = () => map.scrollWheelZoom.enable()
+    const disableWheelZoom = () => map.scrollWheelZoom.disable()
+    mapEl.addEventListener('mousedown', enableWheelZoom)
+    mapEl.addEventListener('mouseleave', disableWheelZoom)
 
     // 1. Google Maps Calles Oficial (HD 2x)
     const googleStreets = L.tileLayer(
@@ -268,24 +275,100 @@ export default function Map() {
     })
 
     return () => {
+      mapEl.removeEventListener('mousedown', enableWheelZoom)
+      mapEl.removeEventListener('mouseleave', disableWheelZoom)
       map.remove()
     }
   }, [navigate])
 
-  // Búsqueda de lugares/direcciones en Costa Rica (Nominatim)
+  // Búsqueda de alta precisión en Costa Rica (Coordenadas + Photon OSM + respaldo Nominatim)
   const runPlaceSearch = async (rawQuery) => {
     const q = rawQuery.trim()
-    if (q.length < 3) {
+    if (q.length < 2) {
       setSearchResults([])
       return
     }
+
+    // 1. Soporte directo de coordenadas (ej. "9.8644, -83.9194")
+    const coordMatch = q.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/)
+    if (coordMatch) {
+      const lat = parseFloat(coordMatch[1])
+      const lng = parseFloat(coordMatch[2])
+      if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        setSearchResults([{
+          place_id: `coord-${lat}-${lng}`,
+          lat: String(lat),
+          lon: String(lng),
+          name: `Coordenadas (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+          display_name: 'Ubicación exacta por coordenadas GPS',
+        }])
+        setShowSearchResults(true)
+        return
+      }
+    }
+
     setIsSearching(true)
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cr&accept-language=es&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`
-      const res = await fetch(url)
-      if (!res.ok) throw new Error('Error de búsqueda')
-      const data = await res.json()
-      setSearchResults(Array.isArray(data) ? data : [])
+      const center = mapInstanceRef.current?.getCenter() || { lat: 9.8644, lng: -83.9194 }
+      const merged = []
+      const seen = new Set()
+
+      // 2. Photon (búsqueda difusa rápida priorizada por ubicación actual en CR)
+      try {
+        const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${center.lat.toFixed(4)}&lon=${center.lng.toFixed(4)}&limit=10`
+        const pRes = await fetch(photonUrl)
+        if (pRes.ok) {
+          const pData = await pRes.json()
+          const features = Array.isArray(pData?.features) ? pData.features : []
+          for (const f of features) {
+            const props = f.properties || {}
+            if (props.countrycode && props.countrycode.toUpperCase() !== 'CR') continue
+            const [lon, lat] = f.geometry?.coordinates || []
+            if (lat == null || lon == null) continue
+            const title = props.name || props.street || props.locality || props.city || props.county || 'Ubicación'
+            const subtitleParts = [props.street, props.locality || props.district, props.city || props.county, props.state]
+              .filter(Boolean)
+              .filter((v, i, arr) => arr.indexOf(v) === i && v !== title)
+            const key = `${title.toLowerCase()}-${lat.toFixed(3)}-${lon.toFixed(3)}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            merged.push({
+              place_id: `ph-${props.osm_id || key}`,
+              lat: String(lat),
+              lon: String(lon),
+              name: title,
+              display_name: subtitleParts.join(', ') || 'Costa Rica',
+              extent: props.extent,
+            })
+          }
+        }
+      } catch {
+        // Continuar con Nominatim si Photon falla
+      }
+
+      // 3. Respaldo/complemento Nominatim si hay pocos resultados
+      if (merged.length < 4) {
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cr&viewbox=-85.95,11.22,-82.55,8.03&accept-language=es&limit=6&addressdetails=1&dedupe=1&q=${encodeURIComponent(q)}`
+          const nRes = await fetch(nomUrl)
+          if (nRes.ok) {
+            const nData = await nRes.json()
+            for (const item of (Array.isArray(nData) ? nData : [])) {
+              const title = item.name || item.display_name?.split(',')[0] || 'Ubicación'
+              const latNum = parseFloat(item.lat)
+              const lonNum = parseFloat(item.lon)
+              const key = `${title.toLowerCase()}-${latNum.toFixed(3)}-${lonNum.toFixed(3)}`
+              if (seen.has(key)) continue
+              seen.add(key)
+              merged.push(item)
+            }
+          }
+        } catch {
+          // Ignorar error de respaldo
+        }
+      }
+
+      setSearchResults(merged.slice(0, 7))
       setShowSearchResults(true)
     } catch {
       setSearchResults([])
