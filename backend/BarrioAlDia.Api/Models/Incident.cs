@@ -55,6 +55,9 @@ public class Incident
     [MaxLength(150)]
     public string? ReporterName { get; set; }
 
+    [MaxLength(100)]
+    public string? ReporterUsername { get; set; }
+
     [MaxLength(500)]
     public string? Video { get; set; }
 
