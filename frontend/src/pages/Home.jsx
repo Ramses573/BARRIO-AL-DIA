@@ -277,7 +277,11 @@ export default function Home() {
         <div className="hero-top-meta">
           <span className="hero-pill-badge">
             <span className="badge-pulse"></span>
-            Cartago • Turrialba • Tarrazú
+            Cartago
+            <span className="badge-pulse badge-pulse--delay-1"></span>
+            Turrialba
+            <span className="badge-pulse badge-pulse--delay-2"></span>
+            Tarrazú
           </span>
           <span className="hero-academic-tag">CUC Emprendedores TI-155</span>
         </div>
