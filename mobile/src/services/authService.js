@@ -256,6 +256,7 @@ export const logout = async () => {
   try {
     await AsyncStorage.removeItem(TOKEN_KEY)
     await AsyncStorage.removeItem(USER_KEY)
+    DeviceEventEmitter.emit('barrio:replay-intro')
   } catch {
     // Ignorar
   }

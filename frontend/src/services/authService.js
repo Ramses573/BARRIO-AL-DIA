@@ -255,6 +255,12 @@ export const logout = () => {
     store.removeItem(TOKEN_KEY)
     store.removeItem(OFFICIAL_KEY)
   }
+  try {
+    sessionStorage.removeItem('barrio_intro_seen')
+    window.dispatchEvent(new CustomEvent('barrio:replay-intro'))
+  } catch {
+    // ignore
+  }
 }
 
 export const getCurrentOfficial = () => {
