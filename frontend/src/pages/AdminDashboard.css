@@ -1113,8 +1113,9 @@
 }
 
 .btn-admin-cancel-modal {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--bg-subtle, #e2e8f0);
+  color: var(--text-main, #1e293b);
+  border: 1px solid var(--border-color, #cbd5e1);
 }
 
 .btn-admin-confirm-wipe {
