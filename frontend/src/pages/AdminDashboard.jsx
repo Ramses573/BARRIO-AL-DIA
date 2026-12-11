@@ -274,6 +274,19 @@ export default function AdminDashboard() {
     { name: 'Inseguridad', color: '#4f46e5', count: incidents.filter(i => i.category === 'Inseguridad').length }
   ]
 
+  const getRoleColor = (role = '') => {
+    const normalized = role.toLowerCase()
+    if (normalized.includes('director') || normalized.includes('jefe') || normalized.includes('gerente')) return '#a855f7'
+    if (normalized.includes('coordinador')) return '#0ea5e9'
+    if (normalized.includes('inspector') || normalized.includes('infraestructura') || normalized.includes('vial')) return '#f59e0b'
+    if (normalized.includes('emergencia') || normalized.includes('bombero') || normalized.includes('cruz roja')) return '#ef4444'
+    if (normalized.includes('seguridad') || normalized.includes('polic')) return '#3b82f6'
+    if (normalized.includes('técnico') || normalized.includes('tecnico') || normalized.includes('ingenier')) return '#10b981'
+    return '#38bdf8'
+  }
+
+  const roleColor = getRoleColor(activeOfficial?.role)
+
   return (
     <div className="admin-container">
       {/* Barra de Funcionario Activo */}
@@ -286,7 +299,14 @@ export default function AdminDashboard() {
           </span>
           <span className="official-identity-text">
             <strong>{activeOfficial?.fullName || activeOfficial?.name || 'Funcionario'}</strong>
-            <span className="official-role-sep">•</span>
+            <span
+              className="official-role-sep"
+              style={{
+                backgroundColor: roleColor,
+                boxShadow: `0 0 0 3px ${roleColor}2e`
+              }}
+              aria-hidden="true"
+            ></span>
             <span className="official-role-text">{activeOfficial?.role || 'Gestión Municipal'}</span>
           </span>
           <span className="official-entity-pill">
