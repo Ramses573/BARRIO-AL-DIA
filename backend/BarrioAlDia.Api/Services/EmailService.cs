@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
 
 namespace BarrioAlDia.Api.Services;
 
@@ -14,11 +16,7 @@ public class EmailService
         _logger = logger;
     }
 
-    public async Task<bool> SendEmailChangeVerificationAsync(
-        string toEmail,
-        string fullName,
-        string verificationCode,
-        string verificationLink)
+    private async Task<bool> SendMultipartEmailAsync(string toEmail, string subject, string plainText, string htmlBody, string contextLabel)
     {
         var host = _config["Email:Host"] ?? "smtp.gmail.com";
         var port = int.TryParse(_config["Email:Port"], out var parsedPort) ? parsedPort : 587;
@@ -28,7 +26,7 @@ public class EmailService
 
         if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
         {
-            _logger.LogInformation("SMTP no configurado. Se omitió el envío de verificación de cambio de correo a {Email}.", toEmail);
+            _logger.LogInformation("SMTP no configurado. Se omitió el envío ({Context}) a {Email}.", contextLabel, toEmail);
             return false;
         }
 
@@ -41,17 +39,48 @@ public class EmailService
                 Timeout = 10000
             };
 
-            var safeName = WebUtility.HtmlEncode(fullName);
-            var safeEmail = WebUtility.HtmlEncode(toEmail);
-            var safeCode = WebUtility.HtmlEncode(verificationCode);
-            var safeLink = WebUtility.HtmlEncode(verificationLink);
-
             using var message = new MailMessage
             {
-                From = new MailAddress(user, fromName),
-                Subject = "Barrio al Día • Verifica tu nuevo correo electrónico",
-                IsBodyHtml = true,
-                Body = $@"
+                From = new MailAddress(user, fromName, Encoding.UTF8),
+                Subject = subject,
+                SubjectEncoding = Encoding.UTF8,
+                BodyEncoding = Encoding.UTF8
+            };
+            message.To.Add(toEmail);
+            message.ReplyToList.Add(new MailAddress(user, fromName, Encoding.UTF8));
+            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(plainText, Encoding.UTF8, MediaTypeNames.Text.Plain));
+            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
+
+            await client.SendMailAsync(message);
+            _logger.LogInformation("Correo ({Context}) enviado a {Email}.", contextLabel, toEmail);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo enviar el correo ({Context}) a {Email}.", contextLabel, toEmail);
+            return false;
+        }
+    }
+
+    public Task<bool> SendEmailChangeVerificationAsync(
+        string toEmail,
+        string fullName,
+        string verificationCode,
+        string verificationLink)
+    {
+        var safeName = WebUtility.HtmlEncode(fullName);
+        var safeEmail = WebUtility.HtmlEncode(toEmail);
+        var safeCode = WebUtility.HtmlEncode(verificationCode);
+        var safeLink = WebUtility.HtmlEncode(verificationLink);
+
+        var plainText =
+            $"Hola {fullName},\n\n" +
+            $"Solicitaste actualizar tu correo en Barrio al Día a: {toEmail}\n" +
+            $"Código de verificación: {verificationCode}\n\n" +
+            $"También puedes verificarlo abriendo este enlace:\n{verificationLink}\n\n" +
+            "Si no solicitaste este cambio, puedes ignorar este mensaje.";
+
+        var htmlBody = $@"
                 <div style=""font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;"">
                   <h2 style=""color: #0284c7; margin-top: 0;"">Verifica tu nuevo correo en Barrio al Día</h2>
                   <p style=""color: #334155; line-height: 1.6;"">
@@ -68,22 +97,17 @@ public class EmailService
                   <p style=""color: #475569; font-size: 13px; line-height: 1.5;"">
                     Ingresa este código de 6 dígitos en la ventana de tu perfil (Web o App Móvil) o haz clic en el botón de arriba para confirmar tu nuevo correo.
                   </p>
-                </div>"
-            };
-            message.To.Add(toEmail);
+                </div>";
 
-            await client.SendMailAsync(message);
-            _logger.LogInformation("Correo de verificación de cambio enviado a {Email}.", toEmail);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "No se pudo enviar el correo de verificación de cambio a {Email}.", toEmail);
-            return false;
-        }
+        return SendMultipartEmailAsync(
+            toEmail,
+            "Barrio al Día - Verifica tu nuevo correo electrónico",
+            plainText,
+            htmlBody,
+            "verificación de cambio de correo");
     }
 
-    public async Task<bool> SendWelcomeEmailAsync(
+    public Task<bool> SendWelcomeEmailAsync(
         string toEmail,
         string fullName,
         string username,
@@ -92,44 +116,28 @@ public class EmailService
         string tempPassword,
         string verificationLink)
     {
-        var host = _config["Email:Host"] ?? "smtp.gmail.com";
-        var port = int.TryParse(_config["Email:Port"], out var parsedPort) ? parsedPort : 587;
-        var user = _config["Email:User"];
-        var password = _config["Email:Password"];
-        var fromName = _config["Email:FromName"] ?? "Barrio al Día";
+        var roleLabel = string.Equals(userType, "Citizen", StringComparison.OrdinalIgnoreCase)
+            ? "Vecino Comunitario"
+            : "Funcionario Municipal";
 
-        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
-        {
-            _logger.LogInformation("SMTP no configurado. Se omitió el envío de verificación a {Email}.", toEmail);
-            return false;
-        }
+        var safeName = WebUtility.HtmlEncode(fullName);
+        var safeUser = WebUtility.HtmlEncode(username);
+        var safeEmail = WebUtility.HtmlEncode(toEmail);
+        var safeCode = WebUtility.HtmlEncode(verificationCode);
+        var safePass = WebUtility.HtmlEncode(tempPassword);
+        var safeLink = WebUtility.HtmlEncode(verificationLink);
 
-        try
-        {
-            using var client = new SmtpClient(host, port)
-            {
-                EnableSsl = true,
-                Credentials = new NetworkCredential(user, password),
-                Timeout = 10000
-            };
+        var plainText =
+            $"Hola {fullName},\n\n" +
+            $"Tu registro como {roleLabel} en Barrio al Día está casi listo.\n\n" +
+            $"Usuario: {username}\n" +
+            $"Correo: {toEmail}\n" +
+            $"Código de verificación: {verificationCode}\n" +
+            $"Contraseña temporal: {tempPassword}\n\n" +
+            $"Verifica tu cuenta aquí:\n{verificationLink}\n\n" +
+            "Al entrar, el sistema te pedirá crear una nueva contraseña personal.";
 
-            var roleLabel = string.Equals(userType, "Citizen", StringComparison.OrdinalIgnoreCase)
-                ? "Vecino Comunitario"
-                : "Funcionario Municipal";
-
-            var safeName = WebUtility.HtmlEncode(fullName);
-            var safeUser = WebUtility.HtmlEncode(username);
-            var safeEmail = WebUtility.HtmlEncode(toEmail);
-            var safeCode = WebUtility.HtmlEncode(verificationCode);
-            var safePass = WebUtility.HtmlEncode(tempPassword);
-            var safeLink = WebUtility.HtmlEncode(verificationLink);
-
-            using var message = new MailMessage
-            {
-                From = new MailAddress(user, fromName),
-                Subject = "Barrio al Día • Verifica tu cuenta y contraseña temporal",
-                IsBodyHtml = true,
-                Body = $@"
+        var htmlBody = $@"
                 <div style=""font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;"">
                   <h2 style=""color: #0284c7; margin-top: 0;"">Verifica tu cuenta en Barrio al Día</h2>
                   <p style=""color: #334155; line-height: 1.6;"">
@@ -151,60 +159,36 @@ public class EmailService
                     2. Inicia sesión con tu usuario/correo y la <strong>contraseña temporal</strong>.<br/>
                     3. El sistema te pedirá crear una nueva contraseña personal al entrar.
                   </p>
-                </div>"
-            };
-            message.To.Add(toEmail);
+                </div>";
 
-            await client.SendMailAsync(message);
-            _logger.LogInformation("Correo de verificación enviado a {Email}.", toEmail);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "No se pudo enviar el correo de verificación a {Email}.", toEmail);
-            return false;
-        }
+        return SendMultipartEmailAsync(
+            toEmail,
+            "Barrio al Día - Verifica tu cuenta",
+            plainText,
+            htmlBody,
+            "bienvenida y verificación");
     }
 
-    public async Task<bool> SendPasswordResetEmailAsync(
+    public Task<bool> SendPasswordResetEmailAsync(
         string toEmail,
         string fullName,
         string username,
         string resetCode,
         string resetLink)
     {
-        var host = _config["Email:Host"] ?? "smtp.gmail.com";
-        var port = int.TryParse(_config["Email:Port"], out var parsedPort) ? parsedPort : 587;
-        var user = _config["Email:User"];
-        var password = _config["Email:Password"];
-        var fromName = _config["Email:FromName"] ?? "Barrio al Día";
+        var safeName = WebUtility.HtmlEncode(fullName);
+        var safeUser = WebUtility.HtmlEncode(username);
+        var safeCode = WebUtility.HtmlEncode(resetCode);
+        var safeLink = WebUtility.HtmlEncode(resetLink);
 
-        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
-        {
-            _logger.LogInformation("SMTP no configurado. Se omitió el envío de recuperación a {Email}.", toEmail);
-            return false;
-        }
+        var plainText =
+            $"Hola {fullName},\n\n" +
+            $"Recibimos una solicitud para restablecer la contraseña de tu cuenta ({username}) en Barrio al Día.\n" +
+            $"Código de recuperación: {resetCode} (vence en 30 minutos)\n\n" +
+            $"Restablecer contraseña:\n{resetLink}\n\n" +
+            "Si no solicitaste este cambio, puedes ignorar este correo.";
 
-        try
-        {
-            using var client = new SmtpClient(host, port)
-            {
-                EnableSsl = true,
-                Credentials = new NetworkCredential(user, password),
-                Timeout = 10000
-            };
-
-            var safeName = WebUtility.HtmlEncode(fullName);
-            var safeUser = WebUtility.HtmlEncode(username);
-            var safeCode = WebUtility.HtmlEncode(resetCode);
-            var safeLink = WebUtility.HtmlEncode(resetLink);
-
-            using var message = new MailMessage
-            {
-                From = new MailAddress(user, fromName),
-                Subject = "Barrio al Día • Recuperación de contraseña",
-                IsBodyHtml = true,
-                Body = $@"
+        var htmlBody = $@"
                 <div style=""font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;"">
                   <h2 style=""color: #0284c7; margin-top: 0;"">Recuperación de contraseña</h2>
                   <p style=""color: #334155; line-height: 1.6;"">
@@ -222,18 +206,13 @@ public class EmailService
                   <p style=""color: #475569; font-size: 13px; margin-bottom: 0;"">
                     Si no solicitaste este cambio, puedes ignorar este correo.
                   </p>
-                </div>"
-            };
-            message.To.Add(toEmail);
+                </div>";
 
-            await client.SendMailAsync(message);
-            _logger.LogInformation("Correo de recuperación enviado a {Email}.", toEmail);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "No se pudo enviar el correo de recuperación a {Email}.", toEmail);
-            return false;
-        }
+        return SendMultipartEmailAsync(
+            toEmail,
+            "Barrio al Día - Recuperación de contraseña",
+            plainText,
+            htmlBody,
+            "recuperación de contraseña");
     }
 }

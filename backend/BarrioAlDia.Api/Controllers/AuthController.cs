@@ -157,7 +157,7 @@ public class AuthController : ControllerBase
         var resultDto = MapToDto(user);
         if (emailChanged && !string.IsNullOrWhiteSpace(user.VerificationCode))
         {
-            var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
+            var publicWeb = _config["Frontend:PublicUrl"] ?? "https://madrenzo.tail8f3798.ts.net";
             var verificationLink = $"{publicWeb.TrimEnd('/')}/verify?email={Uri.EscapeDataString(user.Email)}&code={user.VerificationCode}";
             var emailSent = await _emailService.SendEmailChangeVerificationAsync(
                 user.Email,
@@ -331,7 +331,7 @@ public class AuthController : ControllerBase
 
         await _context.SaveChangesAsync();
 
-        var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
+        var publicWeb = _config["Frontend:PublicUrl"] ?? "https://madrenzo.tail8f3798.ts.net";
         var verificationLink = $"{publicWeb.TrimEnd('/')}/verify?email={Uri.EscapeDataString(official.Email)}&code={verificationCode}";
 
         var emailSent = await _emailService.SendWelcomeEmailAsync(
@@ -474,7 +474,7 @@ public class AuthController : ControllerBase
         user.VerificationExpiresAt = DateTime.UtcNow.AddMinutes(30);
         await _context.SaveChangesAsync();
 
-        var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
+        var publicWeb = _config["Frontend:PublicUrl"] ?? "https://madrenzo.tail8f3798.ts.net";
         var resetLink = $"{publicWeb.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(user.Email)}&code={resetCode}";
 
         await _emailService.SendPasswordResetEmailAsync(
