@@ -17,7 +17,9 @@ export default function OfflineSyncBanner() {
   const [showReconnected, setShowReconnected] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [canInstall, setCanInstall] = useState(false)
-  const [dismissedInstall, setDismissedInstall] = useState(false)
+  const [dismissedInstall, setDismissedInstall] = useState(() => {
+    try { return window.sessionStorage.getItem('barrio_pwa_dismissed') === '1' } catch { return false }
+  })
 
   useEffect(() => {
     const handleOnline = () => {
@@ -154,7 +156,10 @@ export default function OfflineSyncBanner() {
             <button
               type="button"
               className="btn-pwa-dismiss"
-              onClick={() => setDismissedInstall(true)}
+              onClick={() => {
+                setDismissedInstall(true)
+                try { window.sessionStorage.setItem('barrio_pwa_dismissed', '1') } catch { /* noop */ }
+              }}
               aria-label="Cerrar sugerencia de instalación"
             >
               <X size={14} />
