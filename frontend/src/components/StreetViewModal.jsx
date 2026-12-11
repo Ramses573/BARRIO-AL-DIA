@@ -59,7 +59,9 @@ export default function StreetViewModal({ lat, lng, label = 'Vista Street View 3
             </button>
           </div>
           <span className="sv-mode-hint">
-            Si no hay cobertura 360° en esta calle, cambia a Satélite.
+            {mode === 'streetview'
+              ? 'Algunas calles internas o rurales no tienen Street View de Google. Si aparece en negro, usá Vista Satélite o Abrir aparte.'
+              : 'Vista aérea satelital de alta resolución en las coordenadas exactas.'}
           </span>
         </div>
 

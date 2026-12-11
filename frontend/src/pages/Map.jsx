@@ -12,7 +12,8 @@ import {
   X,
   Layers,
   Crosshair,
-  Clock
+  Clock,
+  Eye
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet.markercluster'
@@ -63,6 +64,8 @@ export default function Map() {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
   const [streetViewTarget, setStreetViewTarget] = useState(null)
+  const [showSvCoverage, setShowSvCoverage] = useState(false)
+  const svCoverageLayerRef = useRef(null)
 
   const getCategoryColor = (cat) => {
     switch (cat) {
@@ -90,33 +93,50 @@ export default function Map() {
       scrollWheelZoom: true,
     })
 
-    // 1. Google Maps Calles Oficial
+    // 1. Google Maps Calles Oficial (HD 2x)
     const googleStreets = L.tileLayer(
-      'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      'https://mt{s}.google.com/vt/lyrs=m&scale=2&hl=es&x={x}&y={y}&z={z}',
       {
         subdomains: ['0', '1', '2', '3'],
         attribution: '&copy; Google Maps • BarrioAlDía',
-        maxZoom: 20,
+        maxZoom: 21,
+        maxNativeZoom: 19,
+        detectRetina: true,
       }
     )
 
     // 2. Google Maps Satélite HD (con nombres de calles y lugares)
     const googleHybrid = L.tileLayer(
-      'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+      'https://mt{s}.google.com/vt/lyrs=y&scale=2&hl=es&x={x}&y={y}&z={z}',
       {
         subdomains: ['0', '1', '2', '3'],
         attribution: '&copy; Google Maps • BarrioAlDía',
-        maxZoom: 20,
+        maxZoom: 21,
+        maxNativeZoom: 19,
+        detectRetina: true,
       }
     )
 
-    // 3. Google Maps Terreno
+    // 3. Google Maps Terreno (HD 2x)
     const googleTerrain = L.tileLayer(
-      'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',
+      'https://mt{s}.google.com/vt/lyrs=p&scale=2&hl=es&x={x}&y={y}&z={z}',
       {
         subdomains: ['0', '1', '2', '3'],
         attribution: '&copy; Google Maps • BarrioAlDía',
-        maxZoom: 20,
+        maxZoom: 21,
+        maxNativeZoom: 19,
+        detectRetina: true,
+      }
+    )
+
+    // 4. Capa de Cobertura Street View (líneas azules de Google)
+    svCoverageLayerRef.current = L.tileLayer(
+      'https://mt{s}.google.com/vt?lyrs=svv&x={x}&y={y}&z={z}',
+      {
+        subdomains: ['0', '1', '2', '3'],
+        maxZoom: 21,
+        maxNativeZoom: 19,
+        opacity: 0.85,
       }
     )
 
@@ -566,6 +586,24 @@ export default function Map() {
                 onClick={() => switchMapStyle('google-terreno')}
               >
                 <Mountain size={13} className="inline-icon" /> Terreno
+              </button>
+              <button
+                className={`btn-layer ${showSvCoverage ? 'active' : ''}`}
+                onClick={() => {
+                  const map = mapInstanceRef.current
+                  const svLayer = svCoverageLayerRef.current
+                  if (!map || !svLayer) return
+                  if (showSvCoverage) {
+                    map.removeLayer(svLayer)
+                    setShowSvCoverage(false)
+                  } else {
+                    svLayer.addTo(map)
+                    setShowSvCoverage(true)
+                  }
+                }}
+                title="Muestra en líneas azules las calles que tienen Street View disponible"
+              >
+                <Eye size={13} className="inline-icon" /> Cobertura Street View
               </button>
             </div>
           </div>
