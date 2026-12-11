@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import {
   StyleSheet,
   Text,
@@ -10,16 +10,15 @@ import {
   Alert,
   Modal,
   Image,
-  ActivityIndicator,
-  Linking
+  ActivityIndicator
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { WebView } from 'react-native-webview'
 import * as Location from 'expo-location'
 import * as ImagePicker from 'expo-image-picker'
 import * as ImageManipulator from 'expo-image-manipulator'
 import { colors, useAppTheme } from '../theme/colors'
 import { addIncident, uploadIncidentPhoto, uploadIncidentVideo } from '../services/incidentService'
-import { getWebMapUrl } from '../config'
 import { getCurrentUser, getRegisteredCitizens } from '../services/authService'
 
 const CATEGORIES = [
@@ -58,6 +57,64 @@ export default function ReportScreen({ navigation, route }) {
   const [currentUser, setCurrentUser] = useState(null)
   const [citizens, setCitizens] = useState([])
   const [showUserModal, setShowUserModal] = useState(false)
+  const [showFullMapModal, setShowFullMapModal] = useState(false)
+  const inlineMapRef = useRef(null)
+  const fullMapRef = useRef(null)
+
+  const syncMapPin = (newLat, newLng) => {
+    const js = `if(window.__movePickerPin){window.__movePickerPin(${newLat},${newLng});}true;`
+    inlineMapRef.current?.injectJavaScript(js)
+    fullMapRef.current?.injectJavaScript(js)
+  }
+
+  const buildPickerMapHtml = (initLat, initLng) => `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #e2e8f0; }
+    .layer-btn {
+      position: absolute; top: 10px; right: 10px; z-index: 999;
+      background: #0f172a; color: #fff; border: none; border-radius: 8px;
+      padding: 6px 10px; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <button class="layer-btn" id="layerToggle">🛰️ Satélite</button>
+  <script>
+    var map = L.map('map', { zoomControl: true }).setView([${initLat}, ${initLng}], 15);
+    var streets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 });
+    var sat = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20 });
+    streets.addTo(map);
+    var isSat = false;
+    document.getElementById('layerToggle').onclick = function() {
+      if (isSat) { map.removeLayer(sat); streets.addTo(map); this.textContent = '🛰️ Satélite'; }
+      else { map.removeLayer(streets); sat.addTo(map); this.textContent = '🗺️ Calles'; }
+      isSat = !isSat;
+    };
+    var marker = L.marker([${initLat}, ${initLng}], { draggable: true }).addTo(map);
+    function sendCoords(la, ln) {
+      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pickLocation', lat: la, lng: ln }));
+    }
+    window.__movePickerPin = function(la, ln) {
+      marker.setLatLng([la, ln]);
+      map.setView([la, ln], 15);
+    };
+    map.on('click', function(e) {
+      marker.setLatLng(e.latlng);
+      sendCoords(e.latlng.lat, e.latlng.lng);
+    });
+    marker.on('dragend', function() {
+      var pos = marker.getLatLng();
+      sendCoords(pos.lat, pos.lng);
+    });
+  </script>
+</body>
+</html>`
 
   useEffect(() => {
     loadUser()
@@ -130,6 +187,7 @@ export default function ReportScreen({ navigation, route }) {
 
       setLat(current.coords.latitude)
       setLng(current.coords.longitude)
+      syncMapPin(current.coords.latitude, current.coords.longitude)
       const acc = Math.round(current.coords.accuracy || 15)
       setGpsAccuracy(acc)
       setLocation(`Coordenadas GPS (${current.coords.latitude.toFixed(4)}, ${current.coords.longitude.toFixed(4)})`)
@@ -432,6 +490,7 @@ export default function ReportScreen({ navigation, route }) {
             onPress={() => {
               setLat(z.lat)
               setLng(z.lng)
+              syncMapPin(z.lat, z.lng)
               setGpsAccuracy(15)
               setLocation(`Sector ${z.name} (${z.lat.toFixed(4)}, ${z.lng.toFixed(4)})`)
             }}
@@ -444,13 +503,94 @@ export default function ReportScreen({ navigation, route }) {
 
         <TouchableOpacity
           style={styles.zoneChipMap}
-          onPress={() => Linking.openURL(getWebMapUrl(lat || 9.8644, lng || -83.9194, location || 'Nuevo Reporte'))}
+          onPress={() => setShowFullMapModal(true)}
           activeOpacity={0.7}
         >
           <Ionicons name="map-outline" size={12} color="#ffffff" />
           <Text style={styles.zoneChipMapText}>Ver Mapa</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Mapa Interactivo de Google Maps embebido */}
+      <View style={{
+        height: 210,
+        borderRadius: 12,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: colors.border,
+        marginTop: 8,
+        marginBottom: 8
+      }}>
+        <WebView
+          ref={inlineMapRef}
+          source={{ html: buildPickerMapHtml(lat || 9.8644, lng || -83.9194) }}
+          style={{ flex: 1 }}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          nestedScrollEnabled={true}
+          onMessage={(event) => {
+            try {
+              const data = JSON.parse(event.nativeEvent.data)
+              if (data.type === 'pickLocation') {
+                const pickedLat = Number(data.lat)
+                const pickedLng = Number(data.lng)
+                setLat(pickedLat)
+                setLng(pickedLng)
+                setGpsAccuracy(10)
+                setLocation(`Ubicación marcada en mapa (${pickedLat.toFixed(4)}, ${pickedLng.toFixed(4)})`)
+              }
+            } catch { /* ignorar */ }
+          }}
+        />
+      </View>
+      <Text style={{ fontSize: 11.5, color: colors.textMuted, marginBottom: 6 }}>
+        Toca cualquier punto del mapa o arrastra el pin para fijar la ubicación exacta.
+      </Text>
+
+      <Modal visible={showFullMapModal} animationType="slide" onRequestClose={() => setShowFullMapModal(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.bgPage }}>
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingTop: 48,
+            paddingBottom: 12,
+            paddingHorizontal: 16,
+            backgroundColor: colors.darkHeader
+          }}>
+            <Text style={{ color: '#ffffff', fontSize: 16, fontWeight: '800' }}>
+              Elegir Ubicación en Google Maps
+            </Text>
+            <TouchableOpacity
+              onPress={() => setShowFullMapModal(false)}
+              style={{ backgroundColor: colors.primary, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 }}
+            >
+              <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>Confirmar</Text>
+            </TouchableOpacity>
+          </View>
+          <WebView
+            ref={fullMapRef}
+            source={{ html: buildPickerMapHtml(lat || 9.8644, lng || -83.9194) }}
+            style={{ flex: 1 }}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            onMessage={(event) => {
+              try {
+                const data = JSON.parse(event.nativeEvent.data)
+                if (data.type === 'pickLocation') {
+                  const pickedLat = Number(data.lat)
+                  const pickedLng = Number(data.lng)
+                  setLat(pickedLat)
+                  setLng(pickedLng)
+                  setGpsAccuracy(10)
+                  setLocation(`Ubicación marcada en mapa (${pickedLat.toFixed(4)}, ${pickedLng.toFixed(4)})`)
+                  syncMapPin(pickedLat, pickedLng)
+                }
+              } catch { /* ignorar */ }
+            }}
+          />
+        </View>
+      </Modal>
 
       {lat && lng && (
         <View style={styles.gpsBadge}>
