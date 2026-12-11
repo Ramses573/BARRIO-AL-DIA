@@ -548,16 +548,21 @@
 
 /* Barra de Funcionario Activo */
 .admin-official-bar {
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color);
-  border-left: 4px solid var(--primary-color);
-  border-radius: var(--radius-sm, 8px);
-  padding: 0.65rem 1.15rem;
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.08) 0%,
+    rgba(14, 165, 233, 0.06) 55%,
+    var(--bg-card, #ffffff) 100%
+  );
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-left: 3px solid #10b981;
+  border-radius: 12px;
+  padding: 0.7rem 1.15rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   flex-wrap: wrap;
   gap: 0.75rem;
 }
@@ -565,17 +570,81 @@
 .official-session-info {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.86rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  font-size: 0.88rem;
   color: var(--text-main);
 }
 
+.official-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: #10b981;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .official-status-indicator {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  flex-shrink: 0;
+  animation: officialPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes officialPulse {
+  0% {
+    opacity: 1;
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.12);
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.official-identity-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: var(--text-main);
+}
+
+.official-role-sep {
+  color: var(--text-muted, #64748b);
+  opacity: 0.65;
+}
+
+.official-role-text {
+  color: var(--text-muted, #94a3b8);
+  font-weight: 500;
+}
+
+.official-entity-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  color: var(--primary-color, #38bdf8);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .btn-change-official {
