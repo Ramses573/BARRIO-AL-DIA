@@ -50,16 +50,28 @@ export default function Footer() {
           </h4>
           <ul className="footer-links-list">
             <li>
-              <strong>Municipalidad de Cartago</strong>
-              <small>Dirección de Servicios Públicos y Viales</small>
+              <a href="https://www.muni-carta.go.cr" target="_blank" rel="noopener noreferrer" className="footer-ext-card">
+                <div>
+                  <strong>Municipalidad de Cartago <ExternalLink size={11} className="inline-icon" /></strong>
+                  <small>Dirección de Servicios Públicos y Viales</small>
+                </div>
+              </a>
             </li>
             <li>
-              <strong>Municipalidad de Turrialba</strong>
-              <small>Coordinación de Obras Comunales</small>
+              <a href="https://www.muniturrialba.go.cr" target="_blank" rel="noopener noreferrer" className="footer-ext-card">
+                <div>
+                  <strong>Municipalidad de Turrialba <ExternalLink size={11} className="inline-icon" /></strong>
+                  <small>Coordinación de Obras Comunales</small>
+                </div>
+              </a>
             </li>
             <li>
-              <strong>Municipalidad de Tarrazú</strong>
-              <small>Gestión de Infraestructura y Enlaces</small>
+              <a href="https://www.munitarrazu.go.cr" target="_blank" rel="noopener noreferrer" className="footer-ext-card">
+                <div>
+                  <strong>Municipalidad de Tarrazú <ExternalLink size={11} className="inline-icon" /></strong>
+                  <small>Gestión de Infraestructura y Enlaces</small>
+                </div>
+              </a>
             </li>
           </ul>
         </div>
@@ -88,18 +100,25 @@ export default function Footer() {
             <PhoneCall size={15} className="inline-icon text-blue" /> Enlaces de Emergencia
           </h4>
           <div className="footer-emergency-badges">
-            <div className="emergency-item">
+            <a href="tel:911" className="emergency-item emergency-link" title="Llamar al 9-1-1">
               <span className="emergency-num">9-1-1</span>
               <span className="emergency-label">Emergencias Nacionales</span>
-            </div>
-            <div className="emergency-item">
+            </a>
+            <a href="https://www.bomberos.go.cr" target="_blank" rel="noopener noreferrer" className="emergency-item emergency-link" title="Sitio oficial de Bomberos CR">
               <span className="emergency-num">1118</span>
               <span className="emergency-label">Cuerpo de Bomberos CR</span>
-            </div>
-            <div className="emergency-item">
+              <ExternalLink size={12} className="emergency-ext-icon" />
+            </a>
+            <a href="https://www.cruzroja.or.cr" target="_blank" rel="noopener noreferrer" className="emergency-item emergency-link" title="Sitio oficial de Cruz Roja Costarricense">
               <span className="emergency-num">1128</span>
               <span className="emergency-label">Cruz Roja Costarricense</span>
-            </div>
+              <ExternalLink size={12} className="emergency-ext-icon" />
+            </a>
+            <a href="https://www.cne.go.cr" target="_blank" rel="noopener noreferrer" className="emergency-item emergency-link" title="Sitio oficial de la CNE">
+              <span className="emergency-num emergency-num--cne">CNE</span>
+              <span className="emergency-label">Comisión Nac. de Emergencias</span>
+              <ExternalLink size={12} className="emergency-ext-icon" />
+            </a>
           </div>
           <div className="footer-security-note">
             <Lock size={12} className="inline-icon" /> Acceso institucional protegido por JWT
