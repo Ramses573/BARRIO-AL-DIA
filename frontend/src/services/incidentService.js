@@ -103,6 +103,36 @@ export const getIncidentById = (id) => {
   return getAllTrackableTickets().find(item => item.id === Number(id))
 }
 
+export const resolveIncidentPhotoUrl = (url) => {
+  if (!url || typeof url !== 'string') return null
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url
+  }
+  const clean = url.startsWith('/') ? url : `/${url}`
+  const apiOrigin = API_BASE.replace(/\/api\/?$/, '')
+  return apiOrigin ? `${apiOrigin}${clean}` : clean
+}
+
+export const uploadIncidentPhoto = async (file) => {
+  if (!file) return null
+  try {
+    const formData = new FormData()
+    formData.append('file', file, file.name || 'evidencia.jpg')
+    const res = await fetch(`${API_BASE}/incidents/upload-photo`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+      body: formData
+    })
+    if (res.ok) {
+      const data = await res.json()
+      return data.photoUrl || null
+    }
+  } catch {
+    // Fallback offline
+  }
+  return null
+}
+
 export const voteIncidentOnApi = async (id, increment = true) => {
   try {
     const res = await fetch(`${API_BASE}/incidents/${id}/vote`, {
