@@ -18,12 +18,17 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
 import { useAppTheme } from '../theme/colors'
-import { getNews, createNews, deleteNews, getPendingNews, approveNews, getExternalNews } from '../services/newsService'
+import { getNews, createNews, deleteNews, getPendingNews, approveNews, getExternalNews, reactToNews } from '../services/newsService'
 import { getCurrentUser } from '../services/authService'
 import { getWebMapUrl, DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
 const CANTONES = ['todos', 'Cartago', 'Turrialba', 'Tarrazú']
 const NEWS_CATEGORIES = ['Comunitario', 'Vial', 'Agua y Alcantarillado', 'Alerta CNE', 'Electricidad']
+const REACTION_OPTIONS = [
+  { type: 'useful', emoji: '👍', label: 'Útil' },
+  { type: 'affects', emoji: '⚠️', label: 'Me afecta' },
+  { type: 'thanks', emoji: '🙏', label: 'Gracias' }
+]
 
 export default function NewsFeedScreen() {
   const { colors, shadows } = useAppTheme()
@@ -57,6 +62,25 @@ export default function NewsFeedScreen() {
   )
 
   const isAdmin = currentUser?.userType === 'Official'
+
+  const handleReaction = async (articleId, reactionType) => {
+    if (!currentUser) {
+      Alert.alert('Inicia sesión', 'Inicia sesión para reaccionar a las noticias.')
+      return
+    }
+    try {
+      const res = await reactToNews(articleId, reactionType)
+      if (!res) return
+      setNews(prev => prev.map(n => n.id === articleId
+        ? { ...n, reactions: res.reactions, userReaction: res.userReaction }
+        : n))
+      setSelectedArticle(prev => (prev && prev.id === articleId
+        ? { ...prev, reactions: res.reactions, userReaction: res.userReaction }
+        : prev))
+    } catch {
+      Alert.alert('Error', 'No se pudo guardar tu reacción.')
+    }
+  }
 
   const fetchNews = useCallback(async () => {
     try {
@@ -472,6 +496,35 @@ export default function NewsFeedScreen() {
                     <Text style={styles.newsTitle}>{article.title}</Text>
                     <Text style={styles.newsSummary} numberOfLines={2}>{article.summary}</Text>
 
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                      {REACTION_OPTIONS.map((opt) => {
+                        const count = article.reactions?.[opt.type] || 0
+                        const active = article.userReaction === opt.type
+                        return (
+                          <TouchableOpacity
+                            key={`${article.id}-${opt.type}`}
+                            onPress={() => handleReaction(article.id, opt.type)}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 4,
+                              paddingHorizontal: 9,
+                              paddingVertical: 4,
+                              borderRadius: 999,
+                              borderWidth: 1,
+                              borderColor: active ? colors.primary : colors.border,
+                              backgroundColor: active ? (colors.bgSubtle) : colors.bgCard
+                            }}
+                          >
+                            <Text style={{ fontSize: 12 }}>{opt.emoji}</Text>
+                            <Text style={{ fontSize: 11.5, fontWeight: '700', color: active ? colors.primary : colors.textMain }}>
+                              {opt.label}{count > 0 ? ` ${count}` : ''}
+                            </Text>
+                          </TouchableOpacity>
+                        )
+                      })}
+                    </View>
+
                     <View style={styles.newsFooter}>
                       <Text style={styles.newsAuthor} numberOfLines={1}>{article.authorEntity}</Text>
                       <View style={styles.newsActionsRow}>
@@ -558,6 +611,35 @@ export default function NewsFeedScreen() {
                   <Ionicons name="map" size={17} color="#ffffff" />
                   <Text style={styles.btnOpenMapRealtimeText}>Ver punto exacto en el Mapa en Tiempo Real</Text>
                 </TouchableOpacity>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                  {REACTION_OPTIONS.map((opt) => {
+                    const count = selectedArticle.reactions?.[opt.type] || 0
+                    const active = selectedArticle.userReaction === opt.type
+                    return (
+                      <TouchableOpacity
+                        key={`modal-${selectedArticle.id}-${opt.type}`}
+                        onPress={() => handleReaction(selectedArticle.id, opt.type)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
+                          paddingHorizontal: 11,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.bgSubtle : colors.bgCard
+                        }}
+                      >
+                        <Text style={{ fontSize: 13 }}>{opt.emoji}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.primary : colors.textMain }}>
+                          {opt.label}{count > 0 ? ` (${count})` : ''}
+                        </Text>
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
 
                 {isAdmin && (
                   <TouchableOpacity

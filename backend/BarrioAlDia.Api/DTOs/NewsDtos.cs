@@ -21,6 +21,15 @@ public class NewsDto
     public double? Lng { get; set; }
     public bool IsApproved { get; set; }
     public string? SubmittedBy { get; set; }
+    public Dictionary<string, int> Reactions { get; set; } = new();
+    public string? UserReaction { get; set; }
+}
+
+public class ReactNewsDto
+{
+    [Required]
+    [MaxLength(20)]
+    public string ReactionType { get; set; } = "useful";
 }
 
 public class CreateNewsDto

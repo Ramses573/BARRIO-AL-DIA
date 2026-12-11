@@ -169,3 +169,19 @@ export const fetchExternalNews = async (canton = 'todos') => {
   }
   return []
 }
+
+export const reactToNews = async (id, reactionType) => {
+  const res = await fetch(`${getApiBase()}/news/${encodeURIComponent(id)}/react`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders()
+    },
+    body: JSON.stringify({ reactionType })
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'No se pudo registrar la reacción')
+  }
+  return await res.json()
+}

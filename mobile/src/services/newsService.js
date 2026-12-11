@@ -114,3 +114,7 @@ export const getExternalNews = async (canton = 'todos') => {
     return []
   }
 }
+
+export const reactToNews = async (id, reactionType) => {
+  return await apiPost(`/news/${encodeURIComponent(id)}/react`, { reactionType })
+}

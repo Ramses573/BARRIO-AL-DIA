@@ -353,9 +353,49 @@
 .news-summary {
   font-size: 0.84rem;
   color: var(--text-muted, #64748b);
-  margin: 0 0 1.25rem;
+  margin: 0 0 0.85rem;
   line-height: 1.5;
   flex-grow: 1;
+}
+
+.news-reactions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.news-reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: var(--bg-page, #f8fafc);
+  color: var(--text-main, #1e293b);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.news-reaction-pill:hover {
+  border-color: var(--primary-color, #0284c7);
+  transform: translateY(-1px);
+}
+
+.news-reaction-pill.is-active {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: var(--primary-color, #0284c7);
+  color: var(--primary-color, #0284c7);
+}
+
+.news-reaction-count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0.9;
 }
 
 .news-card-footer {

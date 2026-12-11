@@ -30,11 +30,18 @@ import {
   deleteNews,
   fetchPendingNews,
   approveNews,
-  fetchExternalNews
+  fetchExternalNews,
+  reactToNews
 } from '../services/newsService'
 import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
 import { useToast } from '../components/Toast'
 import './NewsFeed.css'
+
+const REACTION_OPTIONS = [
+  { type: 'useful', emoji: '👍', label: 'Útil' },
+  { type: 'affects', emoji: '⚠️', label: 'Me afecta' },
+  { type: 'thanks', emoji: '🙏', label: 'Gracias' }
+]
 
 export default function NewsFeed() {
   const navigate = useNavigate()
@@ -42,6 +49,25 @@ export default function NewsFeed() {
   const isAuth = isAuthenticated()
   const isAdmin = isOfficialUser()
   const currentUser = isAuth ? getCurrentOfficial() : null
+
+  const handleReaction = async (e, articleId, reactionType) => {
+    e.stopPropagation()
+    if (!isAuth) {
+      addToast('Inicia sesión para reaccionar a las noticias.', 'info')
+      return
+    }
+    try {
+      const res = await reactToNews(articleId, reactionType)
+      setNews(prev => prev.map(n => n.id === articleId
+        ? { ...n, reactions: res.reactions, userReaction: res.userReaction }
+        : n))
+      setSelectedArticle(prev => (prev && prev.id === articleId
+        ? { ...prev, reactions: res.reactions, userReaction: res.userReaction }
+        : prev))
+    } catch (err) {
+      addToast(err?.message || 'No se pudo guardar tu reacción.', 'error')
+    }
+  }
   const [news, setNews] = useState(getNews())
   const [pendingNews, setPendingNews] = useState([])
   const [externalNews, setExternalNews] = useState([])
@@ -475,6 +501,26 @@ export default function NewsFeed() {
                   <h3 className="news-title">{item.title}</h3>
                   <p className="news-summary">{item.summary}</p>
 
+                  <div className="news-reactions-row" onClick={(e) => e.stopPropagation()}>
+                    {REACTION_OPTIONS.map((opt) => {
+                      const count = item.reactions?.[opt.type] || 0
+                      const active = item.userReaction === opt.type
+                      return (
+                        <button
+                          key={`${item.id}-${opt.type}`}
+                          type="button"
+                          className={`news-reaction-pill ${active ? 'is-active' : ''}`}
+                          onClick={(e) => handleReaction(e, item.id, opt.type)}
+                          title={opt.label}
+                        >
+                          <span>{opt.emoji}</span>
+                          <span>{opt.label}</span>
+                          {count > 0 && <strong className="news-reaction-count">{count}</strong>}
+                        </button>
+                      )
+                    })}
+                  </div>
+
                   <div className="news-card-footer">
                     <div className="news-author">
                       <Building2 size={13} className="inline-icon text-blue" />
@@ -574,6 +620,25 @@ export default function NewsFeed() {
 
               <div className="news-modal-body">
                 <p>{selectedArticle.content}</p>
+              </div>
+
+              <div className="news-reactions-row" style={{ marginTop: '0.5rem' }}>
+                {REACTION_OPTIONS.map((opt) => {
+                  const count = selectedArticle.reactions?.[opt.type] || 0
+                  const active = selectedArticle.userReaction === opt.type
+                  return (
+                    <button
+                      key={`modal-${selectedArticle.id}-${opt.type}`}
+                      type="button"
+                      className={`news-reaction-pill ${active ? 'is-active' : ''}`}
+                      onClick={(e) => handleReaction(e, selectedArticle.id, opt.type)}
+                    >
+                      <span>{opt.emoji}</span>
+                      <span>{opt.label}</span>
+                      {count > 0 && <strong className="news-reaction-count">{count}</strong>}
+                    </button>
+                  )
+                })}
               </div>
 
               {/* Botón de Navegación Directa al Mapa */}

@@ -36,26 +36,42 @@ public class NewsController : ControllerBase
         User?.Identity?.IsAuthenticated == true &&
         User.HasClaim("userType", "Official");
 
-    private static NewsDto MapToDto(NewsArticle n) => new()
+    private static NewsDto MapToDto(NewsArticle n, List<NewsReaction>? allReactions = null, string? currentUser = null)
     {
-        Id = n.Id,
-        Title = n.Title,
-        Summary = n.Summary,
-        Content = n.Content,
-        Category = n.Category,
-        Canton = n.Canton,
-        District = n.District,
-        AuthorEntity = n.AuthorEntity,
-        PublishedAt = n.PublishedAt,
-        IsUrgent = n.IsUrgent,
-        ImageUrl = n.ImageUrl,
-        VideoUrl = n.VideoUrl,
-        OfficialLink = n.OfficialLink,
-        Lat = n.Lat,
-        Lng = n.Lng,
-        IsApproved = n.IsApproved,
-        SubmittedBy = n.SubmittedBy
-    };
+        var articleReactions = allReactions?.Where(r => r.NewsArticleId == n.Id).ToList() ?? new List<NewsReaction>();
+        var counts = new Dictionary<string, int>
+        {
+            ["useful"] = articleReactions.Count(r => r.ReactionType == "useful"),
+            ["affects"] = articleReactions.Count(r => r.ReactionType == "affects"),
+            ["thanks"] = articleReactions.Count(r => r.ReactionType == "thanks")
+        };
+        var userReaction = string.IsNullOrWhiteSpace(currentUser)
+            ? null
+            : articleReactions.FirstOrDefault(r => string.Equals(r.Username, currentUser, StringComparison.OrdinalIgnoreCase))?.ReactionType;
+
+        return new NewsDto
+        {
+            Id = n.Id,
+            Title = n.Title,
+            Summary = n.Summary,
+            Content = n.Content,
+            Category = n.Category,
+            Canton = n.Canton,
+            District = n.District,
+            AuthorEntity = n.AuthorEntity,
+            PublishedAt = n.PublishedAt,
+            IsUrgent = n.IsUrgent,
+            ImageUrl = n.ImageUrl,
+            VideoUrl = n.VideoUrl,
+            OfficialLink = n.OfficialLink,
+            Lat = n.Lat,
+            Lng = n.Lng,
+            IsApproved = n.IsApproved,
+            SubmittedBy = n.SubmittedBy,
+            Reactions = counts,
+            UserReaction = userReaction
+        };
+    }
 
     // GET: api/news
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -87,11 +103,18 @@ public class NewsController : ControllerBase
             query = query.Where(n => n.IsUrgent);
         }
 
-        var list = await query
+        var articles = await query
             .OrderByDescending(n => n.IsUrgent)
             .ThenByDescending(n => n.PublishedAt)
-            .Select(n => MapToDto(n))
             .ToListAsync();
+
+        var ids = articles.Select(a => a.Id).ToList();
+        var reactions = ids.Count > 0
+            ? await _context.NewsReactions.Where(r => ids.Contains(r.NewsArticleId)).ToListAsync()
+            : new List<NewsReaction>();
+        var currentUser = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name;
+
+        var list = articles.Select(a => MapToDto(a, reactions, currentUser)).ToList();
 
         return Ok(list);
     }
@@ -102,11 +125,12 @@ public class NewsController : ControllerBase
     [HttpGet("pending")]
     public async Task<IActionResult> GetPendingNews()
     {
-        var list = await _context.NewsArticles
+        var pendingArticles = await _context.NewsArticles
             .Where(n => !n.IsApproved)
             .OrderByDescending(n => n.PublishedAt)
-            .Select(n => MapToDto(n))
             .ToListAsync();
+
+        var list = pendingArticles.Select(n => MapToDto(n)).ToList();
 
         return Ok(list);
     }
@@ -246,23 +270,74 @@ public class NewsController : ControllerBase
             return NotFound(new { message = $"Noticia con ID {id} no encontrada." });
         }
 
-        return Ok(new NewsDto
+        var reactions = await _context.NewsReactions.Where(r => r.NewsArticleId == id).ToListAsync();
+        var currentUser = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name;
+
+        return Ok(MapToDto(news, reactions, currentUser));
+    }
+
+    // POST: api/news/{id}/react
+    [Authorize]
+    [HttpPost("{id}/react")]
+    public async Task<IActionResult> ReactToNews(int id, [FromBody] ReactNewsDto dto)
+    {
+        var allowed = new[] { "useful", "affects", "thanks" };
+        var rType = (dto?.ReactionType ?? string.Empty).Trim().ToLowerInvariant();
+        if (!allowed.Contains(rType))
         {
-            Id = news.Id,
-            Title = news.Title,
-            Summary = news.Summary,
-            Content = news.Content,
-            Category = news.Category,
-            Canton = news.Canton,
-            District = news.District,
-            AuthorEntity = news.AuthorEntity,
-            PublishedAt = news.PublishedAt,
-            IsUrgent = news.IsUrgent,
-            ImageUrl = news.ImageUrl,
-            VideoUrl = news.VideoUrl,
-            OfficialLink = news.OfficialLink,
-            Lat = news.Lat,
-            Lng = news.Lng
+            return BadRequest(new { message = "Tipo de reacción inválido." });
+        }
+
+        var news = await _context.NewsArticles.FindAsync(id);
+        if (news == null)
+        {
+            return NotFound(new { message = $"Noticia con ID {id} no encontrada." });
+        }
+
+        var username = (User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(username))
+        {
+            return Unauthorized(new { message = "Usuario no autenticado." });
+        }
+
+        var existing = await _context.NewsReactions
+            .FirstOrDefaultAsync(r => r.NewsArticleId == id && r.Username.ToLower() == username.ToLower());
+
+        string? activeReaction = rType;
+        if (existing != null)
+        {
+            if (existing.ReactionType == rType)
+            {
+                _context.NewsReactions.Remove(existing);
+                activeReaction = null;
+            }
+            else
+            {
+                existing.ReactionType = rType;
+                existing.CreatedAt = DateTime.UtcNow;
+            }
+        }
+        else
+        {
+            _context.NewsReactions.Add(new NewsReaction
+            {
+                NewsArticleId = id,
+                Username = username,
+                ReactionType = rType,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        await _hubContext.Clients.All.SendAsync("NewsUpdated");
+
+        var updatedReactions = await _context.NewsReactions.Where(r => r.NewsArticleId == id).ToListAsync();
+        var dtoResult = MapToDto(news, updatedReactions, username);
+
+        return Ok(new
+        {
+            reactions = dtoResult.Reactions,
+            userReaction = activeReaction
         });
     }
 
