@@ -13,7 +13,9 @@ import {
   Layers,
   Crosshair,
   Clock,
-  Eye
+  Eye,
+  Search,
+  Loader2
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet.markercluster'
@@ -66,6 +68,12 @@ export default function Map() {
   const [streetViewTarget, setStreetViewTarget] = useState(null)
   const [showSvCoverage, setShowSvCoverage] = useState(false)
   const svCoverageLayerRef = useRef(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [showSearchResults, setShowSearchResults] = useState(false)
+  const searchMarkerRef = useRef(null)
+  const searchContainerRef = useRef(null)
 
   const getCategoryColor = (cat) => {
     switch (cat) {
@@ -263,6 +271,121 @@ export default function Map() {
       map.remove()
     }
   }, [navigate])
+
+  // Búsqueda de lugares/direcciones en Costa Rica (Nominatim)
+  const runPlaceSearch = async (rawQuery) => {
+    const q = rawQuery.trim()
+    if (q.length < 3) {
+      setSearchResults([])
+      return
+    }
+    setIsSearching(true)
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cr&accept-language=es&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`
+      const res = await fetch(url)
+      if (!res.ok) throw new Error('Error de búsqueda')
+      const data = await res.json()
+      setSearchResults(Array.isArray(data) ? data : [])
+      setShowSearchResults(true)
+    } catch {
+      setSearchResults([])
+    } finally {
+      setIsSearching(false)
+    }
+  }
+
+  useEffect(() => {
+    const q = searchQuery.trim()
+    if (q.length < 3) {
+      setSearchResults([])
+      setShowSearchResults(false)
+      return
+    }
+    const timer = setTimeout(() => {
+      runPlaceSearch(q)
+    }, 380)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setShowSearchResults(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => document.removeEventListener('mousedown', handleOutsideClick)
+  }, [])
+
+  const handleSelectSearchResult = (place) => {
+    const map = mapInstanceRef.current
+    if (!map || !place) return
+    const lat = parseFloat(place.lat)
+    const lng = parseFloat(place.lon)
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return
+
+    const shortName = place.name || place.display_name?.split(',')[0] || 'Lugar encontrado'
+    setSearchQuery(shortName)
+    setShowSearchResults(false)
+
+    if (searchMarkerRef.current) {
+      map.removeLayer(searchMarkerRef.current)
+      searchMarkerRef.current = null
+    }
+
+    const searchIcon = L.divIcon({
+      className: 'custom-search-pin',
+      html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;border:3px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.4);"></div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 28],
+      popupAnchor: [0, -28],
+    })
+
+    const marker = L.marker([lat, lng], { icon: searchIcon }).addTo(map)
+    searchMarkerRef.current = marker
+
+    const popupContainer = document.createElement('div')
+    popupContainer.className = 'map-click-popup'
+    popupContainer.innerHTML = `
+      <strong style="display:block;margin-bottom:3px;">📍 ${shortName}</strong>
+      <small style="display:block;color:#64748b;margin-bottom:8px;line-height:1.3;">${place.display_name || ''}</small>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn-report-popup-action">➕ Reportar aquí</button>
+        <button type="button" class="btn-sv-popup-action">🚶 Street View</button>
+      </div>
+    `
+    const repBtn = popupContainer.querySelector('.btn-report-popup-action')
+    if (repBtn) {
+      L.DomEvent.disableClickPropagation(repBtn)
+      repBtn.addEventListener('click', (ev) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+        navigate(`/report?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`)
+      })
+    }
+    const svBtn = popupContainer.querySelector('.btn-sv-popup-action')
+    if (svBtn) {
+      L.DomEvent.disableClickPropagation(svBtn)
+      svBtn.addEventListener('click', (ev) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+        setStreetViewTarget({ lat, lng, label: shortName })
+      })
+    }
+
+    marker.bindPopup(popupContainer).openPopup()
+    map.flyTo([lat, lng], 17, { duration: 0.7 })
+  }
+
+  const handleClearSearch = () => {
+    setSearchQuery('')
+    setSearchResults([])
+    setShowSearchResults(false)
+    if (mapInstanceRef.current && searchMarkerRef.current) {
+      mapInstanceRef.current.removeLayer(searchMarkerRef.current)
+      searchMarkerRef.current = null
+    }
+  }
 
   // Cambio dinámico de capas de Google Maps
   const switchMapStyle = (styleId) => {
@@ -695,6 +818,74 @@ export default function Map() {
             className={`leaflet-outer-box ${isFullscreen ? 'is-fullscreen' : ''}`}
           >
             <div ref={mapContainerRef} className="leaflet-map-element" />
+
+            {/* Buscador flotante estilo Google Maps */}
+            <div className="map-search-overlay" ref={searchContainerRef}>
+              <form
+                className="map-search-form"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (searchResults.length > 0) {
+                    handleSelectSearchResult(searchResults[0])
+                  } else {
+                    runPlaceSearch(searchQuery)
+                  }
+                }}
+              >
+                <Search size={15} className="map-search-icon" />
+                <input
+                  type="text"
+                  className="map-search-input"
+                  placeholder="Buscar calle, lugar o cantón en CR..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => {
+                    if (searchResults.length > 0) setShowSearchResults(true)
+                  }}
+                  aria-label="Buscar lugar en el mapa"
+                />
+                {isSearching && <Loader2 size={15} className="map-search-spinner" />}
+                {searchQuery && !isSearching && (
+                  <button
+                    type="button"
+                    className="map-search-clear"
+                    onClick={handleClearSearch}
+                    title="Limpiar búsqueda"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </form>
+
+              {showSearchResults && (
+                <div className="map-search-dropdown" role="listbox">
+                  {searchResults.length === 0 ? (
+                    <div className="map-search-empty">
+                      No se encontraron lugares en Costa Rica para "{searchQuery}".
+                    </div>
+                  ) : (
+                    searchResults.map((place) => {
+                      const title = place.name || place.display_name?.split(',')[0] || 'Ubicación'
+                      return (
+                        <button
+                          key={place.place_id}
+                          type="button"
+                          className="map-search-item"
+                          onClick={() => handleSelectSearchResult(place)}
+                        >
+                          <MapPin size={14} className="map-search-item-pin" />
+                          <div className="map-search-item-text">
+                            <strong>{title}</strong>
+                            <span>{place.display_name}</span>
+                          </div>
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              )}
+            </div>
 
             {isLoading && incidents.length === 0 && (
               <div className="map-skeleton-overlay" aria-live="polite">
