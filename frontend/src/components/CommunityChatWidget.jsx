@@ -18,7 +18,10 @@ import {
   Check,
   CheckCheck,
   Paperclip,
-  Loader2
+  Loader2,
+  Image as ImageIcon,
+  Video,
+  Music
 } from 'lucide-react'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, uploadChatMedia, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
 import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
@@ -38,7 +41,9 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
   const [isUploadingMedia, setIsUploadingMedia] = useState(false)
+  const [showAttachMenu, setShowAttachMenu] = useState(false)
   const mediaInputRef = useRef(null)
+  const attachMenuRef = useRef(null)
   const [allTickets, setAllTickets] = useState([])
   const senderRole = isOfficial ? 'Cuadrilla Municipal' : 'Ciudadano'
   const senderName = isAuth ? (currentOfficial?.fullName || (isOfficial ? 'Funcionario' : 'Vecino Comunitario')) : 'Ramsés Solano Calvo'
@@ -265,6 +270,24 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
       }, 60)
     }
   }, [isOpen, ticketCode])
+
+  // Cerrar menú de adjuntos al hacer clic fuera
+  useEffect(() => {
+    const handleOutside = (ev) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(ev.target)) {
+        setShowAttachMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
+
+  const openMediaPicker = (accept) => {
+    setShowAttachMenu(false)
+    if (!mediaInputRef.current) return
+    mediaInputRef.current.accept = accept
+    mediaInputRef.current.click()
+  }
 
   // Envío de foto, video o audio adjunto como evidencia
   const handleAttachMedia = async (e) => {
@@ -700,15 +723,46 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
                 style={{ display: 'none' }}
                 onChange={handleAttachMedia}
               />
-              <button
-                type="button"
-                className="btn-attach-media"
-                onClick={() => mediaInputRef.current?.click()}
-                disabled={isUploadingMedia}
-                title="Adjuntar foto, video o audio de prueba"
-              >
-                {isUploadingMedia ? <Loader2 size={16} className="spin-icon" /> : <Paperclip size={16} />}
-              </button>
+              <div className="attach-menu-wrap" ref={attachMenuRef}>
+                {showAttachMenu && (
+                  <div className="attach-menu-popover" role="menu">
+                    <button
+                      type="button"
+                      className="attach-menu-item"
+                      onClick={() => openMediaPicker('image/*')}
+                    >
+                      <ImageIcon size={15} className="attach-icon-photo" />
+                      <span>Foto</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="attach-menu-item"
+                      onClick={() => openMediaPicker('video/*')}
+                    >
+                      <Video size={15} className="attach-icon-video" />
+                      <span>Video</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="attach-menu-item"
+                      onClick={() => openMediaPicker('audio/*')}
+                    >
+                      <Music size={15} className="attach-icon-audio" />
+                      <span>Audio</span>
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className={`btn-attach-media ${showAttachMenu ? 'is-open' : ''}`}
+                  onClick={() => setShowAttachMenu((prev) => !prev)}
+                  disabled={isUploadingMedia}
+                  title="Adjuntar foto, video o audio de prueba"
+                  aria-expanded={showAttachMenu}
+                >
+                  {isUploadingMedia ? <Loader2 size={16} className="spin-icon" /> : <Paperclip size={16} />}
+                </button>
+              </div>
               <input
                 type="text"
                 value={inputText}
