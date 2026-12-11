@@ -239,9 +239,9 @@ export default function AdminDashboard() {
     const matchesEntity =
       selectedEntity === 'todas' ||
       selectedEntity.includes('Municipalidad') ||
-      (selectedEntity.includes('Fuerza Pública') && (catLower.includes('insegur') || catLower.includes('accidente'))) ||
-      (selectedEntity.includes('Cruz Roja') && (catLower.includes('accidente') || catLower.includes('inund'))) ||
-      (selectedEntity.includes('Bomberos') && (catLower.includes('incendio') || catLower.includes('accidente')))
+      (selectedEntity.includes('Fuerza Pública') && (catLower.includes('insegur') || catLower.includes('accidente') || catLower.includes('incendio'))) ||
+      (selectedEntity.includes('Cruz Roja') && (catLower.includes('accidente') || catLower.includes('inund') || catLower.includes('incendio'))) ||
+      (selectedEntity.includes('Bomberos') && (catLower.includes('incendio') || catLower.includes('accidente') || catLower.includes('inund') || catLower.includes('poste')))
 
     const matchesStatus = selectedStatus === 'todos' || inc.status === selectedStatus
     return matchesSearch && matchesCanton && matchesEntity && matchesStatus
