@@ -32,6 +32,7 @@ export default function NewsFeedScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [selectedCanton, setSelectedCanton] = useState('todos')
+  const [selectedCategory, setSelectedCategory] = useState('todos')
   const [urgentOnly, setUrgentOnly] = useState(false)
   const [selectedArticle, setSelectedArticle] = useState(null)
   const [currentUser, setCurrentUser] = useState(null)
@@ -62,6 +63,7 @@ export default function NewsFeedScreen() {
       setLoading(true)
       const data = await getNews({
         canton: selectedCanton,
+        category: selectedCategory,
         urgentOnly
       })
       setNews(data)
@@ -76,7 +78,7 @@ export default function NewsFeedScreen() {
     } finally {
       setLoading(false)
     }
-  }, [selectedCanton, urgentOnly, isAdmin])
+  }, [selectedCanton, selectedCategory, urgentOnly, isAdmin])
 
   const loadExternal = useCallback(async () => {
     setLoadingExternal(true)
@@ -168,22 +170,48 @@ export default function NewsFeedScreen() {
           })}
         </ScrollView>
 
-        {/* Filtro Urgente + Botón Publicar/Proponer */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <TouchableOpacity
-            style={[styles.urgentFilterToggle, urgentOnly && styles.urgentFilterToggleActive]}
-            onPress={() => setUrgentOnly(!urgentOnly)}
-            activeOpacity={0.7}
+        {/* Filtros de Categoría y Urgentes (solo Boletín Cantonal) + Botón Publicar/Proponer */}
+        {feedTab === 'cantonal' && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.cantonChipsContainer}
           >
-            <Ionicons
-              name={urgentOnly ? 'flame' : 'flame-outline'}
-              size={16}
-              color={urgentOnly ? '#ffffff' : colors.cne}
-            />
-            <Text style={[styles.urgentFilterText, urgentOnly && styles.urgentFilterTextActive]}>
-              Solo Urgentes
-            </Text>
-          </TouchableOpacity>
+            {['todos', ...NEWS_CATEGORIES].map(category => {
+              const isSelected = selectedCategory.toLowerCase() === category.toLowerCase()
+              return (
+                <TouchableOpacity
+                  key={category}
+                  style={[styles.cantonChip, isSelected && styles.cantonChipActive]}
+                  onPress={() => setSelectedCategory(category)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.cantonChipText, isSelected && styles.cantonChipTextActive]}>
+                    {category === 'todos' ? '🏷️ Todas' : category}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+          </ScrollView>
+        )}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: feedTab === 'cantonal' ? 'space-between' : 'flex-end', gap: 8 }}>
+          {feedTab === 'cantonal' && (
+            <TouchableOpacity
+              style={[styles.urgentFilterToggle, urgentOnly && styles.urgentFilterToggleActive]}
+              onPress={() => setUrgentOnly(!urgentOnly)}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name={urgentOnly ? 'flame' : 'flame-outline'}
+                size={16}
+                color={urgentOnly ? '#ffffff' : colors.cne}
+              />
+              <Text style={[styles.urgentFilterText, urgentOnly && styles.urgentFilterTextActive]}>
+                Solo Urgentes
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {currentUser && (
             <TouchableOpacity
