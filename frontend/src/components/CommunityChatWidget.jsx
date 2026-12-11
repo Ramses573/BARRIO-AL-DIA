@@ -44,6 +44,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const [showAttachMenu, setShowAttachMenu] = useState(false)
   const mediaInputRef = useRef(null)
   const attachMenuRef = useRef(null)
+  const chatWidgetRef = useRef(null)
   const [allTickets, setAllTickets] = useState([])
   const senderRole = isOfficial ? 'Cuadrilla Municipal' : 'Ciudadano'
   const senderName = isAuth ? (currentOfficial?.fullName || (isOfficial ? 'Funcionario' : 'Vecino Comunitario')) : 'Ramsés Solano Calvo'
@@ -271,11 +272,14 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
     }
   }, [isOpen, ticketCode])
 
-  // Cerrar menú de adjuntos al hacer clic fuera
+  // Cerrar menú de adjuntos al hacer clic fuera y minimizar el chat al hacer clic fuera de su ventana
   useEffect(() => {
     const handleOutside = (ev) => {
       if (attachMenuRef.current && !attachMenuRef.current.contains(ev.target)) {
         setShowAttachMenu(false)
+      }
+      if (isOpenRef.current && chatWidgetRef.current && !chatWidgetRef.current.contains(ev.target)) {
+        handleCloseChat()
       }
     }
     document.addEventListener('mousedown', handleOutside)
@@ -518,7 +522,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   }
 
   return (
-    <div className="community-chat-widget">
+    <div className="community-chat-widget" ref={chatWidgetRef}>
       {/* Botón Flotante */}
       {!isOpen && (
         <button
