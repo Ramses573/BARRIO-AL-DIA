@@ -243,11 +243,15 @@ export default function ChatScreen({ route, navigation }) {
         const fresh = await getMessagesByTicket(ticketCode)
         if (Array.isArray(fresh)) {
           setMessages(prev => {
+            const pendingOnly = prev.filter(
+              pm => pm.isLocalPending && !fresh.some(fm => fm.content === pm.content && fm.senderName === pm.senderName)
+            )
+            const merged = [...fresh, ...pendingOnly]
             const prevSig = prev.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
-            const freshSig = fresh.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
-            if (prevSig !== freshSig) {
+            const mergedSig = merged.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
+            if (prevSig !== mergedSig) {
               setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 50)
-              return fresh
+              return merged
             }
             return prev
           })
