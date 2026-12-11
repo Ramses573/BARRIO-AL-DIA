@@ -84,21 +84,21 @@ export const getMyChatTickets = async (currentUser) => {
   )
 }
 
-export const getIncidentByTicket = async (ticketCode) => {
+export const getIncidentByTicket = async (ticketCode, currentUser = null) => {
   if (!ticketCode) return null
   const cleaned = ticketCode.trim().toUpperCase()
 
-  // Buscar en API
+  // Buscar en API (el backend valida propiedad para vecinos)
   try {
     const fromApi = await apiGet(`/incidents/ticket/${encodeURIComponent(cleaned)}`)
     if (fromApi && fromApi.ticketCode) return fromApi
   } catch {
-    // Modo offline
+    // Modo offline o acceso denegado
   }
 
-  // Buscar en caché combinada
-  const all = await getAllTrackableTickets()
-  return all.find(i =>
+  // Buscar solo dentro de los tickets permitidos para el usuario
+  const allowed = await getMyChatTickets(currentUser)
+  return allowed.find(i =>
     (i.ticketCode && i.ticketCode.toUpperCase() === cleaned) ||
     String(i.id) === cleaned
   ) || null
@@ -128,6 +128,37 @@ export const uploadIncidentPhoto = async (uri) => {
     if (res.ok) {
       const data = await res.json()
       return data.photoUrl || null
+    }
+  } catch {
+    // Fallback offline
+  }
+  return null
+}
+
+export const uploadIncidentVideo = async (uri) => {
+  if (!uri) return null
+  try {
+    const base = await getApiBase()
+    const token = await AsyncStorage.getItem('@barrio_auth_token')
+    const formData = new FormData()
+    const fileName = uri.split('/').pop() || `evidencia_${Date.now()}.mp4`
+    const ext = fileName.split('.').pop()?.toLowerCase() || 'mp4'
+    const mime = ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4'
+    formData.append('file', { uri, name: fileName, type: mime })
+
+    const headers = {}
+    if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+      headers.Authorization = `Bearer ${token}`
+    }
+
+    const res = await fetch(`${base}/incidents/upload-video`, {
+      method: 'POST',
+      headers,
+      body: formData
+    })
+    if (res.ok) {
+      const data = await res.json()
+      return data.videoUrl || null
     }
   } catch {
     // Fallback offline

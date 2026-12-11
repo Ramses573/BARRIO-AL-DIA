@@ -233,6 +233,7 @@ public class IncidentsController : ControllerBase
     }
 
     // GET: api/incidents/ticket/{ticketCode}
+    [Authorize]
     [HttpGet("ticket/{ticketCode}")]
     public async Task<IActionResult> GetIncidentByTicket(string ticketCode)
     {
@@ -246,6 +247,21 @@ public class IncidentsController : ControllerBase
         if (incident == null)
         {
             return NotFound(new { message = $"Ticket {ticketCode} no localizado en la base de datos municipal." });
+        }
+
+        var isOfficial = string.Equals(User.FindFirstValue("userType"), "Official", StringComparison.OrdinalIgnoreCase);
+        if (!isOfficial)
+        {
+            var currentUsername = (User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name ?? string.Empty).Trim();
+            var currentFullName = (User.FindFirstValue("fullName") ?? string.Empty).Trim();
+            var isOwner = !string.IsNullOrWhiteSpace(incident.ReporterUsername)
+                ? string.Equals(incident.ReporterUsername.Trim(), currentUsername, StringComparison.OrdinalIgnoreCase)
+                : (!string.IsNullOrWhiteSpace(incident.ReporterName) && !string.IsNullOrWhiteSpace(currentFullName) &&
+                   string.Equals(incident.ReporterName.Trim(), currentFullName, StringComparison.OrdinalIgnoreCase));
+            if (!isOwner)
+            {
+                return StatusCode(403, new { message = "Solo puedes consultar el seguimiento de tus propios reportes." });
+            }
         }
 
         var result = new
@@ -311,6 +327,43 @@ public class IncidentsController : ControllerBase
         }
 
         return Ok(new { photoUrl = $"/uploads/incidents/{fileName}", fileName });
+    }
+
+    // POST: api/incidents/upload-video
+    [Authorize]
+    [HttpPost("upload-video")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(26_214_400)]
+    public async Task<IActionResult> UploadIncidentVideo([FromForm] IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Video no provisto o vacío." });
+        }
+
+        var ext = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(ext)) ext = ".mp4";
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm", ".mov", ".m4v" };
+        if (!allowed.Contains(ext))
+        {
+            return BadRequest(new { message = "Formato de video no permitido. Usa MP4, WebM o MOV." });
+        }
+
+        var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "incidents");
+        if (!Directory.Exists(uploadsDir))
+        {
+            Directory.CreateDirectory(uploadsDir);
+        }
+
+        var fileName = $"vid_{DateTime.UtcNow.Ticks}_{Guid.NewGuid().ToString("N")[..8]}{ext.ToLowerInvariant()}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        return Ok(new { videoUrl = $"/uploads/incidents/{fileName}", fileName });
     }
 
     // POST: api/incidents
@@ -443,7 +496,9 @@ public class IncidentsController : ControllerBase
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateIncidentStatus(int id, [FromBody] UpdateIncidentStatusDto dto)
     {
-        var incident = await _context.Incidents.FindAsync(id);
+        var incident = await _context.Incidents
+            .Include(i => i.Photos)
+            .FirstOrDefaultAsync(i => i.Id == id);
         if (incident == null)
         {
             return NotFound(new { message = $"Incidente #{id} no encontrado." });
@@ -506,7 +561,7 @@ public class IncidentsController : ControllerBase
                 AuthorEntity = $"Municipalidad de {canton}",
                 PublishedAt = DateTime.UtcNow,
                 IsUrgent = string.Equals(incident.Priority, "Alta", StringComparison.OrdinalIgnoreCase),
-                ImageUrl = incident.Photo,
+                ImageUrl = incident.Photos.FirstOrDefault()?.PhotoUrl ?? FormatIncidentPhotoUrl(incident.Photo),
                 Lat = (double)incident.Lat,
                 Lng = (double)incident.Lng
             });
@@ -581,7 +636,9 @@ public class IncidentsController : ControllerBase
             return StatusCode(403, new { message = "Solo los vecinos pueden respaldar reportes ciudadanos." });
         }
 
-        var incident = await _context.Incidents.FindAsync(id);
+        var incident = await _context.Incidents
+            .Include(i => i.Photos)
+            .FirstOrDefaultAsync(i => i.Id == id);
         if (incident == null)
         {
             return NotFound(new { message = $"Incidente #{id} no encontrado." });
@@ -617,7 +674,9 @@ public class IncidentsController : ControllerBase
     [HttpPost("{id:int}/comments")]
     public async Task<IActionResult> AddComment(int id, [FromBody] CreateCommentDto dto)
     {
-        var incident = await _context.Incidents.FindAsync(id);
+        var incident = await _context.Incidents
+            .Include(i => i.Photos)
+            .FirstOrDefaultAsync(i => i.Id == id);
         if (incident == null)
         {
             return NotFound(new { message = $"Incidente #{id} no encontrado." });
