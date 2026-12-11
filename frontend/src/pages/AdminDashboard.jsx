@@ -132,6 +132,11 @@ export default function AdminDashboard() {
   }
 
   const handleStatusChange = (id, newStatus, currentNote = '') => {
+    const target = incidents.find(i => i.id === id)
+    if (target?.status === 'Resuelto' && newStatus !== 'Resuelto') {
+      addToast('Este reporte ya fue resuelto y su estado no puede modificarse.', 'warning')
+      return
+    }
     const effectiveNote = currentNote || (
       selectedEntity !== 'todas' && newStatus === 'En atención'
         ? `Cuadrilla despachada por ${selectedEntity}.`
@@ -633,21 +638,24 @@ export default function AdminDashboard() {
                       <button
                         className={`btn-state btn-state-pending ${item.status === 'Pendiente' ? 'active' : ''}`}
                         onClick={() => handleStatusChange(item.id, 'Pendiente', item.institutionalNote)}
-                        title="Marcar como pendiente"
+                        disabled={item.status === 'Resuelto'}
+                        title={item.status === 'Resuelto' ? 'Reporte resuelto: estado bloqueado' : 'Marcar como pendiente'}
                       >
                         Pendiente
                       </button>
                       <button
                         className={`btn-state btn-state-progress ${item.status === 'En atención' || item.status === 'En proceso' ? 'active' : ''}`}
                         onClick={() => handleStatusChange(item.id, 'En atención', item.institutionalNote)}
-                        title="Despachar cuadrilla o unidad"
+                        disabled={item.status === 'Resuelto'}
+                        title={item.status === 'Resuelto' ? 'Reporte resuelto: estado bloqueado' : 'Despachar cuadrilla o unidad'}
                       >
                         <Wrench size={12} className="inline-icon" /> Atender
                       </button>
                       <button
                         className={`btn-state btn-state-resolved ${item.status === 'Resuelto' ? 'active' : ''}`}
                         onClick={() => handleStatusChange(item.id, 'Resuelto', item.institutionalNote)}
-                        title="Cerrar como solucionado"
+                        disabled={item.status === 'Resuelto'}
+                        title={item.status === 'Resuelto' ? 'Reporte ya resuelto' : 'Cerrar como solucionado'}
                       >
                         <CheckCircle2 size={12} className="inline-icon" /> Resolver
                       </button>
