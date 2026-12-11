@@ -8,8 +8,8 @@ export const DEV_PC_IP = '192.168.0.11'
 // URL HTTPS fija del Backend (.NET 9 + Tailscale Funnel)
 export const PUBLIC_HTTPS_URL = 'https://madrenzo.tail8f3798.ts.net'
 
-// URL fija en HTTPS de la aplicación Web (Vercel)
-export const WEB_APP_URL = 'https://barrio-al-dia.vercel.app'
+// URL fija en HTTPS de la aplicación Web pública
+export const WEB_APP_URL = 'https://madrenzo.tail8f3798.ts.net'
 
 // URL del backend .NET API (HTTPS fijo)
 export const API_BASE_URL = `${PUBLIC_HTTPS_URL}/api`
