@@ -87,6 +87,26 @@
   text-align: left;
 }
 
+.field-validation-hint {
+  font-size: 0.77rem;
+  color: var(--text-muted, #64748b);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+  line-height: 1.35;
+}
+
+.field-validation-hint.is-valid {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.field-validation-hint.is-warn {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
 .login-input-group label {
   font-size: 0.82rem;
   font-weight: 700;
