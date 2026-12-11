@@ -167,12 +167,15 @@ export default function AppNavigator() {
             backgroundColor: colors.bgCard,
             borderTopColor: colors.border,
             borderTopWidth: 1,
-            height: 60,
-            paddingBottom: 8,
-            paddingTop: 6,
+            height: 62,
+            paddingBottom: 6,
+            paddingTop: 5,
           },
+        tabBarItemStyle: {
+          paddingHorizontal: 0,
+        },
         tabBarLabelStyle: {
-          fontSize: 10.5,
+          fontSize: 9.5,
           fontWeight: '700',
         },
         tabBarIcon: ({ focused, color, size }) => {
@@ -258,7 +261,7 @@ export default function AppNavigator() {
         component={ChatScreen}
         options={{
           title: 'Asistencia y Chat',
-          tabBarLabel: 'Asistencia'
+          tabBarLabel: 'Chat'
         }}
       />
       <Tab.Screen
