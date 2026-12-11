@@ -67,7 +67,8 @@
 .pwa-install-pill {
   position: fixed;
   bottom: 1.15rem;
-  left: 1.15rem;
+  left: 50%;
+  transform: translateX(-50%);
   right: auto;
   z-index: 1050;
   background: var(--bg-card, #ffffff);
