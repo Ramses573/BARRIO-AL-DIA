@@ -301,10 +301,7 @@ export default function AdminDashboard() {
             <strong>{activeOfficial?.fullName || activeOfficial?.name || 'Funcionario'}</strong>
             <span
               className="official-role-sep"
-              style={{
-                backgroundColor: roleColor,
-                boxShadow: `0 0 0 3px ${roleColor}2e`
-              }}
+              style={{ '--role-color': roleColor }}
               aria-hidden="true"
             ></span>
             <span className="official-role-text">{activeOfficial?.role || 'Gestión Municipal'}</span>

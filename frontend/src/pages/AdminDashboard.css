@@ -632,6 +632,26 @@
   display: inline-block;
   flex-shrink: 0;
   margin: 0 0.15rem;
+  background-color: var(--role-color, #38bdf8);
+  animation: roleDotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes roleDotPulse {
+  0% {
+    opacity: 1;
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 var(--role-color, #38bdf8);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.15);
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 
 .official-role-text {
