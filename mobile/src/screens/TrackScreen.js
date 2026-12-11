@@ -318,12 +318,12 @@ export default function TrackScreen({ route, navigation }) {
             onPress={() => {
               const lat = incident.lat || 9.8644
               const lng = incident.lng || -83.9194
-              Linking.openURL(getWebMapUrl(lat, lng, incident.title))
+              navigation?.navigate('Mapa', { lat, lng, title: incident.title })
             }}
             activeOpacity={0.8}
           >
             <Ionicons name="map" size={14} color={colors.primary} />
-            <Text style={styles.btnOpenWebMapText}>Ver en el Mapa en Tiempo Real</Text>
+            <Text style={styles.btnOpenWebMapText}>Ver en Mapa de la App</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
