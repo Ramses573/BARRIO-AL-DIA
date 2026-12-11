@@ -15,7 +15,8 @@ import {
   Clock,
   Eye,
   Search,
-  Loader2
+  Loader2,
+  ChevronUp
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet.markercluster'
@@ -72,8 +73,10 @@ export default function Map() {
   const [searchResults, setSearchResults] = useState([])
   const [isSearching, setIsSearching] = useState(false)
   const [showSearchResults, setShowSearchResults] = useState(false)
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false)
   const searchMarkerRef = useRef(null)
   const searchContainerRef = useRef(null)
+  const searchInputRef = useRef(null)
 
   const getCategoryColor = (cat) => {
     switch (cat) {
@@ -902,71 +905,105 @@ export default function Map() {
           >
             <div ref={mapContainerRef} className="leaflet-map-element" />
 
-            {/* Buscador flotante estilo Google Maps */}
-            <div className="map-search-overlay" ref={searchContainerRef}>
-              <form
-                className="map-search-form"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (searchResults.length > 0) {
-                    handleSelectSearchResult(searchResults[0])
-                  } else {
-                    runPlaceSearch(searchQuery)
-                  }
-                }}
-              >
-                <Search size={15} className="map-search-icon" />
-                <input
-                  type="text"
-                  className="map-search-input"
-                  placeholder="Buscar calle, lugar o cantón en CR..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => {
-                    if (searchResults.length > 0) setShowSearchResults(true)
+            {/* Buscador flotante estilo Google Maps (minimizable) */}
+            <div
+              className={`map-search-overlay ${isSearchExpanded ? 'is-expanded' : 'is-collapsed'}`}
+              ref={searchContainerRef}
+            >
+              {!isSearchExpanded ? (
+                <button
+                  type="button"
+                  className="map-search-collapsed-btn"
+                  onClick={() => {
+                    setIsSearchExpanded(true)
+                    setTimeout(() => searchInputRef.current?.focus(), 60)
                   }}
-                  aria-label="Buscar lugar en el mapa"
-                />
-                {isSearching && <Loader2 size={15} className="map-search-spinner" />}
-                {searchQuery && !isSearching && (
-                  <button
-                    type="button"
-                    className="map-search-clear"
-                    onClick={handleClearSearch}
-                    title="Limpiar búsqueda"
-                    aria-label="Limpiar búsqueda"
+                  title="Buscar calle, lugar o cantón en CR"
+                  aria-label="Abrir buscador del mapa"
+                >
+                  <Search size={15} className="map-search-icon" />
+                  <span>{searchQuery ? searchQuery : 'Buscar en el mapa'}</span>
+                </button>
+              ) : (
+                <>
+                  <form
+                    className="map-search-form"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (searchResults.length > 0) {
+                        handleSelectSearchResult(searchResults[0])
+                      } else {
+                        runPlaceSearch(searchQuery)
+                      }
+                    }}
                   >
-                    <X size={14} />
-                  </button>
-                )}
-              </form>
+                    <Search size={15} className="map-search-icon" />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      className="map-search-input"
+                      placeholder="Buscar calle, lugar o cantón en CR..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onFocus={() => {
+                        if (searchResults.length > 0) setShowSearchResults(true)
+                      }}
+                      aria-label="Buscar lugar en el mapa"
+                    />
+                    {isSearching && <Loader2 size={15} className="map-search-spinner" />}
+                    {searchQuery && !isSearching && (
+                      <button
+                        type="button"
+                        className="map-search-clear"
+                        onClick={handleClearSearch}
+                        title="Limpiar búsqueda"
+                        aria-label="Limpiar búsqueda"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="map-search-clear"
+                      onClick={() => {
+                        setShowSearchResults(false)
+                        setIsSearchExpanded(false)
+                      }}
+                      title="Minimizar buscador"
+                      aria-label="Minimizar buscador"
+                    >
+                      <ChevronUp size={14} />
+                    </button>
+                  </form>
 
-              {showSearchResults && (
-                <div className="map-search-dropdown" role="listbox">
-                  {searchResults.length === 0 ? (
-                    <div className="map-search-empty">
-                      No se encontraron lugares en Costa Rica para "{searchQuery}".
+                  {showSearchResults && (
+                    <div className="map-search-dropdown" role="listbox">
+                      {searchResults.length === 0 ? (
+                        <div className="map-search-empty">
+                          No se encontraron lugares en Costa Rica para "{searchQuery}".
+                        </div>
+                      ) : (
+                        searchResults.map((place) => {
+                          const title = place.name || place.display_name?.split(',')[0] || 'Ubicación'
+                          return (
+                            <button
+                              key={place.place_id}
+                              type="button"
+                              className="map-search-item"
+                              onClick={() => handleSelectSearchResult(place)}
+                            >
+                              <MapPin size={14} className="map-search-item-pin" />
+                              <div className="map-search-item-text">
+                                <strong>{title}</strong>
+                                <span>{place.display_name}</span>
+                              </div>
+                            </button>
+                          )
+                        })
+                      )}
                     </div>
-                  ) : (
-                    searchResults.map((place) => {
-                      const title = place.name || place.display_name?.split(',')[0] || 'Ubicación'
-                      return (
-                        <button
-                          key={place.place_id}
-                          type="button"
-                          className="map-search-item"
-                          onClick={() => handleSelectSearchResult(place)}
-                        >
-                          <MapPin size={14} className="map-search-item-pin" />
-                          <div className="map-search-item-text">
-                            <strong>{title}</strong>
-                            <span>{place.display_name}</span>
-                          </div>
-                        </button>
-                      )
-                    })
                   )}
-                </div>
+                </>
               )}
             </div>
 
