@@ -493,11 +493,10 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
   }
 
   const handleLogout = async () => {
-    await logout()
-    Alert.alert('Sesión cerrada', 'Puedes ingresar con otra cuenta de vecino.')
     setActiveTab('login')
     setCurrentUser(null)
     if (typeof onAuthChange === 'function') onAuthChange(false)
+    await logout()
   }
 
   return (
