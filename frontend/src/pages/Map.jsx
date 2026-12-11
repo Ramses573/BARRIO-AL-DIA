@@ -214,41 +214,27 @@ export default function Map() {
     map.on('click', (e) => {
       const { lat, lng } = e.latlng
       const popupContainer = document.createElement('div')
-      popupContainer.style.fontFamily = 'inherit'
-      popupContainer.style.padding = '4px'
+      popupContainer.className = 'map-action-popup'
       popupContainer.innerHTML = `
-        <strong style="color: #0284c7; font-size: 13px; display: block; margin-bottom: 3px;">📍 Punto Seleccionado</strong>
-        <p style="margin: 3px 0 8px; font-size: 12px; color: #475569;">
-          Coordenadas: <strong>${lat.toFixed(5)}, ${lng.toFixed(5)}</strong>
-        </p>
-        <button class="btn-report-popup-action" style="
-          background-color: #0284c7;
-          color: white;
-          border: none;
-          padding: 8px 14px;
-          font-size: 12px;
-          font-weight: 700;
-          border-radius: 6px;
-          cursor: pointer;
-          width: 100%;
-          box-shadow: 0 2px 4px rgba(2,132,199,0.3);
-        ">
-          ➕ Reportar Incidencia Aquí
-        </button>
-        <button class="btn-sv-popup-action" style="
-          background-color: #0f766e;
-          color: white;
-          border: none;
-          padding: 7px 14px;
-          font-size: 12px;
-          font-weight: 700;
-          border-radius: 6px;
-          cursor: pointer;
-          width: 100%;
-          margin-top: 6px;
-        ">
-          🚶 Ver Street View Aquí
-        </button>
+        <div class="map-action-popup-header">
+          <span class="map-action-popup-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+          <div>
+            <strong class="map-action-popup-title">Punto Seleccionado</strong>
+            <span class="map-action-popup-coords">${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+          </div>
+        </div>
+        <div class="map-action-popup-buttons">
+          <button type="button" class="btn-report-popup-action map-popup-btn map-popup-btn--primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+            Reportar Incidencia Aquí
+          </button>
+          <button type="button" class="btn-sv-popup-action map-popup-btn map-popup-btn--sv">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            Ver Street View 360°
+          </button>
+        </div>
       `
 
       const btn = popupContainer.querySelector('.btn-report-popup-action')
@@ -431,13 +417,26 @@ export default function Map() {
     searchMarkerRef.current = marker
 
     const popupContainer = document.createElement('div')
-    popupContainer.className = 'map-click-popup'
+    popupContainer.className = 'map-action-popup'
     popupContainer.innerHTML = `
-      <strong style="display:block;margin-bottom:3px;">📍 ${shortName}</strong>
-      <small style="display:block;color:#64748b;margin-bottom:8px;line-height:1.3;">${place.display_name || ''}</small>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn-report-popup-action">➕ Reportar aquí</button>
-        <button type="button" class="btn-sv-popup-action">🚶 Street View</button>
+      <div class="map-action-popup-header">
+        <span class="map-action-popup-badge map-action-popup-badge--search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        <div style="min-width:0;">
+          <strong class="map-action-popup-title">${shortName}</strong>
+          <span class="map-action-popup-address">${place.display_name || ''}</span>
+        </div>
+      </div>
+      <div class="map-action-popup-buttons">
+        <button type="button" class="btn-report-popup-action map-popup-btn map-popup-btn--primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+          Reportar aquí
+        </button>
+        <button type="button" class="btn-sv-popup-action map-popup-btn map-popup-btn--sv">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          Street View 360°
+        </button>
       </div>
     `
     const repBtn = popupContainer.querySelector('.btn-report-popup-action')
