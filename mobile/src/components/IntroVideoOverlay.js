@@ -1,24 +1,35 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View, TouchableOpacity, Text } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import { setAudioModeAsync } from 'expo-audio'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+const INTRO_VIDEO_SOURCE = require('../assets/intro.mp4')
+
 export default function IntroVideoOverlay({ onFinish }) {
   const finishedRef = useRef(false)
+  const [closing, setClosing] = useState(false)
 
-  const handleDone = () => {
-    if (finishedRef.current) return
-    finishedRef.current = true
-    onFinish?.()
-  }
-
-  const player = useVideoPlayer(require('../assets/intro.mp4'), (p) => {
+  const player = useVideoPlayer(INTRO_VIDEO_SOURCE, (p) => {
     p.loop = false
     p.muted = false
     p.volume = 1.0
     p.play()
   })
+
+  const handleDone = () => {
+    if (finishedRef.current) return
+    finishedRef.current = true
+    try {
+      player.pause()
+    } catch {
+      // Ignorar si ya fue liberado
+    }
+    setClosing(true)
+    setTimeout(() => {
+      onFinish?.()
+    }, 40)
+  }
 
   useEffect(() => {
     setAudioModeAsync({
@@ -37,12 +48,14 @@ export default function IntroVideoOverlay({ onFinish }) {
 
   return (
     <View style={styles.container}>
-      <VideoView
-        player={player}
-        style={styles.video}
-        contentFit="contain"
-        nativeControls={false}
-      />
+      {!closing && (
+        <VideoView
+          player={player}
+          style={styles.video}
+          contentFit="contain"
+          nativeControls={false}
+        />
+      )}
 
       <SafeAreaView style={styles.overlayControls} pointerEvents="box-none">
         <TouchableOpacity style={styles.skipButton} onPress={handleDone} activeOpacity={0.85}>
