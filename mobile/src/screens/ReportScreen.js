@@ -190,7 +190,24 @@ export default function ReportScreen({ navigation, route }) {
       syncMapPin(current.coords.latitude, current.coords.longitude)
       const acc = Math.round(current.coords.accuracy || 15)
       setGpsAccuracy(acc)
-      setLocation(`Coordenadas GPS (${current.coords.latitude.toFixed(4)}, ${current.coords.longitude.toFixed(4)})`)
+      const coordsSuffix = `(${current.coords.latitude.toFixed(4)}, ${current.coords.longitude.toFixed(4)})`
+      let resolvedLabel = `Coordenadas GPS ${coordsSuffix}`
+      try {
+        const places = await Location.reverseGeocodeAsync({
+          latitude: current.coords.latitude,
+          longitude: current.coords.longitude
+        })
+        if (places && places.length > 0) {
+          const p = places[0]
+          const parts = [p.street || p.name || p.district, p.city || p.subregion || p.region].filter(Boolean)
+          if (parts.length > 0) {
+            resolvedLabel = `${parts.join(', ')} ${coordsSuffix}`
+          }
+        }
+      } catch {
+        // Fallback a coordenadas
+      }
+      setLocation(resolvedLabel)
       Alert.alert('GPS Fijado', `Precisión de ±${acc} metros`)
     } catch {
       Alert.alert('Aviso GPS', 'No se pudo obtener la posición satelital en este momento.')

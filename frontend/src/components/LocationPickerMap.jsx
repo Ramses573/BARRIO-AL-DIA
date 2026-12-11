@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapPin, Crosshair } from 'lucide-react'
 import StreetViewModal from './StreetViewModal'
+import { inferCantonFromCoords, reverseGeocodeLocation } from '../utils/geocode'
 import './LocationPickerMap.css'
 
 const ZONE_PRESETS = [
@@ -9,12 +10,6 @@ const ZONE_PRESETS = [
   { name: 'Turrialba', lat: 9.9047, lng: -83.6835 },
   { name: 'Tarrazú', lat: 9.6611, lng: -84.0206 }
 ]
-
-const inferCanton = (lat, lng) => {
-  if (lng > -83.85 && lat > 9.8) return 'Turrialba'
-  if (lat < 9.75 && lng < -83.95) return 'Tarrazú'
-  return 'Cartago'
-}
 
 export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
   const [showStreetView, setShowStreetView] = useState(false)
@@ -32,7 +27,7 @@ export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
   })
 
   const notifyPoint = async (newLat, newLng) => {
-    const canton = inferCanton(newLat, newLng)
+    const canton = inferCantonFromCoords(newLat, newLng)
     const fallbackLabel = `Punto en ${canton} (${newLat.toFixed(4)}, ${newLng.toFixed(4)})`
     onSelectRef.current({
       lat: newLat.toFixed(5),
@@ -40,32 +35,13 @@ export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
       location: fallbackLabel
     })
 
-    // Intentar geocodificación inversa rápida para obtener calle/barrio
-    try {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 1800)
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${newLat}&lon=${newLng}&accept-language=es`,
-        { signal: controller.signal }
-      )
-      clearTimeout(timer)
-      if (res.ok) {
-        const data = await res.json()
-        const addr = data?.address || {}
-        const parts = [
-          addr.road || addr.pedestrian || addr.suburb || addr.neighbourhood,
-          addr.city || addr.town || addr.village || canton
-        ].filter(Boolean)
-        if (parts.length > 0) {
-          onSelectRef.current({
-            lat: newLat.toFixed(5),
-            lng: newLng.toFixed(5),
-            location: `${parts.join(', ')} (${newLat.toFixed(4)}, ${newLng.toFixed(4)})`
-          })
-        }
-      }
-    } catch {
-      // Se mantiene el texto con cantón y coordenadas
+    const resolvedLocation = await reverseGeocodeLocation(newLat, newLng)
+    if (resolvedLocation !== fallbackLabel) {
+      onSelectRef.current({
+        lat: newLat.toFixed(5),
+        lng: newLng.toFixed(5),
+        location: resolvedLocation
+      })
     }
   }
 
