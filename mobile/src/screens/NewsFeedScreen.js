@@ -219,16 +219,16 @@ export default function NewsFeedScreen() {
           </ScrollView>
         )}
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: feedTab === 'cantonal' ? 'space-between' : 'flex-end', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {feedTab === 'cantonal' && (
             <TouchableOpacity
-              style={[styles.urgentFilterToggle, urgentOnly && styles.urgentFilterToggleActive]}
+              style={[styles.urgentFilterToggle, { flex: 1 }, urgentOnly && styles.urgentFilterToggleActive]}
               onPress={() => setUrgentOnly(!urgentOnly)}
               activeOpacity={0.7}
             >
               <Ionicons
                 name={urgentOnly ? 'flame' : 'flame-outline'}
-                size={16}
+                size={15}
                 color={urgentOnly ? '#ffffff' : colors.cne}
               />
               <Text style={[styles.urgentFilterText, urgentOnly && styles.urgentFilterTextActive]}>
@@ -240,12 +240,14 @@ export default function NewsFeedScreen() {
           {currentUser && (
             <TouchableOpacity
               style={{
+                flex: 1,
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 5,
+                justifyContent: 'center',
+                gap: 6,
                 backgroundColor: colors.primary,
                 paddingHorizontal: 12,
-                paddingVertical: 7,
+                paddingVertical: 8,
                 borderRadius: 10,
               }}
               onPress={() => setShowCreateModal(true)}
@@ -893,8 +895,9 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
     backgroundColor: colors.urgencyHighBg,
   },
   urgentFilterToggleActive: {
