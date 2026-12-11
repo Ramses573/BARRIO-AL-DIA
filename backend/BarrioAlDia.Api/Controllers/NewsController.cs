@@ -281,6 +281,11 @@ public class NewsController : ControllerBase
     [HttpPost("{id}/react")]
     public async Task<IActionResult> ReactToNews(int id, [FromBody] ReactNewsDto dto)
     {
+        if (string.Equals(User.FindFirstValue("userType"), "Official", StringComparison.OrdinalIgnoreCase))
+        {
+            return StatusCode(403, new { message = "Solo los vecinos pueden reaccionar en el boletín." });
+        }
+
         var allowed = new[] { "useful", "affects", "thanks" };
         var rType = (dto?.ReactionType ?? string.Empty).Trim().ToLowerInvariant();
         if (!allowed.Contains(rType))
