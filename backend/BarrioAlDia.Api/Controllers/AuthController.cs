@@ -112,7 +112,34 @@ public class AuthController : ControllerBase
         if (!string.IsNullOrWhiteSpace(dto.FullName)) user.FullName = dto.FullName.Trim();
         if (isOfficial && !string.IsNullOrWhiteSpace(dto.Role)) user.Role = dto.Role.Trim();
         if (isOfficial && !string.IsNullOrWhiteSpace(dto.Entity)) user.Entity = dto.Entity.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.Email)) user.Email = dto.Email.Trim();
+
+        var emailChanged = false;
+        if (!string.IsNullOrWhiteSpace(dto.Email))
+        {
+            var newEmail = dto.Email.Trim().ToLower();
+            if (!string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                var (isValidEmail, emailError) = await ValidateEmailDomainAsync(newEmail);
+                if (!isValidEmail)
+                {
+                    return BadRequest(new { message = emailError });
+                }
+
+                var emailInUse = await _context.OfficialUsers.AnyAsync(u =>
+                    u.Id != user.Id && u.Email.ToLower() == newEmail);
+                if (emailInUse)
+                {
+                    return Conflict(new { message = $"El correo '{newEmail}' ya está registrado en otra cuenta." });
+                }
+
+                user.Email = newEmail;
+                user.EmailVerified = false;
+                user.VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+                user.VerificationExpiresAt = DateTime.UtcNow.AddHours(24);
+                emailChanged = true;
+            }
+        }
+
         if (isOfficial && !string.IsNullOrWhiteSpace(dto.BadgeNumber)) user.BadgeNumber = dto.BadgeNumber.Trim();
         if (!string.IsNullOrWhiteSpace(dto.Password)) user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
         if (dto.AvatarUrl != null) user.AvatarUrl = dto.AvatarUrl.Trim();
@@ -127,7 +154,22 @@ public class AuthController : ControllerBase
 
         await _context.SaveChangesAsync();
 
-        return Ok(MapToDto(user));
+        var resultDto = MapToDto(user);
+        if (emailChanged && !string.IsNullOrWhiteSpace(user.VerificationCode))
+        {
+            var publicWeb = _config["Frontend:PublicUrl"] ?? "https://barrio-al-dia.vercel.app";
+            var verificationLink = $"{publicWeb.TrimEnd('/')}/verify?email={Uri.EscapeDataString(user.Email)}&code={user.VerificationCode}";
+            var emailSent = await _emailService.SendEmailChangeVerificationAsync(
+                user.Email,
+                user.FullName,
+                user.VerificationCode,
+                verificationLink
+            );
+            resultDto.RequiresEmailVerification = true;
+            resultDto.EmailVerificationSent = emailSent;
+        }
+
+        return Ok(resultDto);
     }
 
     private static readonly HashSet<string> AllowedAvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -529,9 +571,12 @@ public class AuthController : ControllerBase
 
     private static readonly HashSet<string> AllowedEmailDomains = new(StringComparer.OrdinalIgnoreCase)
     {
-        "cuc.cr", "gmail.com", "outlook.com", "hotmail.com", "live.com",
-        "yahoo.com", "icloud.com", "me.com", "ucr.ac.cr", "una.ac.cr",
-        "uned.ac.cr", "itcr.ac.cr", "estudiantec.cr"
+        "cuc.cr", "gmail.com", "googlemail.com", "outlook.com", "outlook.es",
+        "hotmail.com", "hotmail.es", "live.com", "msn.com", "yahoo.com", "yahoo.es",
+        "icloud.com", "me.com", "proton.me", "protonmail.com", "zoho.com",
+        "ucr.ac.cr", "una.ac.cr", "uned.ac.cr", "itcr.ac.cr", "tec.ac.cr",
+        "estudiantec.cr", "utn.ac.cr", "ulatina.cr",
+        "muni-carta.go.cr", "muniturrialba.go.cr", "munitarrazu.go.cr"
     };
 
     private static async Task<(bool IsValid, string ErrorMessage)> ValidateEmailDomainAsync(string email)
