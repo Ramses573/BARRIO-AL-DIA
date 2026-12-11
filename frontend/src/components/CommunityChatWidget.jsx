@@ -272,6 +272,17 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
     }
   }, [isOpen, ticketCode])
 
+  // Abrir el chat directamente en un canal/ticket al hacer clic en una notificación de escritorio
+  useEffect(() => {
+    const handleOpenChatEvent = (ev) => {
+      const code = ev?.detail?.ticketCode
+      if (code) setTicketCode(String(code).toUpperCase())
+      setIsOpen(true)
+    }
+    window.addEventListener('barrio:open-chat', handleOpenChatEvent)
+    return () => window.removeEventListener('barrio:open-chat', handleOpenChatEvent)
+  }, [])
+
   // Cerrar menú de adjuntos al hacer clic fuera y minimizar el chat al hacer clic fuera de su ventana
   useEffect(() => {
     const handleOutside = (ev) => {
