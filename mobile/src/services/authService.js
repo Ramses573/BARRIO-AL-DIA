@@ -1,9 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { DeviceEventEmitter } from 'react-native'
 import { apiPost, getApiBase } from './api'
 
 const TOKEN_KEY = '@barrio_auth_token'
 const USER_KEY = '@barrio_active_user'
 const CITIZENS_KEY = '@barrio_community_citizens'
+const PENDING_VERIFY_KEY = '@barrio_pending_verification'
+
+export const getPendingVerificationEmail = async () => {
+  try {
+    return await AsyncStorage.getItem(PENDING_VERIFY_KEY)
+  } catch {
+    return null
+  }
+}
+
+export const clearPendingVerificationEmail = async () => {
+  try {
+    await AsyncStorage.removeItem(PENDING_VERIFY_KEY)
+  } catch { /* ignore */ }
+}
 
 export const resolveAvatarUrl = async (avatarUrl) => {
   if (!avatarUrl || typeof avatarUrl !== 'string') return ''
@@ -83,14 +99,19 @@ export const login = async (identifier, password) => {
       if (userObj) {
         await AsyncStorage.setItem(USER_KEY, JSON.stringify(userObj))
       }
+      await clearPendingVerificationEmail()
+      DeviceEventEmitter.emit('barrio:verified')
       return { success: true, user: userObj }
     }
 
     if (response.status === 403 && res?.requiresVerification) {
+      const pendingEmail = res.email || idClean
+      await AsyncStorage.setItem(PENDING_VERIFY_KEY, pendingEmail).catch(() => {})
+      DeviceEventEmitter.emit('barrio:pending-verification', pendingEmail)
       return {
         success: false,
         requiresVerification: true,
-        email: res.email || idClean,
+        email: pendingEmail,
         error: res.message || 'Debes verificar tu correo electrónico antes de ingresar.'
       }
     }
@@ -130,10 +151,13 @@ export const registerCitizen = async ({ fullName, username, email, phone, canton
     const res = await response.json().catch(() => ({}))
 
     if (response.ok && res?.requiresVerification) {
+      const pendingEmail = res.email || email.trim().toLowerCase()
+      await AsyncStorage.setItem(PENDING_VERIFY_KEY, pendingEmail).catch(() => {})
+      DeviceEventEmitter.emit('barrio:pending-verification', pendingEmail)
       return {
         success: true,
         requiresVerification: true,
-        email: res.email,
+        email: pendingEmail,
         username: res.username,
         message: res.message
       }
@@ -155,6 +179,8 @@ export const verifyEmail = async (email, code) => {
     })
     const res = await response.json().catch(() => ({}))
     if (response.ok) {
+      await clearPendingVerificationEmail()
+      DeviceEventEmitter.emit('barrio:verified')
       return { success: true, ...res }
     }
     return { success: false, error: res?.message || 'Código inválido o expirado.' }
@@ -196,6 +222,8 @@ export const forgotPassword = async (email) => {
     })
     const res = await response.json().catch(() => ({}))
     if (response.ok) {
+      await clearPendingVerificationEmail()
+      DeviceEventEmitter.emit('barrio:verified')
       return { success: true, ...res }
     }
     return { success: false, error: res?.message || 'No se pudo enviar el código de recuperación.' }
@@ -214,6 +242,8 @@ export const resetPassword = async (email, code, newPassword) => {
     })
     const res = await response.json().catch(() => ({}))
     if (response.ok) {
+      await clearPendingVerificationEmail()
+      DeviceEventEmitter.emit('barrio:verified')
       return { success: true, ...res }
     }
     return { success: false, error: res?.message || 'El código es incorrecto o ha expirado.' }
