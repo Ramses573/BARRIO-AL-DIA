@@ -258,7 +258,7 @@ export const addIncident = (newIncident) => {
   try {
     fetch(`${API_BASE}/incidents`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({
         title: item.title,
         category: item.category,
