@@ -135,6 +135,30 @@ export const uploadChatAudio = async (audioBlob, ticketCode, durationSeconds, fi
   return null
 }
 
+export const uploadChatMedia = async (file, ticketCode) => {
+  const code = (ticketCode || 'GENERAL').trim().toUpperCase()
+  const apiBase = getApiBase()
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('ticketCode', code)
+
+  const headers = { ...getAuthHeaders() }
+  delete headers['Content-Type']
+
+  const res = await fetch(`${apiBase}/chat/upload-media`, {
+    method: 'POST',
+    headers,
+    body: formData
+  })
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'No se pudo subir el archivo.')
+  }
+
+  return await res.json()
+}
+
 export const sendChatMessage = async ({ ticketCode, senderName, senderRole, messageType, content, audioDurationSeconds }) => {
   const code = (ticketCode || 'GENERAL').trim().toUpperCase()
   const payload = {

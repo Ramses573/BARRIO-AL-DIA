@@ -11,7 +11,8 @@ import {
   Alert,
   Modal,
   useWindowDimensions,
-  Animated
+  Animated,
+  TextInput
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView } from 'react-native-webview'
@@ -87,6 +88,12 @@ export default function MapScreen({ navigation }) {
   const [selectedIncident, setSelectedIncident] = useState(null)
   const [streetViewTarget, setStreetViewTarget] = useState(null)
   const [streetViewMode, setStreetViewMode] = useState('streetview')
+  const [showSvCoverage, setShowSvCoverage] = useState(false)
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [showSearchResults, setShowSearchResults] = useState(false)
 
   const loadIncidents = useCallback(async () => {
     try {
@@ -174,6 +181,132 @@ export default function MapScreen({ navigation }) {
     if (webViewRef.current) {
       webViewRef.current.injectJavaScript(
         `if (window.switchMapLayer) { window.switchMapLayer('${layerId}'); } true;`
+      )
+    }
+  }
+
+  const handleToggleSvCoverage = () => {
+    const next = !showSvCoverage
+    setShowSvCoverage(next)
+    setShowLayerMenu(false)
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(
+        `if (window.toggleSvCoverage) { window.toggleSvCoverage(${next}); } true;`
+      )
+    }
+  }
+
+  const runPlaceSearch = async (rawQuery) => {
+    const q = rawQuery.trim()
+    if (q.length < 2) {
+      setSearchResults([])
+      return
+    }
+    const coordMatch = q.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/)
+    if (coordMatch) {
+      const lat = parseFloat(coordMatch[1])
+      const lng = parseFloat(coordMatch[2])
+      if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        setSearchResults([{
+          id: `coord-${lat}-${lng}`,
+          lat,
+          lng,
+          name: `Coordenadas (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+          subtitle: 'Ubicación exacta GPS'
+        }])
+        setShowSearchResults(true)
+        return
+      }
+    }
+
+    setIsSearching(true)
+    try {
+      const center = CANTONES_MAP.find((c) => c.name === activeCanton) || CANTONES_MAP[0]
+      const merged = []
+      const seen = new Set()
+
+      try {
+        const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${center.lat}&lon=${center.lng}&limit=8`)
+        if (pRes.ok) {
+          const pData = await pRes.json()
+          for (const f of (Array.isArray(pData?.features) ? pData.features : [])) {
+            const props = f.properties || {}
+            if (props.countrycode && props.countrycode.toUpperCase() !== 'CR') continue
+            const [lon, lat] = f.geometry?.coordinates || []
+            if (lat == null || lon == null) continue
+            const title = props.name || props.street || props.locality || props.city || props.county || 'Ubicación'
+            const sub = [props.street, props.locality || props.district, props.city || props.county, props.state]
+              .filter(Boolean)
+              .filter((v, i, arr) => arr.indexOf(v) === i && v !== title)
+              .join(', ')
+            const key = `${title.toLowerCase()}-${lat.toFixed(3)}-${lon.toFixed(3)}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            merged.push({ id: `ph-${props.osm_id || key}`, lat, lng: lon, name: title, subtitle: sub || 'Costa Rica' })
+          }
+        }
+      } catch { /* fallback to Nominatim */ }
+
+      if (merged.length < 4) {
+        try {
+          const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cr&viewbox=-85.95,11.22,-82.55,8.03&accept-language=es&limit=5&addressdetails=1&dedupe=1&q=${encodeURIComponent(q)}`)
+          if (nRes.ok) {
+            const nData = await nRes.json()
+            for (const item of (Array.isArray(nData) ? nData : [])) {
+              const title = item.name || item.display_name?.split(',')[0] || 'Ubicación'
+              const lat = parseFloat(item.lat)
+              const lng = parseFloat(item.lon)
+              const key = `${title.toLowerCase()}-${lat.toFixed(3)}-${lng.toFixed(3)}`
+              if (seen.has(key)) continue
+              seen.add(key)
+              merged.push({ id: `nom-${item.place_id}`, lat, lng, name: title, subtitle: item.display_name || 'Costa Rica' })
+            }
+          }
+        } catch { /* ignore */ }
+      }
+
+      setSearchResults(merged.slice(0, 6))
+      setShowSearchResults(true)
+    } finally {
+      setIsSearching(false)
+    }
+  }
+
+  useEffect(() => {
+    const q = searchQuery.trim()
+    if (q.length < 2) {
+      setSearchResults([])
+      setShowSearchResults(false)
+      return
+    }
+    const timer = setTimeout(() => {
+      runPlaceSearch(q)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  const handleSelectSearchResult = (place) => {
+    if (!place) return
+    setSearchQuery(place.name)
+    setShowSearchResults(false)
+    setIsSearchExpanded(false)
+    setPickedCoords({ lat: place.lat, lng: place.lng })
+    if (webViewRef.current) {
+      const safeName = JSON.stringify(place.name)
+      const safeSub = JSON.stringify(place.subtitle || '')
+      webViewRef.current.injectJavaScript(
+        `if (window.focusSearchLocation) { window.focusSearchLocation(${place.lat}, ${place.lng}, ${safeName}, ${safeSub}); } true;`
+      )
+    }
+  }
+
+  const handleClearSearch = () => {
+    setSearchQuery('')
+    setSearchResults([])
+    setShowSearchResults(false)
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(
+        `if (window.clearSearchLocation) { window.clearSearchLocation(); } true;`
       )
     }
   }
@@ -274,6 +407,44 @@ export default function MapScreen({ navigation }) {
       if (currentLayer && map.hasLayer(currentLayer)) map.removeLayer(currentLayer);
       currentLayer = layers[id];
       currentLayer.addTo(map);
+    };
+
+    const svCoverageLayer = L.tileLayer(
+      'https://maps.googleapis.com/maps/vt?pb=!1m5!1m4!1i{z}!2i{x}!3i{y}!4i256!2m8!1e2!2ssvv!4m2!1scb_client!2sapiv3!4m2!1scc!2s*211m3*211e3*212b1*213e2*211m3*211e2*212b1*213e2!3m3!3sUS!12m1!1e68!4e0',
+      { maxZoom: 21, maxNativeZoom: 19, opacity: 0.85, zIndex: 500 }
+    );
+    window.toggleSvCoverage = function(enabled) {
+      if (enabled) {
+        if (!map.hasLayer(svCoverageLayer)) svCoverageLayer.addTo(map);
+      } else {
+        if (map.hasLayer(svCoverageLayer)) map.removeLayer(svCoverageLayer);
+      }
+    };
+
+    let searchMarker = null;
+    window.clearSearchLocation = function() {
+      if (searchMarker) {
+        map.removeLayer(searchMarker);
+        searchMarker = null;
+      }
+    };
+    window.focusSearchLocation = function(lat, lng, title, subtitle) {
+      window.clearSearchLocation();
+      const esc = (v) => String(v || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      searchMarker = L.circleMarker([lat, lng], {
+        radius: 9,
+        fillColor: '#ef4444',
+        color: '#ffffff',
+        weight: 3,
+        fillOpacity: 1
+      }).addTo(map).bindPopup(
+        '<div class="popup-card">' +
+          '<div class="popup-ticket">📍 ' + esc(title) + '</div>' +
+          '<div class="popup-meta">' + esc(subtitle) + '</div>' +
+          '<button class="popup-btn" onclick="window.ReactNativeWebView.postMessage(JSON.stringify({ type: \\'streetview\\', lat: ' + lat + ', lng: ' + lng + ' }))">Street View 360°</button>' +
+        '</div>'
+      ).openPopup();
+      map.flyTo([lat, lng], 17, { duration: 0.6 });
     };
 
     const clusterGroup = typeof L.markerClusterGroup === 'function'
@@ -528,6 +699,77 @@ export default function MapScreen({ navigation }) {
           />
         )}
 
+        {/* Buscador flotante minimizable (CR) */}
+        <View style={isSearchExpanded ? styles.mobileSearchWrapExpanded : styles.mobileSearchWrapCollapsed}>
+          {!isSearchExpanded ? (
+            <TouchableOpacity
+              style={styles.mobileSearchCollapsedBtn}
+              onPress={() => setIsSearchExpanded(true)}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="search" size={14} color={colors.primary} />
+              <Text style={styles.mobileSearchCollapsedText} numberOfLines={1}>
+                {searchQuery ? searchQuery : 'Buscar lugar'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View>
+              <View style={styles.mobileSearchBar}>
+                <Ionicons name="search" size={15} color={colors.primary} />
+                <TextInput
+                  style={styles.mobileSearchInput}
+                  placeholder="Calle, lugar o cantón en CR..."
+                  placeholderTextColor={colors.textMuted}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  autoFocus
+                  returnKeyType="search"
+                  onSubmitEditing={() => {
+                    if (searchResults.length > 0) handleSelectSearchResult(searchResults[0])
+                    else runPlaceSearch(searchQuery)
+                  }}
+                />
+                {isSearching && <ActivityIndicator size="small" color={colors.primary} />}
+                {!!searchQuery && !isSearching && (
+                  <TouchableOpacity onPress={handleClearSearch} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                    <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  onPress={() => {
+                    setShowSearchResults(false)
+                    setIsSearchExpanded(false)
+                  }}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                >
+                  <Ionicons name="chevron-up" size={17} color={colors.textMain} />
+                </TouchableOpacity>
+              </View>
+              {showSearchResults && (
+                <View style={styles.mobileSearchDropdown}>
+                  {searchResults.length === 0 ? (
+                    <Text style={styles.mobileSearchEmpty}>Sin resultados en Costa Rica.</Text>
+                  ) : (
+                    searchResults.map((place) => (
+                      <TouchableOpacity
+                        key={place.id}
+                        style={styles.mobileSearchItem}
+                        onPress={() => handleSelectSearchResult(place)}
+                      >
+                        <Ionicons name="location" size={14} color="#ef4444" />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.mobileSearchItemTitle} numberOfLines={1}>{place.name}</Text>
+                          <Text style={styles.mobileSearchItemSub} numberOfLines={1}>{place.subtitle}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))
+                  )}
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+
         {/* Controles flotantes derecha: Capas y Refrescar */}
         <View style={styles.floatingRightControls}>
           <TouchableOpacity
@@ -605,6 +847,19 @@ export default function MapScreen({ navigation }) {
                 </TouchableOpacity>
               )
             })}
+            <TouchableOpacity
+              style={[styles.layerOption, showSvCoverage && styles.layerOptionActive]}
+              onPress={handleToggleSvCoverage}
+            >
+              <Ionicons
+                name="eye"
+                size={15}
+                color={showSvCoverage ? '#ffffff' : colors.primary}
+              />
+              <Text style={[styles.layerOptionText, showSvCoverage && styles.layerOptionTextActive]}>
+                Cobertura SV
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -1120,6 +1375,89 @@ const createStyles = (colors, shadows, isDark) =>
       alignItems: 'center',
       justifyContent: 'center',
       ...shadows.md,
+    },
+    mobileSearchWrapCollapsed: {
+      position: 'absolute',
+      top: 10,
+      left: 52,
+      zIndex: 25,
+    },
+    mobileSearchWrapExpanded: {
+      position: 'absolute',
+      top: 10,
+      left: 52,
+      right: 54,
+      zIndex: 30,
+    },
+    mobileSearchCollapsedBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.bgCard,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      maxWidth: 170,
+      ...shadows.md,
+    },
+    mobileSearchCollapsedText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textMain,
+    },
+    mobileSearchBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.bgCard,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      ...shadows.md,
+    },
+    mobileSearchInput: {
+      flex: 1,
+      fontSize: 12.5,
+      color: colors.textMain,
+      paddingVertical: 2,
+    },
+    mobileSearchDropdown: {
+      marginTop: 5,
+      backgroundColor: colors.bgCard,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      overflow: 'hidden',
+      maxHeight: 200,
+      ...shadows.md,
+    },
+    mobileSearchItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    mobileSearchItemTitle: {
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: colors.textMain,
+    },
+    mobileSearchItemSub: {
+      fontSize: 11,
+      color: colors.textMuted,
+    },
+    mobileSearchEmpty: {
+      padding: 10,
+      fontSize: 12,
+      color: colors.textMuted,
+      textAlign: 'center',
     },
     selectedCard: {
       backgroundColor: colors.bgCard,

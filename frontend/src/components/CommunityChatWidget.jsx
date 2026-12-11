@@ -16,9 +16,11 @@ import {
   Layers,
   ChevronDown,
   Check,
-  CheckCheck
+  CheckCheck,
+  Paperclip,
+  Loader2
 } from 'lucide-react'
-import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
+import { getMessagesByTicket, sendChatMessage, uploadChatAudio, uploadChatMedia, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
 import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
 import { getAllTrackableTickets, fetchIncidentsFromApi } from '../services/incidentService'
 import { useToast } from './Toast'
@@ -35,6 +37,8 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const [ticketCode, setTicketCode] = useState(defaultTicketCode)
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false)
+  const mediaInputRef = useRef(null)
   const [allTickets, setAllTickets] = useState([])
   const senderRole = isOfficial ? 'Cuadrilla Municipal' : 'Ciudadano'
   const senderName = isAuth ? (currentOfficial?.fullName || (isOfficial ? 'Funcionario' : 'Vecino Comunitario')) : 'Ramsés Solano Calvo'
@@ -261,6 +265,38 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
       }, 60)
     }
   }, [isOpen, ticketCode])
+
+  // Envío de foto, video o audio adjunto como evidencia
+  const handleAttachMedia = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    if (file.size > 25 * 1024 * 1024) {
+      addToast('El archivo supera el límite máximo de 25 MB.', 'error')
+      return
+    }
+
+    setIsUploadingMedia(true)
+    try {
+      const uploaded = await uploadChatMedia(file, ticketCode)
+      const sent = await sendChatMessage({
+        ticketCode,
+        senderName,
+        senderRole,
+        messageType: uploaded.mediaType,
+        content: uploaded.url
+      })
+      if (sent) {
+        setMessages(prev => (!prev.some(m => m.id === sent.id) ? [...prev, sent] : prev))
+        setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
+      }
+    } catch (err) {
+      addToast(err?.message || 'No se pudo adjuntar la evidencia.', 'error')
+    } finally {
+      setIsUploadingMedia(false)
+    }
+  }
 
   // Envío de mensaje de texto
   const handleSendText = async (e) => {
@@ -552,8 +588,30 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
                     </span>
                   </div>
 
-                  <div className={`chat-bubble ${msg.messageType === 'Audio' ? 'bubble-audio' : ''}`}>
-                    {msg.messageType === 'Audio' ? (
+                  <div className={`chat-bubble ${msg.messageType === 'Audio' ? 'bubble-audio' : (msg.messageType === 'Photo' || msg.messageType === 'Video') ? 'bubble-media' : ''}`}>
+                    {msg.messageType === 'Photo' ? (
+                      <a
+                        href={resolveAudioUrl(msg.content)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Abrir imagen completa"
+                      >
+                        <img
+                          src={resolveAudioUrl(msg.content)}
+                          alt="Evidencia adjunta"
+                          className="chat-media-photo"
+                          loading="lazy"
+                        />
+                      </a>
+                    ) : msg.messageType === 'Video' ? (
+                      <video
+                        src={resolveAudioUrl(msg.content)}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="chat-media-video"
+                      />
+                    ) : msg.messageType === 'Audio' ? (
                       <div className="audio-message-player">
                         <button
                           type="button"
@@ -632,9 +690,25 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
             </div>
           )}
 
-          {/* Input de Mensaje y Botón de Audio */}
+          {/* Input de Mensaje y Botón de Audio / Evidencia */}
           {!isRecording && (
             <form onSubmit={handleSendText} className="chat-input-bar">
+              <input
+                ref={mediaInputRef}
+                type="file"
+                accept="image/*,video/*,audio/*"
+                style={{ display: 'none' }}
+                onChange={handleAttachMedia}
+              />
+              <button
+                type="button"
+                className="btn-attach-media"
+                onClick={() => mediaInputRef.current?.click()}
+                disabled={isUploadingMedia}
+                title="Adjuntar foto, video o audio de prueba"
+              >
+                {isUploadingMedia ? <Loader2 size={16} className="spin-icon" /> : <Paperclip size={16} />}
+              </button>
               <input
                 type="text"
                 value={inputText}
