@@ -173,7 +173,8 @@ public class NewsController : ControllerBase
                 var rssUrl = $"https://news.google.com/rss/search?q={Uri.EscapeDataString(queryText)}&hl=es-419&gl=CR&ceid=CR:es-419";
                 var xml = await client.GetStringAsync(rssUrl);
                 var doc = XDocument.Parse(xml);
-                var items = doc.Descendants("item").Take(targets.Length == 1 ? 12 : 5);
+                var items = doc.Descendants("item").Take(35);
+                var cantonResults = new List<ExternalNewsDto>();
 
                 foreach (var item in items)
                 {
@@ -227,7 +228,7 @@ public class NewsController : ControllerBase
                         System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(link))
                     )[..12].ToLowerInvariant();
 
-                    results.Add(new ExternalNewsDto
+                    cantonResults.Add(new ExternalNewsDto
                     {
                         Id = $"ext-{idHash}",
                         Title = title,
@@ -238,6 +239,13 @@ public class NewsController : ControllerBase
                         PublishedAt = pubDate.ToUniversalTime()
                     });
                 }
+
+                var cantonKeyword = cantonName.Replace("ú", "u").ToLowerInvariant();
+                var filteredCanton = cantonResults
+                    .Where(x => ($"{x.Title} {x.Summary}").Replace("ú", "u").ToLowerInvariant().Contains(cantonKeyword))
+                    .ToList();
+                var pool = filteredCanton.Count > 0 ? filteredCanton : cantonResults;
+                results.AddRange(pool.OrderByDescending(x => x.PublishedAt).Take(targets.Length == 1 ? 15 : 6));
             }
             catch
             {
@@ -254,7 +262,7 @@ public class NewsController : ControllerBase
 
         lock (_cacheLock)
         {
-            _externalCache[key] = (DateTime.UtcNow.AddMinutes(10), ordered);
+            _externalCache[key] = (DateTime.UtcNow.AddMinutes(3), ordered);
         }
 
         return Ok(ordered);
