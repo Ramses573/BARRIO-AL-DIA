@@ -24,7 +24,8 @@ import {
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { getIncidentById, fetchIncidentByIdFromApi } from '../services/incidentService'
+import { getIncidentById, fetchIncidentByIdFromApi, voteIncidentOnApi } from '../services/incidentService'
+import { isOfficialUser } from '../services/authService'
 import { useToast } from '../components/Toast'
 import StreetViewModal from '../components/StreetViewModal'
 import './IncidentDetail.css'
@@ -33,6 +34,7 @@ export default function IncidentDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { addToast } = useToast()
+  const isOfficial = isOfficialUser()
   const [showStreetView, setShowStreetView] = useState(false)
 
   const [incident, setIncident] = useState(null)
@@ -50,14 +52,19 @@ export default function IncidentDetail() {
 
   useEffect(() => {
     const data = getIncidentById(id)
+    const numId = Number(id)
+    let initialVoted = false
+    try {
+      const votedIds = JSON.parse(localStorage.getItem('barrio_user_voted_ids') || '[]')
+      initialVoted = Array.isArray(votedIds) && votedIds.includes(numId)
+    } catch {
+      initialVoted = false
+    }
+    setHasVoted(initialVoted)
+
     if (data) {
       setIncident(data)
-      const voteKey = `barrio_votes_${id}`
-      const savedVotes = localStorage.getItem(voteKey)
-      setVotes(savedVotes ? parseInt(savedVotes, 10) : (data.votes ?? 0))
-
-      const votedStatus = localStorage.getItem(`barrio_voted_${id}`)
-      setHasVoted(!!votedStatus)
+      setVotes(typeof data.votes === 'number' ? data.votes : 0)
 
       const commentKey = `barrio_comments_${id}`
       const savedComments = localStorage.getItem(commentKey)
@@ -71,6 +78,9 @@ export default function IncidentDetail() {
     fetchIncidentByIdFromApi(id).then(apiData => {
       if (apiData) {
         setIncident(apiData)
+        if (typeof apiData.votes === 'number') {
+          setVotes(apiData.votes)
+        }
         if (apiData.comments && apiData.comments.length) {
           setComments(apiData.comments)
         }
@@ -168,22 +178,42 @@ export default function IncidentDetail() {
     )
   }
 
-  const handleVote = () => {
-    if (hasVoted) {
-      const newVotes = Math.max(0, votes - 1)
-      setVotes(newVotes)
-      setHasVoted(false)
-      localStorage.setItem(`barrio_votes_${id}`, newVotes)
-      localStorage.removeItem(`barrio_voted_${id}`)
-      addToast('Respaldo retirado de este reporte', 'info')
+  const handleVote = async () => {
+    if (isOfficial) {
+      addToast('Solo los vecinos pueden respaldar reportes; como administrador puedes atenderlo desde Gestión Municipal.', 'info')
       return
     }
-    const newVotes = votes + 1
+
+    const numId = Number(id)
+    const increment = !hasVoted
+    let newVotes = increment ? votes + 1 : Math.max(0, votes - 1)
+
+    const apiRes = await voteIncidentOnApi(numId, increment)
+    if (!apiRes.success && !apiRes.offline) {
+      addToast(apiRes.message || 'No se pudo registrar tu respaldo.', 'warning')
+      return
+    }
+    if (apiRes.success && typeof apiRes.votes === 'number') {
+      newVotes = apiRes.votes
+    }
+
     setVotes(newVotes)
-    setHasVoted(true)
-    localStorage.setItem(`barrio_votes_${id}`, newVotes)
-    localStorage.setItem(`barrio_voted_${id}`, 'true')
-    addToast('¡Gracias! Tu respaldo vecinal aumenta la prioridad municipal', 'success')
+    setHasVoted(increment)
+    try {
+      const votedIds = JSON.parse(localStorage.getItem('barrio_user_voted_ids') || '[]')
+      const nextIds = increment
+        ? Array.from(new Set([...(Array.isArray(votedIds) ? votedIds : []), numId]))
+        : (Array.isArray(votedIds) ? votedIds.filter(v => v !== numId) : [])
+      localStorage.setItem('barrio_user_voted_ids', JSON.stringify(nextIds))
+    } catch {
+      // ignore
+    }
+    addToast(
+      increment
+        ? '¡Gracias! Tu respaldo vecinal aumenta la prioridad municipal'
+        : 'Respaldo retirado de este reporte',
+      increment ? 'success' : 'info'
+    )
   }
 
   const handleCommentPhotoChange = (e) => {
@@ -488,21 +518,29 @@ export default function IncidentDetail() {
             <div className="vote-badge">Voz Comunitaria</div>
             <div className="vote-number">{votes}</div>
             <p className="vote-sub">Vecinos respaldan este reporte</p>
-            <button
-              onClick={handleVote}
-              className={`btn-vote-large ${hasVoted ? 'btn-vote-active' : ''}`}
-            >
-              {hasVoted ? (
-                <>
-                  <CheckCircle2 size={16} /> Respaldado por ti
-                </>
-              ) : (
-                <>
-                  <ThumbsUp size={16} /> Respaldar este reporte
-                </>
-              )}
-            </button>
-            <span className="vote-helper">Más respaldos aumentan la prioridad en el despacho municipal.</span>
+            {isOfficial ? (
+              <span className="vote-helper">
+                Conteo de respaldo ciudadano (solo los vecinos pueden votar).
+              </span>
+            ) : (
+              <>
+                <button
+                  onClick={handleVote}
+                  className={`btn-vote-large ${hasVoted ? 'btn-vote-active' : ''}`}
+                >
+                  {hasVoted ? (
+                    <>
+                      <CheckCircle2 size={16} /> Respaldado por ti
+                    </>
+                  ) : (
+                    <>
+                      <ThumbsUp size={16} /> Respaldar este reporte
+                    </>
+                  )}
+                </button>
+                <span className="vote-helper">Más respaldos aumentan la prioridad en el despacho municipal.</span>
+              </>
+            )}
           </div>
 
           {/* Tarjeta de Ubicación con Mini-mapa Leaflet */}
