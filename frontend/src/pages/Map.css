@@ -337,6 +337,40 @@
   z-index: 1002;
 }
 
+.map-search-overlay.is-collapsed {
+  width: auto;
+}
+
+.map-search-collapsed-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #1e293b);
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 999px;
+  padding: 0.42rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.map-search-collapsed-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-search-collapsed-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary-color, #0284c7);
+}
+
 .map-search-form {
   display: flex;
   align-items: center;
