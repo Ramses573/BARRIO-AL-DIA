@@ -147,7 +147,7 @@ if (!Directory.Exists(avatarsPath))
 
 var contentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 contentTypeProvider.Mappings[".m4a"] = "audio/mp4";
-contentTypeProvider.Mappings[".mp4"] = "audio/mp4";
+contentTypeProvider.Mappings[".mp4"] = "video/mp4";
 contentTypeProvider.Mappings[".webm"] = "audio/webm";
 contentTypeProvider.Mappings[".wav"] = "audio/wav";
 contentTypeProvider.Mappings[".ogg"] = "audio/ogg";
@@ -162,6 +162,26 @@ app.UseStaticFiles(new StaticFileOptions
         ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = "*";
     }
 });
+
+var frontendDistPath = new[]
+{
+    Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "frontend", "dist")),
+    Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "frontend", "dist"))
+}.FirstOrDefault(Directory.Exists);
+
+if (!string.IsNullOrEmpty(frontendDistPath))
+{
+    app.UseDefaultFiles(new DefaultFilesOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(frontendDistPath)
+    });
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(frontendDistPath),
+        ContentTypeProvider = contentTypeProvider,
+        ServeUnknownFileTypes = false
+    });
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -180,7 +200,7 @@ if (app.Environment.IsDevelopment())
 }
 
 // Endpoint de verificación de salud
-app.MapGet("/", () => Results.Ok(new
+app.MapGet("/api", () => Results.Ok(new
 {
     service = "Barrio al Día .NET 9 Web API",
     status = "Online",
@@ -189,6 +209,19 @@ app.MapGet("/", () => Results.Ok(new
     database = "SQL Server (MSSQLLocalDB)",
     academic = "Colegio Universitario de Cartago - TI-155"
 }));
+
+if (string.IsNullOrEmpty(frontendDistPath))
+{
+    app.MapGet("/", () => Results.Ok(new
+    {
+        service = "Barrio al Día .NET 9 Web API",
+        status = "Online",
+        timestamp = DateTime.UtcNow,
+        documentation = "/swagger",
+        database = "SQL Server (MSSQLLocalDB)",
+        academic = "Colegio Universitario de Cartago - TI-155"
+    }));
+}
 
 app.MapGet("/api/health", async (BarrioDbContext db) =>
 {
@@ -245,5 +278,22 @@ using (var scope = app.Services.CreateScope())
 
 app.MapHub<ChatHub>("/chatHub").RequireCors("AllowFrontend");
 app.MapControllers().RequireCors("AllowFrontend");
+
+if (!string.IsNullOrEmpty(frontendDistPath))
+{
+    var indexHtmlPath = Path.Combine(frontendDistPath, "index.html");
+    app.MapFallback(async ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api") ||
+            ctx.Request.Path.StartsWithSegments("/chatHub") ||
+            ctx.Request.Path.StartsWithSegments("/swagger"))
+        {
+            ctx.Response.StatusCode = 404;
+            return;
+        }
+        ctx.Response.ContentType = "text/html; charset=utf-8";
+        await ctx.Response.SendFileAsync(indexHtmlPath);
+    });
+}
 
 app.Run();
