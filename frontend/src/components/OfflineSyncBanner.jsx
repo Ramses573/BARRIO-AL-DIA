@@ -6,7 +6,6 @@ import {
   Wifi,
   Download,
   Bell,
-  CheckCircle2,
   X,
   Smartphone
 } from 'lucide-react'
@@ -35,89 +34,7 @@ export default function OfflineSyncBanner() {
       setShowReconnected(true)
       addToast('Conexión a internet restablecida. Sincronización activa.', 'success')
       const timer = setTimeout(() => setShowReconnected(false), 4000)
-      // Conectar eventos en vivo de SignalR a notificaciones de escritorio cuando el permiso esté activo
-  useEffect(() => {
-    if (!notifEnabled || typeof window === 'undefined' || !('Notification' in window)) return
-    if (Notification.permission !== 'granted') return
-
-    let connection = null
-    let lastAlertAt = 0
-    const sendDesktopNotif = (title, body, onClickAction) => {
-      const now = Date.now()
-      if (now - lastAlertAt < 3500) return
-      lastAlertAt = now
-      try {
-        const notif = new Notification(title, { body, icon: '/favicon.svg' })
-        if (typeof onClickAction === 'function') {
-          notif.onclick = () => {
-            try { window.focus() } catch { /* noop */ }
-            notif.close()
-            onClickAction()
-          }
-        }
-      } catch {
-        // Ignorar si el navegador bloquea en este contexto
-      }
-    }
-
-    try {
-      connection = new signalR.HubConnectionBuilder()
-        .withUrl(getSignalRHubUrl())
-        .withAutomaticReconnect([0, 2000, 5000])
-        .build()
-
-      connection.on('IncidentsUpdated', () => {
-        sendDesktopNotif(
-          'Barrio al Día • Incidentes',
-          'Se registró o actualizó un reporte comunitario.',
-          () => navigate('/incidents')
-        )
-      })
-
-      connection.on('NotificationsUpdated', () => {
-        sendDesktopNotif(
-          'Barrio al Día • Alerta Cantonal',
-          'Hay una nueva alerta municipal o emergencia activa.',
-          () => navigate('/notifications')
-        )
-      })
-
-      connection.on('NewsUpdated', () => {
-        sendDesktopNotif(
-          'Barrio al Día • Boletín Cantonal',
-          'Se publicó un nuevo comunicado municipal.',
-          () => navigate('/noticias')
-        )
-      })
-
-      connection.on('ReceiveMessage', (msg) => {
-        if (!msg) return
-        const code = String(msg.ticketCode || 'GENERAL').toUpperCase()
-        if (code === 'ADMIN-ONLY' && !isOfficialUser()) return
-        const current = getCurrentOfficial()
-        const myName = current?.fullName || current?.username
-        if (myName && msg.senderName === myName) return
-        const preview = msg.messageType === 'Text' ? msg.content : `[${msg.messageType}]`
-        sendDesktopNotif(
-          `Nuevo mensaje en ${code}`,
-          `${msg.senderName || 'Usuario'}: ${preview}`,
-          () => window.dispatchEvent(new CustomEvent('barrio:open-chat', { detail: { ticketCode: code } }))
-        )
-      })
-
-      connection.start().catch(() => {})
-    } catch {
-      // Silencioso en modo offline
-    }
-
-    return () => {
-      if (connection) {
-        connection.stop().catch(() => {})
-      }
-    }
-  }, [notifEnabled, navigate])
-
-  return () => clearTimeout(timer)
+      return () => clearTimeout(timer)
     }
 
     const handleOffline = () => {
@@ -129,7 +46,6 @@ export default function OfflineSyncBanner() {
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
 
-    // Captura del evento de instalación PWA
     const handleBeforeInstall = (e) => {
       e.preventDefault()
       setDeferredPrompt(e)
@@ -138,130 +54,12 @@ export default function OfflineSyncBanner() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
 
-    // Conectar eventos en vivo de SignalR a notificaciones de escritorio cuando el permiso esté activo
-  useEffect(() => {
-    if (!notifEnabled || typeof window === 'undefined' || !('Notification' in window)) return
-    if (Notification.permission !== 'granted') return
-
-    let connection = null
-    let lastAlertAt = 0
-    const sendDesktopNotif = (title, body, onClickAction) => {
-      const now = Date.now()
-      if (now - lastAlertAt < 3500) return
-      lastAlertAt = now
-      try {
-        const notif = new Notification(title, { body, icon: '/favicon.svg' })
-        if (typeof onClickAction === 'function') {
-          notif.onclick = () => {
-            try { window.focus() } catch { /* noop */ }
-            notif.close()
-            onClickAction()
-          }
-        }
-      } catch {
-        // Ignorar si el navegador bloquea en este contexto
-      }
-    }
-
-    try {
-      connection = new signalR.HubConnectionBuilder()
-        .withUrl(getSignalRHubUrl())
-        .withAutomaticReconnect([0, 2000, 5000])
-        .build()
-
-      connection.on('IncidentsUpdated', () => {
-        sendDesktopNotif(
-          'Barrio al Día • Incidentes',
-          'Se registró o actualizó un reporte comunitario.',
-          () => navigate('/incidents')
-        )
-      })
-
-      connection.on('NotificationsUpdated', () => {
-        sendDesktopNotif(
-          'Barrio al Día • Alerta Cantonal',
-          'Hay una nueva alerta municipal o emergencia activa.',
-          () => navigate('/notifications')
-        )
-      })
-
-      connection.on('NewsUpdated', () => {
-        sendDesktopNotif(
-          'Barrio al Día • Boletín Cantonal',
-          'Se publicó un nuevo comunicado municipal.',
-          () => navigate('/noticias')
-        )
-      })
-
-      connection.on('ReceiveMessage', (msg) => {
-        if (!msg) return
-        const code = String(msg.ticketCode || 'GENERAL').toUpperCase()
-        if (code === 'ADMIN-ONLY' && !isOfficialUser()) return
-        const current = getCurrentOfficial()
-        const myName = current?.fullName || current?.username
-        if (myName && msg.senderName === myName) return
-        const preview = msg.messageType === 'Text' ? msg.content : `[${msg.messageType}]`
-        sendDesktopNotif(
-          `Nuevo mensaje en ${code}`,
-          `${msg.senderName || 'Usuario'}: ${preview}`,
-          () => window.dispatchEvent(new CustomEvent('barrio:open-chat', { detail: { ticketCode: code } }))
-        )
-      })
-
-      connection.start().catch(() => {})
-    } catch {
-      // Silencioso en modo offline
-    }
-
     return () => {
-      if (connection) {
-        connection.stop().catch(() => {})
-      }
-    }
-  }, [notifEnabled, navigate])
-
-  return () => {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
     }
   }, [addToast])
-
-  const handleInstallClick = async () => {
-    if (!deferredPrompt) return
-
-    deferredPrompt.prompt()
-    const { outcome } = await deferredPrompt.userChoice
-
-    if (outcome === 'accepted') {
-      addToast('¡Barrio al Día instalado correctamente como App!', 'success')
-    }
-    setDeferredPrompt(null)
-    setCanInstall(false)
-  }
-
-  const handleRequestNotifications = async () => {
-    if (!('Notification' in window)) {
-      addToast('Tu navegador no soporta notificaciones de escritorio.', 'info')
-      return
-    }
-
-    try {
-      const permission = await Notification.requestPermission()
-      if (permission === 'granted') {
-        setNotifEnabled(true)
-        addToast('¡Notificaciones activadas! Recibirás avisos de cuadrillas.', 'success')
-        new Notification('Barrio al Día • Notificaciones Activas', {
-          body: 'Recibirás avisos en tiempo real cuando tu ticket sea atendido.',
-          icon: '/favicon.svg'
-        })
-      } else {
-        addToast('Permiso de notificaciones denegado.', 'info')
-      }
-    } catch {
-      addToast('No se pudieron activar las notificaciones.', 'error')
-    }
-  }
 
   // Conectar eventos en vivo de SignalR a notificaciones de escritorio cuando el permiso esté activo
   useEffect(() => {
@@ -345,6 +143,42 @@ export default function OfflineSyncBanner() {
     }
   }, [notifEnabled, navigate])
 
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return
+
+    deferredPrompt.prompt()
+    const { outcome } = await deferredPrompt.userChoice
+
+    if (outcome === 'accepted') {
+      addToast('¡Barrio al Día instalado correctamente como App!', 'success')
+    }
+    setDeferredPrompt(null)
+    setCanInstall(false)
+  }
+
+  const handleRequestNotifications = async () => {
+    if (!('Notification' in window)) {
+      addToast('Tu navegador no soporta notificaciones de escritorio.', 'info')
+      return
+    }
+
+    try {
+      const permission = await Notification.requestPermission()
+      if (permission === 'granted') {
+        setNotifEnabled(true)
+        addToast('¡Notificaciones activadas! Recibirás avisos de cuadrillas.', 'success')
+        new Notification('Barrio al Día • Notificaciones Activas', {
+          body: 'Recibirás avisos en tiempo real cuando tu ticket sea atendido.',
+          icon: '/favicon.svg'
+        })
+      } else {
+        addToast('Permiso de notificaciones denegado.', 'info')
+      }
+    } catch {
+      addToast('No se pudieron activar las notificaciones.', 'error')
+    }
+  }
+
   return (
     <>
       {/* Banner de Modo Sin Conexión */}
@@ -381,7 +215,7 @@ export default function OfflineSyncBanner() {
         </aside>
       )}
 
-      {/* Prompt Flotante de Instalación PWA */}
+      {/* Barra discreta de Instalación PWA */}
       {canInstall && !dismissedInstall && (
         <aside className="pwa-install-pill" role="complementary" aria-label="Instalar aplicación">
           <div className="pwa-install-info">
