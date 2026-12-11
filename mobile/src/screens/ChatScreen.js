@@ -26,7 +26,7 @@ import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, uploadChatMedia, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
 import { getApiBase } from '../services/api'
-import { getAllTrackableTickets } from '../services/incidentService'
+import { getMyChatTickets } from '../services/incidentService'
 import { getCurrentUser } from '../services/authService'
 import {
   askThorAssistant,
@@ -336,10 +336,10 @@ export default function ChatScreen({ route, navigation }) {
 
   const loadTicketsAndUser = async () => {
     try {
-      const tickets = await getAllTrackableTickets()
-      setAllTickets(tickets)
       const user = await getCurrentUser()
       if (user) setCurrentUser(user)
+      const tickets = await getMyChatTickets(user)
+      setAllTickets(tickets)
     } catch {
       // Ignorar
     }

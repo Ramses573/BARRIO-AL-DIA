@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -25,6 +27,33 @@ public class ChatController : ControllerBase
         User?.Identity?.IsAuthenticated == true &&
         User.HasClaim("userType", "Official");
 
+    private async Task<bool> CanAccessTicketChannelAsync(string? rawTicketCode)
+    {
+        var code = (rawTicketCode ?? "GENERAL").Trim().ToUpperInvariant();
+        if (code == "GENERAL") return true;
+        if (IsAdminChannel(code)) return IsOfficialUser();
+        if (IsOfficialUser()) return true;
+        if (User?.Identity?.IsAuthenticated != true) return false;
+
+        var currentUsername = (User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name ?? string.Empty).Trim();
+        var currentFullName = (User.FindFirstValue("fullName") ?? string.Empty).Trim();
+
+        var incident = await _context.Incidents
+            .AsNoTracking()
+            .FirstOrDefaultAsync(i => i.TicketCode != null && i.TicketCode.ToUpper() == code);
+
+        if (incident == null) return false;
+
+        if (!string.IsNullOrWhiteSpace(incident.ReporterUsername))
+        {
+            return string.Equals(incident.ReporterUsername.Trim(), currentUsername, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return !string.IsNullOrWhiteSpace(incident.ReporterName) &&
+               !string.IsNullOrWhiteSpace(currentFullName) &&
+               string.Equals(incident.ReporterName.Trim(), currentFullName, StringComparison.OrdinalIgnoreCase);
+    }
+
     public ChatController(BarrioDbContext context, IHubContext<ChatHub> hubContext)
     {
         _context = context;
@@ -41,7 +70,7 @@ public class ChatController : ControllerBase
         Response.Headers["Expires"] = "0";
 
         var code = ticketCode.Trim().ToUpper();
-        if (IsAdminChannel(code) && !IsOfficialUser())
+        if (!await CanAccessTicketChannelAsync(code))
         {
             return Forbid();
         }
@@ -75,7 +104,7 @@ public class ChatController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        if (IsAdminChannel(dto.TicketCode) && !IsOfficialUser())
+        if (!await CanAccessTicketChannelAsync(dto.TicketCode))
         {
             return Forbid();
         }
@@ -126,7 +155,7 @@ public class ChatController : ControllerBase
     public async Task<IActionResult> MarkMessagesAsRead([FromBody] MarkChatReadDto dto)
     {
         var code = (dto.TicketCode ?? "GENERAL").Trim().ToUpper();
-        if (IsAdminChannel(code) && !IsOfficialUser())
+        if (!await CanAccessTicketChannelAsync(code))
         {
             return Forbid();
         }
@@ -161,7 +190,7 @@ public class ChatController : ControllerBase
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadAudioFile([FromForm] IFormFile? file, [FromForm] string ticketCode, [FromForm] int? durationSeconds)
     {
-        if (IsAdminChannel(ticketCode) && !IsOfficialUser())
+        if (!await CanAccessTicketChannelAsync(ticketCode))
         {
             return Forbid();
         }
@@ -204,7 +233,7 @@ public class ChatController : ControllerBase
     [RequestSizeLimit(26_214_400)]
     public async Task<IActionResult> UploadMediaFile([FromForm] IFormFile? file, [FromForm] string ticketCode)
     {
-        if (IsAdminChannel(ticketCode) && !IsOfficialUser())
+        if (!await CanAccessTicketChannelAsync(ticketCode))
         {
             return Forbid();
         }

@@ -3,7 +3,7 @@
  * con fallback inteligente a localStorage para resiliencia offline.
  */
 
-import { getAuthHeaders } from './authService'
+import { getAuthHeaders, getCurrentOfficial, isOfficialUser } from './authService'
 
 const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL)
   ? import.meta.env.VITE_API_URL
@@ -72,6 +72,31 @@ export const getAllTrackableTickets = () => {
   const map = new Map()
   local.forEach(t => map.set((t.ticketCode || String(t.id)).toUpperCase(), t))
   return Array.from(map.values())
+}
+
+export const fetchMyChatTickets = async () => {
+  try {
+    const res = await fetch(`${API_BASE}/incidents/my-tickets`, {
+      headers: { ...getAuthHeaders() }
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data)) return data
+    }
+  } catch {
+    // Fallback offline
+  }
+
+  const all = getAllTrackableTickets()
+  if (isOfficialUser()) return all
+  const user = getCurrentOfficial()
+  if (!user) return []
+  const uName = (user.username || '').trim().toLowerCase()
+  const fName = (user.fullName || '').trim().toLowerCase()
+  return all.filter(t =>
+    (t.reporterUsername && t.reporterUsername.trim().toLowerCase() === uName) ||
+    (!t.reporterUsername && t.reporterName && fName && t.reporterName.trim().toLowerCase() === fName)
+  )
 }
 
 export const getIncidentById = (id) => {

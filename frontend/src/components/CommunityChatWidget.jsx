@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { getMessagesByTicket, sendChatMessage, uploadChatAudio, uploadChatMedia, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
 import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
-import { getAllTrackableTickets, fetchIncidentsFromApi } from '../services/incidentService'
+import { fetchMyChatTickets } from '../services/incidentService'
 import { useToast } from './Toast'
 import './CommunityChatWidget.css'
 
@@ -114,12 +114,10 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
-    // Cargar tickets para el combo box
-    const initial = getAllTrackableTickets()
-    setAllTickets(initial)
-    fetchIncidentsFromApi().then(apiList => {
-      if (Array.isArray(apiList) && apiList.length) {
-        setAllTickets(getAllTrackableTickets())
+    // Cargar tickets permitidos para el combo box del chat
+    fetchMyChatTickets().then((tickets) => {
+      if (Array.isArray(tickets)) {
+        setAllTickets(tickets)
       }
     }).catch(() => {})
   }, [])
