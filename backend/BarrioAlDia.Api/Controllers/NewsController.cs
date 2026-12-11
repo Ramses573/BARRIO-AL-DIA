@@ -70,15 +70,16 @@ public class NewsController : ControllerBase
         Response.Headers["Expires"] = "0";
         var query = _context.NewsArticles.Where(n => n.IsApproved).AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(canton) && canton != "todos")
+        if (!string.IsNullOrWhiteSpace(canton) && !canton.Trim().Equals("todos", StringComparison.OrdinalIgnoreCase))
         {
             var cLower = canton.Trim().ToLower();
             query = query.Where(n => n.Canton.ToLower().Contains(cLower) || n.Canton == "General");
         }
 
-        if (!string.IsNullOrWhiteSpace(category) && category != "todos")
+        if (!string.IsNullOrWhiteSpace(category) && !category.Trim().Equals("todos", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(n => n.Category == category);
+            var catLower = category.Trim().ToLower();
+            query = query.Where(n => n.Category.ToLower() == catLower);
         }
 
         if (urgentOnly.HasValue && urgentOnly.Value)

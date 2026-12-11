@@ -179,33 +179,37 @@ export default function NewsFeed() {
               </select>
             </div>
 
-            <div className="filter-group">
-              <label htmlFor="cat-filter">
-                <Filter size={13} className="inline-icon text-blue" /> Categoría:
-              </label>
-              <select
-                id="cat-filter"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="news-select"
-              >
-                <option value="todos">Todas las categorías</option>
-                <option value="Vial">Obras Viales / Cierres</option>
-                <option value="Agua y Alcantarillado">Agua y Acueductos</option>
-                <option value="Alerta CNE">Alertas y Emergencias CNE</option>
-                <option value="Electricidad">Alumbrado y Electricidad</option>
-                <option value="Comunitario">Gestión Comunitaria</option>
-              </select>
-            </div>
+            {feedTab === 'cantonal' && (
+              <>
+                <div className="filter-group">
+                  <label htmlFor="cat-filter">
+                    <Filter size={13} className="inline-icon text-blue" /> Categoría:
+                  </label>
+                  <select
+                    id="cat-filter"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="news-select"
+                  >
+                    <option value="todos">Todas las categorías</option>
+                    <option value="Vial">Obras Viales / Cierres</option>
+                    <option value="Agua y Alcantarillado">Agua y Acueductos</option>
+                    <option value="Alerta CNE">Alertas y Emergencias CNE</option>
+                    <option value="Electricidad">Alumbrado y Electricidad</option>
+                    <option value="Comunitario">Gestión Comunitaria</option>
+                  </select>
+                </div>
 
-            <label className="checkbox-urgent-label">
-              <input
-                type="checkbox"
-                checked={urgentOnly}
-                onChange={(e) => setUrgentOnly(e.target.checked)}
-              />
-              <span>Solo avisos urgentes</span>
-            </label>
+                <label className="checkbox-urgent-label">
+                  <input
+                    type="checkbox"
+                    checked={urgentOnly}
+                    onChange={(e) => setUrgentOnly(e.target.checked)}
+                  />
+                  <span>Solo avisos urgentes</span>
+                </label>
+              </>
+            )}
 
             {isAuth && (
               <button

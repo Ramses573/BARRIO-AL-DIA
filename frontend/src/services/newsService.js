@@ -54,7 +54,11 @@ export const fetchNewsFromApi = async (filters = {}) => {
     })
     if (res.ok) {
       const data = await res.json()
-      if (typeof window !== 'undefined' && window.localStorage) {
+      const isUnfiltered =
+        (!filters.canton || filters.canton === 'todos') &&
+        (!filters.category || filters.category === 'todos') &&
+        !filters.urgentOnly
+      if (isUnfiltered && typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
       }
       return data

@@ -23,7 +23,13 @@ export const getNews = async (filters = {}) => {
     })
 
     if (Array.isArray(apiData)) {
-      await AsyncStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify(apiData))
+      const isUnfiltered =
+        (!filters.canton || filters.canton === 'todos') &&
+        (!filters.category || filters.category === 'todos') &&
+        !filters.urgentOnly
+      if (isUnfiltered) {
+        await AsyncStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify(apiData))
+      }
       return apiData
     }
   } catch {
