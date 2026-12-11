@@ -76,7 +76,7 @@ echo [5/6] Liberando puertos 8081 (iPhone) y 8082 (Android)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8081, 8082 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
 
 echo [6/6] Abriendo dos ventanas con Expo Metro (iOS en 8081 y Android en 8082)...
-start "BARRIO_AL_DIA_IOS (SDK 58 - Puerto 8081)" /D "%~dp0mobile" cmd /k "echo === QR PARA IPHONE (Expo Go SDK 58) === && npx expo start --tunnel --port 8081 -c"
+start "BARRIO_AL_DIA_IOS (SDK 58 - Puerto 8081)" /D "%~dp0mobile" cmd /k "echo === QR PARA IPHONE (Expo Go SDK 58) === && npx expo start --tunnel=ngrok --port 8081 -c"
 start "BARRIO_AL_DIA_ANDROID (SDK 52 - Puerto 8082)" /D "%ANDROID_DIR%\mobile" cmd /k "echo === QR PARA ANDROID (Expo Go SDK 52) === && (npx expo start --tunnel --port 8082 -c || npx expo start --port 8082 -c)"
 
 echo.

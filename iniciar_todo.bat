@@ -80,7 +80,7 @@ echo ========================================================
 echo.
 
 cd mobile
-call npx expo start --tunnel -c
+call npx expo start --tunnel=ngrok -c
 
 :: Limpieza automatica al salir
 echo.
