@@ -135,27 +135,29 @@ export default function TrackScreen({ route, navigation }) {
         </TouchableOpacity>
 
         {/* Chips de Selección Rápida */}
-        <View style={styles.samplesRow}>
-          <Text style={styles.samplesLabel}>Accesos directos:</Text>
-          {allTickets.slice(0, 4).map((sample, idx) => {
-            const code = sample.ticketCode || `#${sample.id || idx}`
-            const isSelected = ticketInput === code
-            return (
-              <TouchableOpacity
-                key={`track-chip-${code}-${idx}`}
-                style={[styles.sampleChip, isSelected && styles.sampleChipActive]}
-                onPress={() => {
-                  setTicketInput(code)
-                  searchTicket(code)
-                }}
-              >
-                <Text style={[styles.sampleChipText, isSelected && styles.sampleChipTextActive]}>
-                  {code}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
+        {allTickets.length > 0 && (
+          <View style={styles.samplesRow}>
+            <Text style={styles.samplesLabel}>Accesos directos:</Text>
+            {allTickets.slice(0, 4).map((sample, idx) => {
+              const code = sample.ticketCode || `#${sample.id || idx}`
+              const isSelected = ticketInput === code
+              return (
+                <TouchableOpacity
+                  key={`track-chip-${code}-${idx}`}
+                  style={[styles.sampleChip, isSelected && styles.sampleChipActive]}
+                  onPress={() => {
+                    setTicketInput(code)
+                    searchTicket(code)
+                  }}
+                >
+                  <Text style={[styles.sampleChipText, isSelected && styles.sampleChipTextActive]}>
+                    {code}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+          </View>
+        )}
       </View>
 
       {/* Modal Picker ComboBox */}
@@ -163,47 +165,87 @@ export default function TrackScreen({ route, navigation }) {
         visible={showPicker}
         animationType="slide"
         transparent={true}
+        presentationStyle="overFullScreen"
+        statusBarTranslucent={true}
         onRequestClose={() => setShowPicker(false)}
       >
-        <View style={styles.pickerModalOverlay}>
-          <View style={styles.pickerModalContent}>
+        <TouchableOpacity
+          style={styles.pickerModalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowPicker(false)}
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            style={styles.pickerModalContent}
+            onPress={() => {}}
+          >
             <View style={styles.pickerModalHeader}>
               <Text style={styles.pickerModalTitle}>Elegir Ticket para Seguimiento</Text>
-              <TouchableOpacity onPress={() => setShowPicker(false)}>
+              <TouchableOpacity onPress={() => setShowPicker(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={22} color={colors.textMain} />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 350 }}>
-              {allTickets.map((t, idx) => {
-                const code = t.ticketCode || `#${t.id || idx}`
-                const isSelected = ticketInput === code
-                return (
-                  <TouchableOpacity
-                    key={`track-picker-${code}-${t.id || idx}`}
-                    style={[styles.pickerItem, isSelected && styles.pickerItemActive]}
-                    onPress={() => {
-                      setTicketInput(code)
-                      setShowPicker(false)
-                      searchTicket(code)
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.pickerItemCode, isSelected && { color: colors.primary }]}>
-                        {code}
-                      </Text>
-                      <Text style={styles.pickerItemTitle} numberOfLines={1}>{t.title}</Text>
-                      <Text style={styles.pickerItemMeta}>
-                        {t.category} • {t.isAnonymous ? 'Anónimo' : (t.reporterName || 'Ramsés Solano')} • {t.status}
-                      </Text>
-                    </View>
-                    {isSelected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-          </View>
-        </View>
+            {allTickets.length === 0 ? (
+              <View style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 16 }}>
+                <Ionicons name="folder-open-outline" size={40} color={colors.textMuted} />
+                <Text style={{ fontSize: 15, fontWeight: '700', color: colors.textMain, marginTop: 10 }}>
+                  No hay tickets disponibles
+                </Text>
+                <Text style={{ fontSize: 12.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 }}>
+                  Aún no se han registrado incidencias en el sistema.
+                </Text>
+                <TouchableOpacity
+                  style={{
+                    marginTop: 14,
+                    backgroundColor: colors.primary,
+                    paddingHorizontal: 16,
+                    paddingVertical: 9,
+                    borderRadius: 10,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                  onPress={async () => {
+                    await loadInitialData()
+                  }}
+                >
+                  <Ionicons name="refresh" size={16} color="#ffffff" />
+                  <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>Recargar lista</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <ScrollView style={{ maxHeight: 350 }}>
+                {allTickets.map((t, idx) => {
+                  const code = t.ticketCode || `#${t.id || idx}`
+                  const isSelected = ticketInput === code
+                  return (
+                    <TouchableOpacity
+                      key={`track-picker-${code}-${t.id || idx}`}
+                      style={[styles.pickerItem, isSelected && styles.pickerItemActive]}
+                      onPress={() => {
+                        setTicketInput(code)
+                        setShowPicker(false)
+                        searchTicket(code)
+                      }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.pickerItemCode, isSelected && { color: colors.primary }]}>
+                          {code}
+                        </Text>
+                        <Text style={styles.pickerItemTitle} numberOfLines={1}>{t.title}</Text>
+                        <Text style={styles.pickerItemMeta}>
+                          {t.category} • {t.isAnonymous ? 'Anónimo' : (t.reporterName || 'Ramsés Solano')} • {t.status}
+                        </Text>
+                      </View>
+                      {isSelected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
+                    </TouchableOpacity>
+                  )
+                })}
+              </ScrollView>
+            )}
+          </TouchableOpacity>
+        </TouchableOpacity>
       </Modal>
 
       {/* Resultado */}
@@ -466,11 +508,13 @@ const createStyles = (colors, shadows) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   pickerModalContent: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgCard,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    maxHeight: '70%',
+    paddingBottom: 34,
+    minHeight: 240,
+    maxHeight: '72%',
   },
   pickerModalHeader: {
     flexDirection: 'row',
