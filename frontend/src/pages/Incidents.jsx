@@ -20,13 +20,15 @@ import {
   AlertTriangle,
   Check
 } from 'lucide-react'
-import { getIncidents, fetchIncidentsFromApi } from '../services/incidentService'
+import { getIncidents, fetchIncidentsFromApi, voteIncidentOnApi } from '../services/incidentService'
+import { isOfficialUser } from '../services/authService'
 import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
 import './Incidents.css'
 
 export default function Incidents() {
   const { addToast } = useToast()
+  const isOfficial = isOfficialUser()
   const [incidentsList, setIncidentsList] = useState(getIncidents())
   const [isLoading, setIsLoading] = useState(true)
 
@@ -76,26 +78,48 @@ export default function Incidents() {
     return []
   })
 
-  const handleVote = (id) => {
-    const hasVoted = userVotedIds.includes(id)
-    const current = votes[id] || 0
+  const getVoteCount = (item) => {
+    if (!item) return 0
+    if (typeof item.votes === 'number') return item.votes
+    return votes[item.id] ?? 0
+  }
 
-    let newCount = current
-    let updatedVotedIds = []
-
-    if (hasVoted) {
-      newCount = Math.max(0, current - 1)
-      updatedVotedIds = userVotedIds.filter(vId => vId !== id)
-      addToast('Respaldo vecinal retirado', 'info')
-    } else {
-      newCount = current + 1
-      updatedVotedIds = [...userVotedIds, id]
-      addToast('¡Confirmaste este reporte! Aumenta la prioridad en el despacho municipal.', 'success')
+  const handleVote = async (id) => {
+    if (isOfficial) {
+      addToast('Solo los vecinos pueden respaldar reportes; como administrador puedes atenderlo desde Gestión Municipal.', 'info')
+      return
     }
+
+    const target = incidentsList.find(i => i.id === id)
+    const hasVoted = userVotedIds.includes(id)
+    const current = getVoteCount(target)
+    const increment = !hasVoted
+
+    let newCount = increment ? current + 1 : Math.max(0, current - 1)
+    let updatedVotedIds = increment
+      ? [...userVotedIds, id]
+      : userVotedIds.filter(vId => vId !== id)
+
+    const apiRes = await voteIncidentOnApi(id, increment)
+    if (!apiRes.success && !apiRes.offline) {
+      addToast(apiRes.message || 'No se pudo registrar tu respaldo.', 'warning')
+      return
+    }
+    if (apiRes.success && typeof apiRes.votes === 'number') {
+      newCount = apiRes.votes
+    }
+
+    addToast(
+      increment
+        ? '¡Confirmaste este reporte! Aumenta la prioridad en el despacho municipal.'
+        : 'Respaldo vecinal retirado',
+      increment ? 'success' : 'info'
+    )
 
     const updatedVotes = { ...votes, [id]: newCount }
     setVotes(updatedVotes)
     setUserVotedIds(updatedVotedIds)
+    setIncidentsList(prev => prev.map(item => (item.id === id ? { ...item, votes: newCount } : item)))
 
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
@@ -143,7 +167,7 @@ export default function Incidents() {
       item.date || '',
       `"${(item.status || 'Pendiente').replace(/"/g, '""')}"`,
       item.priority || 'Media',
-      votes[item.id] || 0,
+      getVoteCount(item),
       item.lat || '',
       item.lng || '',
       `"${(item.description || '').replace(/"/g, '""')}"`
@@ -188,8 +212,8 @@ export default function Incidents() {
       return (a.id || 0) - (b.id || 0)
     }
     if (sortBy === 'votos') {
-      const vA = votes[a.id] || 0
-      const vB = votes[b.id] || 0
+      const vA = getVoteCount(a)
+      const vB = getVoteCount(b)
       return vB - vA
     }
     if (sortBy === 'prioridad') {
@@ -435,11 +459,11 @@ export default function Incidents() {
                     >
                       {isUserVoted ? (
                         <>
-                          <Check size={13} /> Respaldado ({votes[i.id] || 0})
+                          <Check size={13} /> Respaldado ({getVoteCount(i)})
                         </>
                       ) : (
                         <>
-                          <ThumbsUp size={13} /> Respaldar ({votes[i.id] || 0})
+                          <ThumbsUp size={13} /> Respaldar ({getVoteCount(i)})
                         </>
                       )}
                     </button>
@@ -515,7 +539,7 @@ export default function Incidents() {
                         onClick={() => handleVote(i.id)}
                         title={isUserVoted ? 'Ya respaldaste este reporte' : 'Respaldar'}
                       >
-                        {isUserVoted ? <Check size={12} /> : <ThumbsUp size={12} />} {votes[i.id] || 0}
+                        {isUserVoted ? <Check size={12} /> : <ThumbsUp size={12} />} {getVoteCount(i)}
                       </button>
                     </td>
                     <td>

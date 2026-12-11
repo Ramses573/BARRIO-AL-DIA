@@ -103,6 +103,26 @@ export const getIncidentById = (id) => {
   return getAllTrackableTickets().find(item => item.id === Number(id))
 }
 
+export const voteIncidentOnApi = async (id, increment = true) => {
+  try {
+    const res = await fetch(`${API_BASE}/incidents/${id}/vote`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify({ increment })
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      return { success: true, votes: data.votes, message: data.message }
+    }
+    return { success: false, message: data.message || 'No se pudo registrar el respaldo.' }
+  } catch {
+    return { success: false, offline: true }
+  }
+}
+
 export const getIncidentByTicketCode = (code) => {
   if (!code) return null
   const cleaned = code.trim().toUpperCase()
