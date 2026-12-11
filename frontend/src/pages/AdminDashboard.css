@@ -626,8 +626,12 @@
 }
 
 .official-role-sep {
-  color: var(--text-muted, #64748b);
-  opacity: 0.65;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  margin: 0 0.15rem;
 }
 
 .official-role-text {
