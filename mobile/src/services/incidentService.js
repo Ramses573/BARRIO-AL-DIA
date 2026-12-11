@@ -110,7 +110,10 @@ export const uploadIncidentPhoto = async (uri) => {
     const base = await getApiBase()
     const token = await AsyncStorage.getItem('@barrio_auth_token')
     const formData = new FormData()
-    const fileName = uri.split('/').pop() || `evidencia_${Date.now()}.jpg`
+    let fileName = uri.split('?')[0].split('/').pop() || `evidencia_${Date.now()}.jpg`
+    if (!/\.(jpe?g|png|webp|heic|heif)$/i.test(fileName)) {
+      fileName = `${fileName}.jpg`
+    }
     const ext = fileName.split('.').pop()?.toLowerCase() || 'jpg'
     const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'
     formData.append('file', { uri, name: fileName, type: mime })
