@@ -37,6 +37,8 @@ public class OfficialDto
     public string UserType { get; set; } = "Official";
     public bool EmailVerified { get; set; }
     public bool MustChangePassword { get; set; }
+    public bool RequiresEmailVerification { get; set; }
+    public bool? EmailVerificationSent { get; set; }
 }
 
 public class RegisterOfficialDto
