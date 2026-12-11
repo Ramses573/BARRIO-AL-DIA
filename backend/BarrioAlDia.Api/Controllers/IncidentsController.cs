@@ -305,10 +305,14 @@ public class IncidentsController : ControllerBase
 
         var ext = Path.GetExtension(file.FileName);
         if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
-        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif" };
-        if (!allowed.Contains(ext))
+        var contentType = (file.ContentType ?? string.Empty).ToLowerInvariant();
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            return BadRequest(new { message = "Formato de imagen no permitido. Usa JPG, PNG o WebP." });
+            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".heif", ".avif", ".svg", ".tif", ".tiff"
+        };
+        if (!allowed.Contains(ext) && !contentType.StartsWith("image/"))
+        {
+            return BadRequest(new { message = $"Formato de imagen no permitido ({ext})." });
         }
 
         var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "incidents");
@@ -341,10 +345,14 @@ public class IncidentsController : ControllerBase
 
         var ext = Path.GetExtension(file.FileName);
         if (string.IsNullOrWhiteSpace(ext)) ext = ".mp4";
-        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm", ".mov", ".m4v" };
-        if (!allowed.Contains(ext))
+        var contentType = (file.ContentType ?? string.Empty).ToLowerInvariant();
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            return BadRequest(new { message = "Formato de video no permitido. Usa MP4, WebM o MOV." });
+            ".mp4", ".webm", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".wmv", ".flv", ".mpeg", ".mpg", ".ogv"
+        };
+        if (!allowed.Contains(ext) && !contentType.StartsWith("video/"))
+        {
+            return BadRequest(new { message = $"Formato de video no permitido ({ext})." });
         }
 
         var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "incidents");

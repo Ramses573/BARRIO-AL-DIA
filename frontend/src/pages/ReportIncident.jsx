@@ -264,7 +264,9 @@ export default function ReportIncident() {
 
     const filesToProcess = Array.from(files).slice(0, remainingSlots)
     const validFiles = filesToProcess.filter((file) => {
-      if (!file.type.startsWith('image/')) {
+      const isImgMime = (file.type || '').startsWith('image/')
+      const isImgExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif|svg|tiff?)$/i.test(file.name || '')
+      if (!isImgMime && !isImgExt) {
         addToast(`"${file.name}" no es una imagen válida`, 'warning')
         return false
       }
@@ -325,7 +327,9 @@ export default function ReportIncident() {
     const file = e.target.files && e.target.files[0]
     if (!file) return
 
-    if (!file.type.startsWith('video/')) {
+    const isVidMime = (file.type || '').startsWith('video/')
+    const isVidExt = /\.(mp4|webm|mov|m4v|mkv|avi|3gp|wmv|flv|mpe?g|ogv)$/i.test(file.name || '')
+    if (!isVidMime && !isVidExt) {
       addToast(`"${file.name}" no es un archivo de video válido.`, 'warning')
       return
     }
@@ -716,7 +720,7 @@ export default function ReportIncident() {
                         <span className="dropzone-hint">Formatos JPG, PNG o WebP (JPG de hasta 5 MB)</span>
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.svg"
                           multiple
                           style={{ display: 'none' }}
                           onChange={handlePhotoSelect}
@@ -765,7 +769,7 @@ export default function ReportIncident() {
                         <span>Adjuntar video de evidencia (MP4, WebM o MOV)</span>
                         <input
                           type="file"
-                          accept="video/mp4,video/webm,video/quicktime,video/*"
+                          accept="video/*,.mkv,.avi,.3gp,.wmv,.flv,.mpeg,.mpg,.ogv"
                           style={{ display: 'none' }}
                           onChange={handleVideoSelect}
                         />
