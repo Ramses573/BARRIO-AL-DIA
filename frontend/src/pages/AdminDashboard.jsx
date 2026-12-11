@@ -30,7 +30,7 @@ import './AdminDashboard.css'
 
 export default function AdminDashboard() {
   const [incidents, setIncidents] = useState([])
-  const [selectedEntity, setSelectedEntity] = useState('Municipalidad de Cartago - Servicios Públicos')
+  const [selectedEntity, setSelectedEntity] = useState('todas')
   const [selectedCanton, setSelectedCanton] = useState('todos')
   const [selectedStatus, setSelectedStatus] = useState('todos')
   const [searchTable, setSearchTable] = useState('')
@@ -68,7 +68,9 @@ export default function AdminDashboard() {
         category,
         canton,
         district: item.location || '',
-        authorEntity: activeOfficial?.entity || `Municipalidad de ${canton}`,
+        authorEntity: selectedEntity !== 'todas'
+          ? selectedEntity
+          : (activeOfficial?.entity || `Municipalidad de ${canton}`),
         isUrgent: item.urgency === 'Riesgo Alto' || item.urgency === 'Alta',
         imageUrl: item.photos?.[0]?.photoUrl || item.photoUrl || null,
         lat: item.lat,
@@ -109,8 +111,33 @@ export default function AdminDashboard() {
     return subscribeToHubEvent('IncidentsUpdated', reloadData)
   }, [])
 
+  const handleEntityChange = (nextEntity) => {
+    setSelectedEntity(nextEntity)
+    if (nextEntity === 'todas') {
+      setSelectedCanton('todos')
+      addToast('Mostrando todas las dependencias y cantones', 'info')
+    } else if (nextEntity.includes('Cartago - Servicios')) {
+      setSelectedCanton('cartago')
+      addToast('Filtrando reportes de Municipalidad de Cartago', 'info')
+    } else if (nextEntity.includes('Turrialba')) {
+      setSelectedCanton('turrialba')
+      addToast('Filtrando reportes de Municipalidad de Turrialba', 'info')
+    } else if (nextEntity.includes('Tarrazú')) {
+      setSelectedCanton('tarrazu')
+      addToast('Filtrando reportes de Municipalidad de Tarrazú', 'info')
+    } else {
+      setSelectedCanton('todos')
+      addToast(`Dependencia activa: ${nextEntity}`, 'info')
+    }
+  }
+
   const handleStatusChange = (id, newStatus, currentNote = '') => {
-    updateIncidentStatus(id, newStatus, currentNote)
+    const effectiveNote = currentNote || (
+      selectedEntity !== 'todas' && newStatus === 'En atención'
+        ? `Cuadrilla despachada por ${selectedEntity}.`
+        : currentNote
+    )
+    updateIncidentStatus(id, newStatus, effectiveNote)
     reloadData()
     addToast(`Incidente #${id} actualizado a "${newStatus}"`, 'success')
   }
@@ -208,8 +235,16 @@ export default function AdminDashboard() {
     const cantonKey = detectCantonKey(inc)
     const matchesCanton = selectedCanton === 'todos' || selectedCanton === cantonKey
 
+    const catLower = (inc.category || '').toLowerCase()
+    const matchesEntity =
+      selectedEntity === 'todas' ||
+      selectedEntity.includes('Municipalidad') ||
+      (selectedEntity.includes('Fuerza Pública') && (catLower.includes('insegur') || catLower.includes('accidente'))) ||
+      (selectedEntity.includes('Cruz Roja') && (catLower.includes('accidente') || catLower.includes('inund'))) ||
+      (selectedEntity.includes('Bomberos') && (catLower.includes('incendio') || catLower.includes('accidente')))
+
     const matchesStatus = selectedStatus === 'todos' || inc.status === selectedStatus
-    return matchesSearch && matchesCanton && matchesStatus
+    return matchesSearch && matchesCanton && matchesEntity && matchesStatus
   })
 
   // Metrics
@@ -264,9 +299,10 @@ export default function AdminDashboard() {
           <select
             id="entity-select"
             value={selectedEntity}
-            onChange={(e) => setSelectedEntity(e.target.value)}
+            onChange={(e) => handleEntityChange(e.target.value)}
             className="entity-dropdown"
           >
+            <option value="todas">Todas las Dependencias (Vista General)</option>
             <option value="Municipalidad de Cartago - Servicios Públicos">Municipalidad de Cartago (Servicios Públicos)</option>
             <option value="Municipalidad de Turrialba - Obras Comunales">Municipalidad de Turrialba (Obras Comunales)</option>
             <option value="Municipalidad de Tarrazú - Gestión Vial">Municipalidad de Tarrazú (Gestión Vial)</option>

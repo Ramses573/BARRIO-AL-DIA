@@ -24,6 +24,19 @@ public class IncidentsController : ControllerBase
         _hubContext = hubContext;
     }
 
+    private static string? FormatIncidentPhotoUrl(string? photo)
+    {
+        if (string.IsNullOrWhiteSpace(photo)) return null;
+        if (photo.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            photo.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            photo.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+            photo.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase))
+        {
+            return photo;
+        }
+        return $"/uploads/{photo}";
+    }
+
     // GET: api/incidents
     [HttpGet]
     public async Task<IActionResult> GetIncidents(
@@ -124,7 +137,7 @@ public class IncidentsController : ControllerBase
             i.Photo,
             i.Votes,
             i.CreatedAt,
-            Image = i.Photos.FirstOrDefault()?.PhotoUrl ?? (i.Photo != null ? $"/uploads/{i.Photo}" : null),
+            Image = i.Photos.FirstOrDefault()?.PhotoUrl ?? FormatIncidentPhotoUrl(i.Photo),
             Photos = i.Photos.Select(p => new { name = p.PhotoName, preview = p.PhotoUrl }),
             CommentsCount = i.Comments.Count
         });
@@ -203,7 +216,7 @@ public class IncidentsController : ControllerBase
             incident.Photo,
             incident.Votes,
             incident.CreatedAt,
-            Image = incident.Photos.FirstOrDefault()?.PhotoUrl ?? (incident.Photo != null ? $"/uploads/{incident.Photo}" : null),
+            Image = incident.Photos.FirstOrDefault()?.PhotoUrl ?? FormatIncidentPhotoUrl(incident.Photo),
             Photos = incident.Photos.Select(p => new { name = p.PhotoName, preview = p.PhotoUrl }),
             Comments = incident.Comments.Select(c => new
             {
@@ -256,11 +269,48 @@ public class IncidentsController : ControllerBase
             incident.Photo,
             incident.Votes,
             incident.CreatedAt,
-            Image = incident.Photos.FirstOrDefault()?.PhotoUrl ?? (incident.Photo != null ? $"/uploads/{incident.Photo}" : null),
+            Image = incident.Photos.FirstOrDefault()?.PhotoUrl ?? FormatIncidentPhotoUrl(incident.Photo),
             Photos = incident.Photos.Select(p => new { name = p.PhotoName, preview = p.PhotoUrl })
         };
 
         return Ok(result);
+    }
+
+    // POST: api/incidents/upload-photo
+    [Authorize]
+    [HttpPost("upload-photo")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(10_485_760)]
+    public async Task<IActionResult> UploadIncidentPhoto([FromForm] IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Imagen no provista o vacía." });
+        }
+
+        var ext = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+        if (!allowed.Contains(ext))
+        {
+            return BadRequest(new { message = "Formato de imagen no permitido. Usa JPG, PNG o WebP." });
+        }
+
+        var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "incidents");
+        if (!Directory.Exists(uploadsDir))
+        {
+            Directory.CreateDirectory(uploadsDir);
+        }
+
+        var fileName = $"inc_{DateTime.UtcNow.Ticks}_{Guid.NewGuid().ToString("N")[..8]}{ext.ToLowerInvariant()}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        return Ok(new { photoUrl = $"/uploads/incidents/{fileName}", fileName });
     }
 
     // POST: api/incidents

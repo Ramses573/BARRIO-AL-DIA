@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { apiGet, apiPost } from './api'
+import { apiGet, apiPost, getApiBase } from './api'
 
 const INCIDENTS_STORAGE_KEY = '@barrio_incidents_v4'
 
@@ -102,6 +102,37 @@ export const getIncidentByTicket = async (ticketCode) => {
     (i.ticketCode && i.ticketCode.toUpperCase() === cleaned) ||
     String(i.id) === cleaned
   ) || null
+}
+
+export const uploadIncidentPhoto = async (uri) => {
+  if (!uri) return null
+  try {
+    const base = await getApiBase()
+    const token = await AsyncStorage.getItem('@barrio_auth_token')
+    const formData = new FormData()
+    const fileName = uri.split('/').pop() || `evidencia_${Date.now()}.jpg`
+    const ext = fileName.split('.').pop()?.toLowerCase() || 'jpg'
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'
+    formData.append('file', { uri, name: fileName, type: mime })
+
+    const headers = {}
+    if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+      headers.Authorization = `Bearer ${token}`
+    }
+
+    const res = await fetch(`${base}/incidents/upload-photo`, {
+      method: 'POST',
+      headers,
+      body: formData
+    })
+    if (res.ok) {
+      const data = await res.json()
+      return data.photoUrl || null
+    }
+  } catch {
+    // Fallback offline
+  }
+  return null
 }
 
 /**
