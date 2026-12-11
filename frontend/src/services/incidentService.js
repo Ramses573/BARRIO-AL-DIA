@@ -273,6 +273,10 @@ export const updateIncidentStatus = (id, newStatus, institutionalNote = '') => {
 
   const updated = current.map(item => {
     if (item.id === numericId) {
+      if (item.status === 'Resuelto' && newStatus !== 'Resuelto') {
+        updatedItem = item
+        return item
+      }
       const history = item.statusHistory || []
       const newHistoryEntry = {
         status: newStatus,
