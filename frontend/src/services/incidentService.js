@@ -344,7 +344,7 @@ export const voteIncidentApi = async (id, increment = true) => {
   try {
     const res = await fetch(`${API_BASE}/incidents/${id}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ increment })
     })
     if (res.ok) {

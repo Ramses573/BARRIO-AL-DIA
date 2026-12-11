@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { getIncidentById, fetchIncidentByIdFromApi, voteIncidentOnApi, resolveIncidentPhotoUrl } from '../services/incidentService'
+import { getIncidentById, fetchIncidentByIdFromApi, voteIncidentOnApi, addCommentApi, resolveIncidentPhotoUrl } from '../services/incidentService'
 import { isOfficialUser } from '../services/authService'
 import { useToast } from '../components/Toast'
 import StreetViewModal from '../components/StreetViewModal'
@@ -237,7 +237,7 @@ export default function IncidentDetail() {
     setCommentPhotoName('')
   }
 
-  const handleAddComment = (e) => {
+  const handleAddComment = async (e) => {
     e.preventDefault()
     if (!newComment.trim()) return
 
@@ -255,6 +255,7 @@ export default function IncidentDetail() {
     setCommentAuthor('')
     setCommentPhoto(null)
     setCommentPhotoName('')
+    await addCommentApi(id, { author: item.author, text: item.text, photo: item.photo })
     addToast('Observación vecinal y evidencia agregada con éxito', 'success')
   }
 

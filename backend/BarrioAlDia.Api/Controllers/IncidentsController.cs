@@ -498,19 +498,22 @@ public class IncidentsController : ControllerBase
             _ => "Transitar con precaución mientras la cuadrilla atiende el reporte."
         };
 
+        var alertTitle = string.IsNullOrWhiteSpace(incident.Title)
+            ? $"{incident.Category} en {incident.Location}"
+            : incident.Title;
+        var alertStatus = $"Ticket {incident.TicketCode}";
+
         var autoAlert = new Notification
         {
-            Title = string.IsNullOrWhiteSpace(incident.Title)
-                ? $"{incident.Category} en {incident.Location}"
-                : incident.Title,
-            Category = incident.Category,
-            Location = incident.Location,
+            Title = alertTitle.Length > 200 ? alertTitle[..200] : alertTitle,
+            Category = (incident.Category ?? "Incidencia").Length > 60 ? incident.Category![..60] : (incident.Category ?? "Incidencia"),
+            Location = cleanLocation.Length > 250 ? cleanLocation[..250] : cleanLocation,
             Date = incident.Date,
             Time = DateTime.Now.ToString("h:mm tt"),
             RiskLevel = riskLevel,
-            Description = incident.Description,
+            Description = cleanDescription.Length > 500 ? cleanDescription[..500] : cleanDescription,
             Recommendation = recommendation,
-            Status = $"Ticket {incident.TicketCode}",
+            Status = alertStatus.Length > 40 ? alertStatus[..40] : alertStatus,
             CreatedAt = DateTime.UtcNow
         };
         _context.Notifications.Add(autoAlert);
@@ -602,6 +605,13 @@ public class IncidentsController : ControllerBase
             var summaryText = $"Reporte {ticketCode} actualizado a \"{statusLabel}\". {noteDetail}";
             if (summaryText.Length > 500) summaryText = summaryText[..500];
 
+            var newsImageCandidate = incident.Photos.FirstOrDefault()?.PhotoUrl ?? FormatIncidentPhotoUrl(incident.Photo);
+            var safeNewsImage = (!string.IsNullOrWhiteSpace(newsImageCandidate)
+                && !newsImageCandidate.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+                && newsImageCandidate.Length <= 500)
+                ? newsImageCandidate
+                : null;
+
             _context.NewsArticles.Add(new NewsArticle
             {
                 Title = titleText,
@@ -613,7 +623,7 @@ public class IncidentsController : ControllerBase
                 AuthorEntity = $"Municipalidad de {canton}",
                 PublishedAt = DateTime.UtcNow,
                 IsUrgent = string.Equals(incident.Priority, "Alta", StringComparison.OrdinalIgnoreCase),
-                ImageUrl = incident.Photos.FirstOrDefault()?.PhotoUrl ?? FormatIncidentPhotoUrl(incident.Photo),
+                ImageUrl = safeNewsImage,
                 Lat = (double)incident.Lat,
                 Lng = (double)incident.Lng
             });

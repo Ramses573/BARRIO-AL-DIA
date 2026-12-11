@@ -8,6 +8,7 @@ using BarrioAlDia.Api.Data;
 using BarrioAlDia.Api.Hubs;
 using BarrioAlDia.Api.Services;
 
+Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"));
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://0.0.0.0:5000");
 

@@ -42,10 +42,10 @@ export const getNews = async (filters = {}) => {
     let list = stored ? JSON.parse(stored) : INITIAL_NEWS
 
     if (filters.canton && filters.canton !== 'todos') {
-      list = list.filter(n => n.canton.toLowerCase() === filters.canton.toLowerCase())
+      list = list.filter(n => (n.canton || '').toLowerCase() === filters.canton.toLowerCase())
     }
     if (filters.category && filters.category !== 'todos') {
-      list = list.filter(n => n.category.toLowerCase() === filters.category.toLowerCase())
+      list = list.filter(n => (n.category || '').toLowerCase() === filters.category.toLowerCase())
     }
     if (filters.urgentOnly) {
       list = list.filter(n => n.isUrgent)
