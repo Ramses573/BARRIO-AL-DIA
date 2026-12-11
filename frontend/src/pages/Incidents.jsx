@@ -20,7 +20,7 @@ import {
   AlertTriangle,
   Check
 } from 'lucide-react'
-import { getIncidents, fetchIncidentsFromApi, voteIncidentOnApi } from '../services/incidentService'
+import { getIncidents, fetchIncidentsFromApi, voteIncidentOnApi, resolveIncidentPhotoUrl } from '../services/incidentService'
 import { isOfficialUser } from '../services/authService'
 import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
@@ -440,10 +440,21 @@ export default function Incidents() {
                 </p>
                 <p className="full-card-desc">{i.description}</p>
 
-                {i.photo && (
-                  <div className="full-card-photo-badge">
-                    <Camera size={13} /> Evidencia adjunta: {i.photo}
-                  </div>
+                {(i.image || i.photo) && (
+                  <Link to={`/incidents/${i.id}`} style={{ display: 'block', marginTop: 8, marginBottom: 6 }}>
+                    <img
+                      src={resolveIncidentPhotoUrl(i.image || i.photo)}
+                      alt={i.title}
+                      style={{
+                        width: '100%',
+                        maxHeight: 190,
+                        objectFit: 'cover',
+                        borderRadius: 10,
+                        border: '1px solid rgba(148, 163, 184, 0.25)'
+                      }}
+                      onError={(e) => { e.currentTarget.style.display = 'none' }}
+                    />
+                  </Link>
                 )}
 
                 <div className="full-card-footer">
