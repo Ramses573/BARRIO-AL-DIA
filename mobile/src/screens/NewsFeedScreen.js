@@ -22,6 +22,14 @@ import { getNews, createNews, deleteNews, getPendingNews, approveNews, getExtern
 import { getCurrentUser } from '../services/authService'
 import { getWebMapUrl, DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
+const resolveNewsImageUrl = (url) => {
+  if (!url || typeof url !== 'string') return null
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url
+  const clean = url.startsWith('/') ? url : `/${url}`
+  const origin = PUBLIC_HTTPS_URL || `http://${DEV_PC_IP}:5000`
+  return `${origin}${clean}`
+}
+
 const CANTONES = ['todos', 'Cartago', 'Turrialba', 'Tarrazú']
 const NEWS_CATEGORIES = ['Comunitario', 'Vial', 'Agua y Alcantarillado', 'Alerta CNE', 'Electricidad']
 const REACTION_OPTIONS = [
@@ -473,7 +481,7 @@ export default function NewsFeedScreen() {
                   {/* Fotografía de la Noticia */}
                   {article.imageUrl && (
                     <View style={styles.cardImageContainer}>
-                      <Image source={{ uri: article.imageUrl }} style={styles.cardBannerImage} resizeMode="cover" />
+                      <Image source={{ uri: resolveNewsImageUrl(article.imageUrl) }} style={styles.cardBannerImage} resizeMode="cover" />
                     </View>
                   )}
 
@@ -591,7 +599,7 @@ export default function NewsFeedScreen() {
                 {/* Fotografía de la Noticia */}
                 {selectedArticle.imageUrl && (
                   <View style={styles.modalImageWrapper}>
-                    <Image source={{ uri: selectedArticle.imageUrl }} style={styles.modalImage} resizeMode="cover" />
+                    <Image source={{ uri: resolveNewsImageUrl(selectedArticle.imageUrl) }} style={styles.modalImage} resizeMode="cover" />
                   </View>
                 )}
 

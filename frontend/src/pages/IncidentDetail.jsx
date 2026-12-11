@@ -364,6 +364,18 @@ export default function IncidentDetail() {
                   ))}
                 </div>
               )}
+
+              {/* Reproductor de Video de Evidencia si existe */}
+              {incident.video && (
+                <div style={{ marginTop: 12 }}>
+                  <video
+                    src={resolveIncidentPhotoUrl(typeof incident.video === 'string' ? incident.video : incident.video.preview)}
+                    controls
+                    playsInline
+                    style={{ width: '100%', maxHeight: 360, borderRadius: 12, background: '#0f172a' }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Descripción Detallada */}

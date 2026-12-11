@@ -133,6 +133,26 @@ export const uploadIncidentPhoto = async (file) => {
   return null
 }
 
+export const uploadIncidentVideo = async (file) => {
+  if (!file) return null
+  try {
+    const formData = new FormData()
+    formData.append('file', file, file.name || 'evidencia.mp4')
+    const res = await fetch(`${API_BASE}/incidents/upload-video`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+      body: formData
+    })
+    if (res.ok) {
+      const data = await res.json()
+      return data.videoUrl || null
+    }
+  } catch {
+    // Fallback offline
+  }
+  return null
+}
+
 export const voteIncidentOnApi = async (id, increment = true) => {
   try {
     const res = await fetch(`${API_BASE}/incidents/${id}/vote`, {

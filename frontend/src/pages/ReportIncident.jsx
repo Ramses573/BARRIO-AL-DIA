@@ -25,7 +25,7 @@ import {
   Video,
   Film
 } from 'lucide-react'
-import { addIncident, uploadIncidentPhoto } from '../services/incidentService'
+import { addIncident, uploadIncidentPhoto, uploadIncidentVideo } from '../services/incidentService'
 import { isAuthenticated } from '../services/authService'
 import { compressImageFile } from '../utils/imageUtils'
 import { useToast } from '../components/Toast'
@@ -342,6 +342,7 @@ export default function ReportIncident() {
       video: {
         name: file.name,
         preview: previewUrl,
+        file,
         sizeMb: (file.size / (1024 * 1024)).toFixed(1)
       }
     }))
@@ -384,6 +385,10 @@ export default function ReportIncident() {
     )
 
     const primaryPhoto = uploadedPhotos[0] || null
+    let uploadedVideoUrl = null
+    if (form.video?.file) {
+      uploadedVideoUrl = await uploadIncidentVideo(form.video.file)
+    }
 
     const created = addIncident({
       title: `${form.category} reportado en ${form.location.split(',')[0]}`,
@@ -396,7 +401,7 @@ export default function ReportIncident() {
       photo: primaryPhoto ? primaryPhoto.preview : null,
       image: primaryPhoto ? primaryPhoto.preview : null,
       photos: uploadedPhotos,
-      video: form.video ? { name: form.video.name, preview: form.video.preview, sizeMb: form.video.sizeMb } : null,
+      video: uploadedVideoUrl || (form.video ? form.video.preview : null),
       urgency: form.urgency,
       gpsAccuracy: form.gpsAccuracy,
       isAnonymous: form.isAnonymous,
