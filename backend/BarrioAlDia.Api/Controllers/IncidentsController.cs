@@ -306,7 +306,7 @@ public class IncidentsController : ControllerBase
 
         var ext = Path.GetExtension(file.FileName);
         if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
-        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif" };
         if (!allowed.Contains(ext))
         {
             return BadRequest(new { message = "Formato de imagen no permitido. Usa JPG, PNG o WebP." });
