@@ -367,9 +367,11 @@ public class IncidentsController : ControllerBase
             incident.InstitutionalNote = dto.InstitutionalNote;
         }
 
+        var statusNotificationCreated = false;
         var nextNorm = (dto.Status ?? string.Empty).Trim().ToLowerInvariant();
         if (previousStatus != dto.Status && (nextNorm == "en atención" || nextNorm == "resuelto"))
         {
+            statusNotificationCreated = true;
             var locLower = (incident.Location ?? string.Empty).ToLowerInvariant();
             var canton = locLower.Contains("turrialba")
                 ? "Turrialba"
@@ -413,6 +415,34 @@ public class IncidentsController : ControllerBase
                 Lat = (double)incident.Lat,
                 Lng = (double)incident.Lng
             });
+
+            var notifTitle = nextNorm == "resuelto"
+                ? $"Reporte Resuelto ({ticketCode})"
+                : $"Cuadrilla Asignada ({ticketCode})";
+            if (notifTitle.Length > 200) notifTitle = notifTitle[..200];
+
+            var notifLoc = string.IsNullOrWhiteSpace(incident.Location) ? canton : incident.Location;
+            if (notifLoc.Length > 250) notifLoc = notifLoc[..250];
+            var notifCat = newsCategory.Length > 60 ? newsCategory[..60] : newsCategory;
+            var notifDesc = noteDetail.Length > 500 ? noteDetail[..500] : noteDetail;
+
+            _context.Notifications.Add(new Notification
+            {
+                Title = notifTitle,
+                Category = notifCat,
+                Location = notifLoc,
+                Date = DateTime.Now.ToString("dd/MM/yyyy"),
+                Time = DateTime.Now.ToString("HH:mm"),
+                RiskLevel = string.Equals(incident.Priority, "Alta", StringComparison.OrdinalIgnoreCase)
+                    ? "RIESGO ALTO"
+                    : "RIESGO MEDIO",
+                Description = notifDesc,
+                Recommendation = nextNorm == "resuelto"
+                    ? "Incidente marcado como resuelto por la municipalidad."
+                    : "Cuadrilla municipal asignada o en camino al sitio.",
+                Status = statusLabel,
+                CreatedAt = DateTime.UtcNow
+            });
         }
 
         await _context.SaveChangesAsync();
@@ -421,8 +451,17 @@ public class IncidentsController : ControllerBase
         {
             action = "statusUpdated",
             id = incident.Id,
-            status = incident.Status
+            status = incident.Status,
+            ticketCode = incident.TicketCode,
+            category = incident.Category,
+            location = incident.Location,
+            institutionalNote = incident.InstitutionalNote
         });
+
+        if (statusNotificationCreated)
+        {
+            await _hubContext.Clients.All.SendAsync("NotificationsUpdated");
+        }
         if (previousStatus != dto.Status && (nextNorm == "en atención" || nextNorm == "resuelto"))
         {
             await _hubContext.Clients.All.SendAsync("NewsUpdated");
