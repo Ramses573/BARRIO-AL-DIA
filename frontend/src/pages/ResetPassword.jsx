@@ -147,12 +147,13 @@ export default function ResetPassword() {
 
             <div className="login-input-group">
               <label htmlFor="reset-code">
-                <KeyRound size={14} className="inline-icon text-blue" /> Código de Recuperación (6 dígitos)
+                <KeyRound size={14} className="inline-icon text-blue" /> Código de Recuperación (6 dígitos) *
               </label>
               <input
                 id="reset-code"
                 type="text"
                 value={code}
+                placeholder="Ej. 123456"
                 onChange={(e) => setCode(e.target.value)}                maxLength={10}
                 required
               />
@@ -160,24 +161,39 @@ export default function ResetPassword() {
 
             <div className="login-input-group">
               <label htmlFor="reset-new-pass">
-                <Lock size={14} className="inline-icon text-blue" /> Nueva Contraseña
+                <Lock size={14} className="inline-icon text-blue" /> Nueva Contraseña *
               </label>
               <input
                 id="reset-new-pass"
                 type="password"
                 value={newPassword}
+                placeholder="Mín. 8 caracteres, 1 letra y 1 número"
                 onChange={(e) => setNewPassword(e.target.value)}                required
               />
+              <span
+                className={`field-validation-hint ${
+                  !newPassword
+                    ? ''
+                    : (newPassword.trim().length >= 8 && /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword)
+                      ? 'is-valid'
+                      : 'is-warn')
+                }`}
+              >
+                {newPassword && newPassword.trim().length >= 8 && /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword)
+                  ? '✓ Cumple con los requisitos de seguridad'
+                  : 'Requisitos: mínimo 8 caracteres, al menos 1 letra y 1 número'}
+              </span>
             </div>
 
             <div className="login-input-group">
               <label htmlFor="reset-conf-pass">
-                <Lock size={14} className="inline-icon text-blue" /> Confirmar Nueva Contraseña
+                <Lock size={14} className="inline-icon text-blue" /> Confirmar Nueva Contraseña *
               </label>
               <input
                 id="reset-conf-pass"
                 type="password"
                 value={confirmPassword}
+                placeholder="Repite tu nueva contraseña"
                 onChange={(e) => setConfirmPassword(e.target.value)}                required
               />
             </div>
