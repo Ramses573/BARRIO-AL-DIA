@@ -16,7 +16,8 @@ import {
   Eye,
   Search,
   Loader2,
-  ChevronUp
+  ChevronUp,
+  Compass
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet.markercluster'
@@ -715,14 +716,13 @@ export default function Map() {
               onClick={handleLocateMe}
               title="Centrar en mi ubicación actual GPS"
             >
-              <Crosshair size={14} className={`inline-icon ${isLocating ? 'icon-spin' : ''}`} />
+              <Crosshair size={15} className={`inline-icon ${isLocating ? 'icon-spin' : ''}`} />
               {isLocating ? 'Buscando...' : 'Mi Ubicación'}
             </button>
 
             <button
               type="button"
-              className="btn-locate-me"
-              style={{ backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff' }}
+              className="btn-street-view"
               onClick={() => {
                 const center = mapInstanceRef.current?.getCenter()
                 const targetLat = selectedIncident?.lat ?? center?.lat ?? 9.8644
@@ -735,7 +735,8 @@ export default function Map() {
               }}
               title="Abrir Street View 360° aquí mismo sin salir del mapa"
             >
-              🚶 Street View
+              <Compass size={15} className="inline-icon" />
+              Street View
             </button>
 
             <button
@@ -745,11 +746,11 @@ export default function Map() {
             >
               {isFullscreen ? (
                 <>
-                  <Minimize2 size={14} className="inline-icon" /> Salir Pantalla Completa
+                  <Minimize2 size={15} className="inline-icon" /> Salir Pantalla Completa
                 </>
               ) : (
                 <>
-                  <Maximize2 size={14} className="inline-icon" /> Pantalla Completa
+                  <Maximize2 size={15} className="inline-icon" /> Pantalla Completa
                 </>
               )}
             </button>
@@ -765,7 +766,7 @@ export default function Map() {
                 }
               }}
             >
-              <PlusCircle size={14} className="inline-icon" /> Reportar en este Punto
+              <PlusCircle size={15} className="inline-icon" /> Reportar en este Punto
             </button>
           </div>
         </div>
