@@ -18,7 +18,7 @@ import * as Location from 'expo-location'
 import * as ImagePicker from 'expo-image-picker'
 import * as ImageManipulator from 'expo-image-manipulator'
 import { colors, useAppTheme } from '../theme/colors'
-import { addIncident, uploadIncidentPhoto, uploadIncidentVideo } from '../services/incidentService'
+import { addIncident, uploadIncidentPhoto, uploadIncidentPhotoBase64, uploadIncidentVideo } from '../services/incidentService'
 import { getCurrentUser, getRegisteredCitizens } from '../services/authService'
 
 const CATEGORIES = [
@@ -204,11 +204,11 @@ export default function ReportScreen({ navigation, route }) {
       const manipulated = await ImageManipulator.manipulateAsync(
         uri,
         [{ resize: { width: 1200 } }],
-        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG }
+        { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true }
       )
-      return manipulated.uri || uri
+      return { uri: manipulated.uri || uri, base64: manipulated.base64 || null }
     } catch {
-      return uri
+      return { uri, base64: null }
     }
   }
 
@@ -228,11 +228,13 @@ export default function ReportScreen({ navigation, route }) {
         }
         const result = await ImagePicker.launchCameraAsync({
           mediaTypes: ['images'],
-          quality: 0.8
+          quality: 0.8,
+          base64: true
         })
         if (!result.canceled && result.assets && result.assets.length > 0) {
-          const compressedUri = await compressPickedPhoto(result.assets[0].uri)
-          setPhotos(prev => [...prev, { uri: compressedUri, id: Date.now() + Math.random() }])
+          const asset = result.assets[0]
+          const compressed = await compressPickedPhoto(asset.uri)
+          setPhotos(prev => [...prev, { uri: compressed.uri, base64: compressed.base64 || asset.base64 || null, id: Date.now() + Math.random() }])
         }
       } else {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -243,11 +245,13 @@ export default function ReportScreen({ navigation, route }) {
         const result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ['images'],
           quality: 0.8,
-          allowsMultipleSelection: false
+          allowsMultipleSelection: false,
+          base64: true
         })
         if (!result.canceled && result.assets && result.assets.length > 0) {
-          const compressedUri = await compressPickedPhoto(result.assets[0].uri)
-          setPhotos(prev => [...prev, { uri: compressedUri, id: Date.now() + Math.random() }])
+          const asset = result.assets[0]
+          const compressed = await compressPickedPhoto(asset.uri)
+          setPhotos(prev => [...prev, { uri: compressed.uri, base64: compressed.base64 || asset.base64 || null, id: Date.now() + Math.random() }])
         }
       }
     } catch (err) {
@@ -322,7 +326,13 @@ export default function ReportScreen({ navigation, route }) {
     try {
       const uploadedPhotos = await Promise.all(
         photos.map(async (p, idx) => {
-          const serverUrl = await uploadIncidentPhoto(p.uri)
+          let serverUrl = null
+          if (p.base64) {
+            serverUrl = await uploadIncidentPhotoBase64(p.base64, `evidencia_${idx + 1}.jpg`)
+          }
+          if (!serverUrl && p.uri) {
+            serverUrl = await uploadIncidentPhoto(p.uri)
+          }
           return {
             name: `evidencia_${idx + 1}.jpg`,
             preview: serverUrl || p.uri

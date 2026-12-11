@@ -332,6 +332,52 @@ public class IncidentsController : ControllerBase
         return Ok(new { photoUrl = $"/uploads/incidents/{fileName}", fileName });
     }
 
+    public class UploadPhotoBase64Dto
+    {
+        public string Base64 { get; set; } = string.Empty;
+        public string? FileName { get; set; }
+    }
+
+    // POST: api/incidents/upload-photo-base64
+    [HttpPost("upload-photo-base64")]
+    [RequestSizeLimit(15_728_640)]
+    public async Task<IActionResult> UploadIncidentPhotoBase64([FromBody] UploadPhotoBase64Dto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto?.Base64))
+        {
+            return BadRequest(new { message = "Imagen base64 no provista." });
+        }
+
+        var raw = dto.Base64.Trim();
+        var commaIdx = raw.IndexOf(',');
+        if (commaIdx >= 0) raw = raw[(commaIdx + 1)..];
+
+        byte[] bytes;
+        try
+        {
+            bytes = Convert.FromBase64String(raw);
+        }
+        catch
+        {
+            return BadRequest(new { message = "Formato base64 inválido." });
+        }
+
+        var ext = Path.GetExtension(dto.FileName ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
+
+        var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "incidents");
+        if (!Directory.Exists(uploadsDir))
+        {
+            Directory.CreateDirectory(uploadsDir);
+        }
+
+        var fileName = $"inc_{DateTime.UtcNow.Ticks}_{Guid.NewGuid().ToString("N")[..8]}{ext.ToLowerInvariant()}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+        await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+
+        return Ok(new { photoUrl = $"/uploads/incidents/{fileName}", fileName });
+    }
+
     // POST: api/incidents/upload-video
     [HttpPost("upload-video")]
     [Consumes("multipart/form-data")]
