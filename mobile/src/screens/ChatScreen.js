@@ -964,19 +964,31 @@ export default function ChatScreen({ route, navigation }) {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.chatChipsRow}
-          contentContainerStyle={{ gap: 6, paddingVertical: 4 }}
+          contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingRight: 16 }}
         >
-          {DIRECT_CHANNELS.map((ch, idx) => (
-            <TouchableOpacity
-              key={`chat-chip-dir-${ch.code}-${idx}`}
-              style={[styles.chatChipBtn, ticketCode === ch.code && styles.chatChipBtnActive]}
-              onPress={() => setTicketCode(ch.code)}
-            >
-              <Text style={[styles.chatChipText, ticketCode === ch.code && styles.chatChipTextActive]}>
-                {ch.code === 'GENERAL' ? '📢 General' : ch.code.replace('EMERGENCIA-', '🚨 ')}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {DIRECT_CHANNELS.map((ch, idx) => {
+            const shortLabel = ch.code === 'GENERAL'
+              ? '📢 General'
+              : ch.code === 'EMERGENCIA-CARTAGO'
+                ? '🚨 Cartago'
+                : ch.code === 'EMERGENCIA-TURRIALBA'
+                  ? '🚨 Turrialba'
+                  : '🚨 Tarrazú'
+            return (
+              <TouchableOpacity
+                key={`chat-chip-dir-${ch.code}-${idx}`}
+                style={[styles.chatChipBtn, ticketCode === ch.code && styles.chatChipBtnActive]}
+                onPress={() => setTicketCode(ch.code)}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[styles.chatChipText, ticketCode === ch.code && styles.chatChipTextActive]}
+                >
+                  {shortLabel}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
           {allTickets.slice(0, 3).map((t, idx) => {
             const code = t.ticketCode || `#${t.id || idx}`
             return (
