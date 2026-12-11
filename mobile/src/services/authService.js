@@ -324,7 +324,15 @@ export const updateUserProfile = async (profileData) => {
       }
       await AsyncStorage.setItem(USER_KEY, JSON.stringify(finalUser))
       await syncCitizenList(finalUser)
+      if (apiUser.requiresEmailVerification && apiUser.email) {
+        await setPendingVerificationEmail(apiUser.email)
+      }
       return { success: true, user: finalUser }
+    }
+
+    if (res.status >= 400 && res.status < 500) {
+      const err = await res.json().catch(() => ({}))
+      return { success: false, error: err.message || 'No se pudo actualizar el perfil.' }
     }
   } catch {
     // Fallback offline

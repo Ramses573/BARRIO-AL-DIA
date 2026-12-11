@@ -16,7 +16,7 @@ import {
   Clock,
   FileText
 } from 'lucide-react'
-import { updateOfficialProfile, uploadAvatar, resolveAvatarUrl } from '../services/authService'
+import { updateOfficialProfile, uploadAvatar, resolveAvatarUrl, verifyEmail } from '../services/authService'
 import { compressImageFile } from '../utils/imageUtils'
 import { useToast } from './Toast'
 import { MUNICIPAL_ROLE_GROUPS, ALL_MUNICIPAL_ROLES } from '../constants/municipalRoles'
@@ -42,6 +42,9 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState('')
+  const [verifyCode, setVerifyCode] = useState('')
+  const [verifyingCode, setVerifyingCode] = useState(false)
 
   if (!isOpen) return null
 
@@ -100,17 +103,49 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
       setLoading(false)
 
       if (res.success) {
-        addToast('¡Perfil y credenciales actualizadas correctamente!', 'success')
         if (onProfileUpdated) {
           onProfileUpdated(res.official)
         }
-        onClose()
+        if (res.official?.requiresEmailVerification) {
+          setPendingVerifyEmail(res.official.email)
+          setVerifyCode('')
+          addToast(
+            res.official.emailVerificationSent
+              ? `Te enviamos un código de 6 dígitos a ${res.official.email}. Verifícalo para confirmar el cambio.`
+              : `Correo actualizado a ${res.official.email}. Ingresa el código de verificación.`,
+            'info'
+          )
+        } else {
+          addToast('¡Perfil y credenciales actualizadas correctamente!', 'success')
+          onClose()
+        }
       } else {
         addToast(res.message || 'Error al actualizar el perfil.', 'error')
       }
     } catch {
       setLoading(false)
       addToast('Error al conectar con el servicio.', 'error')
+    }
+  }
+
+  const handleVerifyNewEmail = async (e) => {
+    e.preventDefault()
+    if (!verifyCode.trim()) {
+      addToast('Ingresa el código de 6 dígitos enviado a tu correo.', 'warning')
+      return
+    }
+    setVerifyingCode(true)
+    const res = await verifyEmail(pendingVerifyEmail, verifyCode.trim())
+    setVerifyingCode(false)
+    if (res.success) {
+      addToast('¡Nuevo correo verificado correctamente!', 'success')
+      if (onProfileUpdated) {
+        onProfileUpdated({ ...official, email: pendingVerifyEmail, emailVerified: true })
+      }
+      setPendingVerifyEmail('')
+      onClose()
+    } else {
+      addToast(res.message || 'Código inválido o expirado.', 'error')
     }
   }
 
@@ -123,9 +158,15 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
               <ShieldCheck size={22} className="text-blue" />
             </div>
             <div>
-              <h3>{isOfficial ? 'Personalizar Perfil de Administrador' : 'Mi Perfil Ciudadano'}</h3>
+              <h3>
+                {pendingVerifyEmail
+                  ? 'Verificar Nuevo Correo'
+                  : (isOfficial ? 'Personalizar Perfil de Administrador' : 'Mi Perfil Ciudadano')}
+              </h3>
               <p className="profile-header-subtitle">
-                Gestión de identidad y credenciales para @{official?.username}
+                {pendingVerifyEmail
+                  ? `Confirmación requerida para ${pendingVerifyEmail}`
+                  : `Gestión de identidad y credenciales para @${official?.username}`}
               </p>
             </div>
           </div>
@@ -134,6 +175,42 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
           </button>
         </div>
 
+        {pendingVerifyEmail ? (
+          <form onSubmit={handleVerifyNewEmail} className="profile-modal-form">
+            <div className="profile-input-group">
+              <label htmlFor="prof-verify-code">
+                <Mail size={14} className="inline-icon text-blue" /> Código de 6 dígitos enviado a {pendingVerifyEmail}
+              </label>
+              <input
+                id="prof-verify-code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Ej. 482910"
+                value={verifyCode}
+                onChange={(e) => setVerifyCode(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <div className="profile-modal-actions">
+              <button
+                type="button"
+                className="btn-profile-cancel"
+                onClick={() => { setPendingVerifyEmail(''); onClose() }}
+                disabled={verifyingCode}
+              >
+                Verificar después
+              </button>
+              <button type="submit" className="btn-profile-save" disabled={verifyingCode}>
+                {verifyingCode ? 'Verificando...' : (
+                  <>
+                    <ShieldCheck size={15} /> Verificar Correo
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="profile-modal-form">
           {/* Foto de Perfil y Resumen */}
           <div className="profile-avatar-upload-row">
@@ -356,6 +433,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   )

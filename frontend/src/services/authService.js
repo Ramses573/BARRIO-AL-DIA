@@ -220,6 +220,11 @@ export const updateOfficialProfile = async (profileData) => {
       }
       return { success: true, official: data }
     }
+
+    if (res.status >= 400 && res.status < 500) {
+      const err = await res.json().catch(() => ({}))
+      return { success: false, message: err.message || 'No se pudo actualizar el perfil.' }
+    }
   } catch {
     // Fallback offline
   }

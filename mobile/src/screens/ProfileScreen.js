@@ -210,7 +210,14 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
         setCitizens(updated)
         if (typeof onAuthChange === 'function') onAuthChange(true)
         setIsEditing(false)
-        Alert.alert('Perfil actualizado', 'Tus datos personales se guardaron correctamente.')
+        if (res.user?.requiresEmailVerification) {
+          Alert.alert(
+            'Verifica tu nuevo correo',
+            `Te enviamos un código de 6 dígitos a ${res.user.email}. Ingrésalo para confirmar tu nuevo correo.`
+          )
+        } else {
+          Alert.alert('Perfil actualizado', 'Tus datos personales se guardaron correctamente.')
+        }
       } else {
         Alert.alert('Error', res.error || 'No se pudo actualizar el perfil.')
       }
