@@ -1087,7 +1087,17 @@ export default function ChatScreen({ route, navigation }) {
           contentContainerStyle={styles.messagesContent}
           onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: false })}
         >
-          {messages.map((msg, idx) => {
+          {messages.length === 0 ? (
+            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 48, paddingHorizontal: 24 }}>
+              <Ionicons name="chatbubbles-outline" size={40} color={colors.textMuted} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.textMain, marginTop: 10 }}>
+                Sin mensajes aún
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 }}>
+                Escribe abajo o adjunta una foto, video o audio para iniciar la conversación en {ticketCode}.
+              </Text>
+            </View>
+          ) : messages.map((msg, idx) => {
             const isCitizen = msg.senderRole === 'Ciudadano'
             const isAudio = msg.messageType === 'Audio'
 
