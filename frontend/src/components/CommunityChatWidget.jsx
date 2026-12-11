@@ -126,8 +126,11 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
 
   useEffect(() => {
     let isSubscribed = true
+    let isSyncing = false
 
     const syncMessages = async () => {
+      if (isSyncing) return
+      isSyncing = true
       try {
         const fresh = await getMessagesByTicket(ticketCode)
         if (isSubscribed && Array.isArray(fresh)) {
@@ -142,12 +145,18 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
         }
       } catch {
         // Silencioso
+      } finally {
+        isSyncing = false
       }
     }
 
-    // Cargar inmediatamente y mantener sincronización activa cada 800ms
+    // Cargar al cambiar canal; polling de respaldo cada 5s solo si el chat está abierto (SignalR entrega en vivo)
     syncMessages()
-    const interval = setInterval(syncMessages, 800)
+    const interval = setInterval(() => {
+      if (isOpenRef.current) {
+        syncMessages()
+      }
+    }, 5000)
 
     // Conexión SignalR instantánea
     let connection = null
