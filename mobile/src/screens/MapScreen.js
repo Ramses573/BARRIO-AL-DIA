@@ -55,13 +55,21 @@ const getCategoryColor = (cat) => {
   return found ? found.color : '#059669'
 }
 
-export default function MapScreen({ navigation }) {
+export default function MapScreen({ navigation, route }) {
   const { colors, shadows, isDark } = useAppTheme()
   const { width, height } = useWindowDimensions()
   const isLandscape = width > height
   const styles = useMemo(() => createStyles(colors, shadows, isDark), [colors, shadows, isDark])
   const webViewRef = useRef(null)
   const dotPulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    const pLat = Number(route?.params?.lat)
+    const pLng = Number(route?.params?.lng)
+    if (Number.isFinite(pLat) && Number.isFinite(pLng) && webViewRef.current) {
+      webViewRef.current.injectJavaScript(`if(window.map){window.map.setView([${pLat},${pLng}],17);}true;`)
+    }
+  }, [route?.params?.lat, route?.params?.lng])
 
   useEffect(() => {
     const anim = Animated.loop(
