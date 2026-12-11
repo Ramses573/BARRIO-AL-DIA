@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { isAuthenticated } from '../services/authService'
 import './IntroVideoOverlay.css'
 
 const INTRO_SEEN_KEY = 'barrio_intro_seen'
@@ -6,6 +7,7 @@ const INTRO_SEEN_KEY = 'barrio_intro_seen'
 export default function IntroVideoOverlay() {
   const [visible, setVisible] = useState(() => {
     try {
+      if (!isAuthenticated()) return true
       return sessionStorage.getItem(INTRO_SEEN_KEY) !== '1'
     } catch {
       return true
@@ -52,6 +54,16 @@ export default function IntroVideoOverlay() {
 
     return () => clearTimeout(timer)
   }, [visible])
+
+  useEffect(() => {
+    const handleReplay = () => {
+      finishedRef.current = false
+      setClosing(false)
+      setVisible(true)
+    }
+    window.addEventListener('barrio:replay-intro', handleReplay)
+    return () => window.removeEventListener('barrio:replay-intro', handleReplay)
+  }, [])
 
   const handleLoadedMetadata = () => {
     const video = videoRef.current

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Linking } from 'react-native'
+import { Linking, DeviceEventEmitter } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native'
@@ -21,8 +21,13 @@ export default function App() {
         setShowIntro(true)
       }
     })
+    const subReplay = DeviceEventEmitter.addListener('barrio:replay-intro', () => {
+      setIntroKey((k) => k + 1)
+      setShowIntro(true)
+    })
     return () => {
       subUrl.remove()
+      subReplay.remove()
     }
   }, [])
   const navTheme = isDark
