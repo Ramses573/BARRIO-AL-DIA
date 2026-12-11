@@ -100,8 +100,11 @@ export default function IncidentDetail() {
       doubleClickZoom: false
     })
 
-    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-      maxZoom: 19
+    L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&scale=2&hl=es&x={x}&y={y}&z={z}', {
+      subdomains: ['0', '1', '2', '3'],
+      maxZoom: 21,
+      maxNativeZoom: 19,
+      detectRetina: true
     }).addTo(map)
 
     const markerHtml = `
