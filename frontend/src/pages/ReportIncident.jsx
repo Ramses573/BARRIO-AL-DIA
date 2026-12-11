@@ -28,6 +28,7 @@ import {
 import { addIncident, uploadIncidentPhoto, uploadIncidentVideo } from '../services/incidentService'
 import { isAuthenticated } from '../services/authService'
 import { compressImageFile } from '../utils/imageUtils'
+import { inferCantonFromCoords, reverseGeocodeLocation } from '../utils/geocode'
 import { useToast } from '../components/Toast'
 import LocationPickerMap from '../components/LocationPickerMap'
 import './ReportIncident.css'
@@ -106,13 +107,7 @@ export default function ReportIncident() {
       const latNum = parseFloat(queryLat)
       const lngNum = parseFloat(queryLng)
       if (!isNaN(latNum) && !isNaN(lngNum)) {
-        let cantonName = 'Cartago'
-        if (lngNum > -83.85 && latNum > 9.8) {
-          cantonName = 'Turrialba'
-        } else if (latNum < 9.75 && lngNum < -83.95) {
-          cantonName = 'Tarrazú'
-        }
-
+        const cantonName = inferCantonFromCoords(latNum, lngNum)
         const formattedLoc = `Punto en ${cantonName} (${latNum.toFixed(4)}, ${lngNum.toFixed(4)})`
         setForm(prev => ({
           ...prev,
@@ -121,6 +116,13 @@ export default function ReportIncident() {
           location: formattedLoc
         }))
         setHasDraftNotice(false)
+        reverseGeocodeLocation(latNum, lngNum).then((resolvedLoc) => {
+          setForm(prev => (
+            prev.lat === queryLat && prev.lng === queryLng && prev.location === formattedLoc
+              ? { ...prev, location: resolvedLoc }
+              : prev
+          ))
+        })
       }
     }
   }, [queryLat, queryLng])
@@ -224,15 +226,24 @@ export default function ReportIncident() {
         setIsLocating(false)
         const { latitude, longitude, accuracy } = pos.coords
         const roundedAcc = Math.round(accuracy)
+        const gpsFallback = `Coordenadas GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`
 
         setForm(prev => ({
           ...prev,
           lat: latitude.toFixed(5),
           lng: longitude.toFixed(5),
           gpsAccuracy: roundedAcc,
-          location: `Coordenadas GPS (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`
+          location: gpsFallback
         }))
         addToast(`GPS fijado: Precisión de ±${roundedAcc} m`, 'success')
+
+        reverseGeocodeLocation(latitude, longitude).then((resolvedLoc) => {
+          setForm(prev => (
+            prev.location === gpsFallback
+              ? { ...prev, location: resolvedLoc }
+              : prev
+          ))
+        })
       },
       (err) => {
         setIsLocating(false)
@@ -395,7 +406,7 @@ export default function ReportIncident() {
     }
 
     const created = addIncident({
-      title: `${form.category} reportado en ${form.location.split(',')[0]}`,
+      title: `${form.category} reportado en ${form.location.replace(/\s*\([^)]*\)\s*$/, '').split(',')[0].trim()}`,
       category: form.category,
       location: form.location,
       lat: form.lat ? Number(form.lat) : defaultLat,
