@@ -1,5 +1,5 @@
 // Service Worker para Barrio al Día PWA
-const CACHE_NAME = 'barrio-al-dia-v2'
+const CACHE_NAME = 'barrio-al-dia-v3'
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
@@ -51,21 +51,26 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200) {
-          const responseToCache = response.clone()
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache)
-          })
-        }
-        return response
-      })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          return cachedResponse || caches.match('/')
+  const reqUrl = new URL(event.request.url)
+  // Nunca cachear ni interceptar chunks versionados (/assets/) ni llamadas a /api/
+  if (reqUrl.pathname.startsWith('/assets/') || reqUrl.pathname.startsWith('/api/')) {
+    return
+  }
+
+  // Solo para navegaciones HTML usar network-first con respaldo a '/'
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const responseToCache = response.clone()
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('/index.html', responseToCache)
+            })
+          }
+          return response
         })
-      })
-  )
+        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/')))
+    )
+  }
 })
