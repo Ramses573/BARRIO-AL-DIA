@@ -410,7 +410,7 @@ public class IncidentsController : ControllerBase
             ReporterName = dto.IsAnonymous ? null : (dto.ReporterName ?? User?.FindFirstValue("fullName") ?? "Ramsés Solano Calvo"),
             ReporterUsername = (User?.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User?.Identity?.Name)?.Trim(),
             Video = dto.Video,
-            Votes = 1,
+            Votes = 0,
             CreatedAt = DateTime.UtcNow
         };
 
