@@ -56,7 +56,7 @@ if not errorlevel 1 (
 )
 
 echo [INFO] Abriendo aplicacion Web publica en el navegador...
-start https://barrio-al-dia.vercel.app
+start https://madrenzo.tail8f3798.ts.net
 
 echo [5/5] Liberando puerto 8081 e iniciando Expo Metro en modo Tunnel para iPhone (Expo Go)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"

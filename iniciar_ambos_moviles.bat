@@ -69,7 +69,7 @@ where tailscale >nul 2>&1
 if not errorlevel 1 (
   start /b cmd /c "tailscale funnel --bg 5000 >nul 2>&1"
 )
-start https://barrio-al-dia.vercel.app
+start https://madrenzo.tail8f3798.ts.net
 
 echo [5/6] Liberando puertos 8081 (iPhone) y 8082 (Android)...
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8081, 8082 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { if ($_ -gt 0) { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
@@ -83,7 +83,7 @@ echo ========================================================
 echo   [LISTO] Dos ventanas abiertas:
 echo   1. BARRIO_AL_DIA_IOS     -> Escanea con iPhone (SDK 58)
 echo   2. BARRIO_AL_DIA_ANDROID -> Escanea con Android (SDK 52)
-echo   Web publica: https://barrio-al-dia.vercel.app
+echo   Web publica: https://madrenzo.tail8f3798.ts.net
 echo   Para detener todo: ejecuta detener_todo.bat
 echo ========================================================
 pause
