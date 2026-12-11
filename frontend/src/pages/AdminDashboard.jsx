@@ -18,7 +18,8 @@ import {
   LogOut,
   Search,
   Trash2,
-  Newspaper
+  Newspaper,
+  X
 } from 'lucide-react'
 import { getIncidents, updateIncidentStatus, fetchIncidentsFromApi, wipeIncidents } from '../services/incidentService'
 import { createNews } from '../services/newsService'
@@ -71,7 +72,7 @@ export default function AdminDashboard() {
         authorEntity: selectedEntity !== 'todas'
           ? selectedEntity
           : (activeOfficial?.entity || `Municipalidad de ${canton}`),
-        isUrgent: item.urgency === 'Riesgo Alto' || item.urgency === 'Alta',
+        isUrgent: item.priority === 'Alta' || item.urgency === 'Riesgo Alto' || item.urgency === 'Alta',
         imageUrl: item.image || item.photos?.[0]?.preview || item.photo || null,
         lat: item.lat,
         lng: item.lng

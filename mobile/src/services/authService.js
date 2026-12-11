@@ -324,9 +324,8 @@ export const updateUserProfile = async (profileData) => {
         barrio: apiUser.neighborhood || merged.barrio
       }
       await AsyncStorage.setItem(USER_KEY, JSON.stringify(finalUser))
-      await syncCitizenList(finalUser)
       if (apiUser.requiresEmailVerification && apiUser.email) {
-        await setPendingVerificationEmail(apiUser.email)
+        await AsyncStorage.setItem('@barrio_pending_verification_email', apiUser.email)
       }
       return { success: true, user: finalUser }
     }

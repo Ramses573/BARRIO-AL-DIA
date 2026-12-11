@@ -677,66 +677,6 @@ export default function ReportScreen({ navigation, route }) {
               <Text style={styles.photoIndexBadge}>#{idx + 1}</Text>
             </View>
           ))}
-          {/* Modal para Selección / Cambio de Vecino Comunitario */}
-      <Modal
-        visible={showUserModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowUserModal(false)}
-      >
-        <View style={styles.userModalOverlay}>
-          <View style={styles.userModalCard}>
-            <View style={styles.userModalHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.userModalTitle}>Identidad del Reportante</Text>
-                <Text style={styles.userModalSubtitle}>Selecciona el vecino que firma la notificación pública</Text>
-              </View>
-              <TouchableOpacity onPress={() => setShowUserModal(false)} style={styles.btnCloseUserModal}>
-                <Ionicons name="close" size={20} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.userModalList}>
-              {citizens.map(c => {
-                const isSelected = currentUser && (currentUser.id === c.id || currentUser.username === c.username)
-                return (
-                  <TouchableOpacity
-                    key={c.id || c.username}
-                    style={[styles.userModalItem, isSelected && styles.userModalItemSelected]}
-                    onPress={() => handleSelectUser(c)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={[styles.userModalAvatar, isSelected && { backgroundColor: colors.primary }]}>
-                      <Ionicons name="person" size={20} color={isSelected ? '#ffffff' : colors.textMuted} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.userModalItemName, isSelected && { color: colors.primary, fontWeight: '800' }]}>
-                        {c.fullName}
-                      </Text>
-                      <Text style={styles.userModalItemSub}>
-                        {c.barrio}, {c.canton} • {c.role}
-                      </Text>
-                    </View>
-                    {isSelected && <Ionicons name="checkmark-circle" size={22} color={colors.primary} />}
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-
-            <TouchableOpacity
-              style={styles.btnGoToProfile}
-              onPress={() => {
-                setShowUserModal(false)
-                if (navigation) navigation.navigate('Perfil')
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="person-add" size={16} color={colors.primary} />
-              <Text style={styles.btnGoToProfileText}>Crear o gestionar cuentas vecinales</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </ScrollView>
       )}
 

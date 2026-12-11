@@ -39,7 +39,7 @@ public class CreateNewsDto
     public string Title { get; set; } = string.Empty;
 
     [MaxLength(500)]
-    public string Summary { get; set; } = string.Empty;
+    public string? Summary { get; set; }
 
     [Required]
     public string Content { get; set; } = string.Empty;
@@ -53,7 +53,7 @@ public class CreateNewsDto
     public string Canton { get; set; } = "Cartago";
 
     [MaxLength(100)]
-    public string District { get; set; } = "Centro";
+    public string? District { get; set; } = "Centro";
 
     [Required]
     [MaxLength(150)]
@@ -61,8 +61,11 @@ public class CreateNewsDto
 
     public bool IsUrgent { get; set; } = false;
 
+    [MaxLength(500)]
     public string? ImageUrl { get; set; }
+    [MaxLength(500)]
     public string? VideoUrl { get; set; }
+    [MaxLength(300)]
     public string? OfficialLink { get; set; }
     public double? Lat { get; set; }
     public double? Lng { get; set; }

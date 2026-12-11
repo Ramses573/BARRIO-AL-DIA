@@ -19,7 +19,7 @@ import {
   ChevronRight,
   User
 } from 'lucide-react'
-import { fetchMyChatTickets } from '../services/incidentService'
+import { fetchMyChatTickets, fetchIncidentByIdFromApi, resolveIncidentPhotoUrl } from '../services/incidentService'
 import { useToast } from '../components/Toast'
 import './TrackIncident.css'
 
@@ -37,7 +37,7 @@ export default function TrackIncident() {
 
   // Sincronizar solo los tickets permitidos para el usuario (admin ve todos, vecino solo los suyos)
   useEffect(() => {
-    fetchMyChatTickets().then(myTickets => {
+    fetchMyChatTickets().then(async (myTickets) => {
       const list = Array.isArray(myTickets) ? myTickets : []
       setTicketsList(list)
       const code = initialCode || (list[0] ? (list[0].ticketCode || String(list[0].id)) : '')
@@ -49,12 +49,17 @@ export default function TrackIncident() {
           String(item.id) === cleaned
         )
         setHasSearched(true)
-        setTicketData(match || null)
+        if (match?.id) {
+          const full = await fetchIncidentByIdFromApi(match.id)
+          setTicketData(full || match)
+        } else {
+          setTicketData(match || null)
+        }
       }
     }).catch(() => {})
   }, [initialCode])
 
-  const handleSearch = (codeToSearch) => {
+  const handleSearch = async (codeToSearch) => {
     const query = (codeToSearch || ticketInput).trim()
     if (!query) {
       addToast('Ingresa un código de ticket o número de reporte', 'warning')
@@ -69,7 +74,8 @@ export default function TrackIncident() {
     ) || null
 
     if (result) {
-      setTicketData(result)
+      const full = result.id ? await fetchIncidentByIdFromApi(result.id) : null
+      setTicketData(full || result)
       addToast(`Ticket ${result.ticketCode || '#' + result.id} localizado`, 'success')
     } else {
       setTicketData(null)
@@ -294,12 +300,12 @@ export default function TrackIncident() {
             )}
 
             {/* Fotografía de Campo */}
-            {(ticketData.image || ticketData.photo) && (
+            {(ticketData.image || ticketData.photo || ticketData.photos?.[0]?.preview) && (
               <div className="ticket-photo-box">
                 <span className="detail-label">Fotografía de Evidencia Adjunta:</span>
                 <div className="photo-preview-wrap">
                   <img
-                    src={ticketData.image || (ticketData.photo?.startsWith('http') ? ticketData.photo : `/photos/${ticketData.photo}`)}
+                    src={resolveIncidentPhotoUrl(ticketData.image || ticketData.photo || ticketData.photos?.[0]?.preview)}
                     alt={ticketData.title}
                     onError={(e) => {
                       e.target.style.display = 'none'

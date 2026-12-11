@@ -68,6 +68,14 @@ export default function ChatScreen({ route, navigation }) {
   const initialTicket = route?.params?.ticketCode || 'GENERAL'
   const [chatMode, setChatMode] = useState(route?.params?.ticketCode ? 'community' : 'thor')
   const [ticketCode, setTicketCode] = useState(initialTicket)
+
+  useEffect(() => {
+    const paramTicket = route?.params?.ticketCode
+    if (paramTicket) {
+      setChatMode('community')
+      setTicketCode(paramTicket)
+    }
+  }, [route?.params?.ticketCode])
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
   const [loading, setLoading] = useState(true)
@@ -320,11 +328,15 @@ export default function ChatScreen({ route, navigation }) {
         }
       })
 
+      const joinCurrentTicketGroup = () => {
+        const cleanCode = (ticketCode || 'GENERAL').replace(/^#/, '').trim().toUpperCase()
+        connection.invoke('JoinTicketChat', cleanCode).catch(() => {})
+      }
+
+      connection.onreconnected(joinCurrentTicketGroup)
+
       connection.start()
-        .then(() => {
-          const cleanCode = (ticketCode || 'GENERAL').replace(/^#/, '').trim().toUpperCase()
-          connection.invoke('JoinTicketChat', cleanCode).catch(() => {})
-        })
+        .then(joinCurrentTicketGroup)
         .catch(() => {})
     } catch {
       // Silencioso
@@ -557,10 +569,11 @@ export default function ChatScreen({ route, navigation }) {
       const kind = mode === 'video' || asset.type === 'video' ? 'Video' : 'Photo'
 
       setIsSendingMedia(true)
+      const senderName = currentUser?.fullName || currentUser?.username || 'Vecino Comunitario'
       const uploaded = await uploadChatMedia(asset.uri, ticketCode, kind)
       const sent = await sendChatMessage({
         ticketCode,
-        senderName: citizenName,
+        senderName,
         senderRole: currentUser?.userType === 'Official' ? 'Cuadrilla Municipal' : 'Ciudadano',
         messageType: uploaded.mediaType || kind,
         content: uploaded.url
