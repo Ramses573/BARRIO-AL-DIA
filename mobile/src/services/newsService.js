@@ -86,3 +86,25 @@ export const deleteNews = async (id) => {
     return false
   }
 }
+
+export const getPendingNews = async () => {
+  try {
+    const data = await apiGet('/news/pending')
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
+export const approveNews = async (id) => {
+  return await apiPost(`/news/${encodeURIComponent(id)}/approve`, {})
+}
+
+export const getExternalNews = async (canton = 'todos') => {
+  try {
+    const data = await apiGet('/news/external', { canton: canton || 'todos' })
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}

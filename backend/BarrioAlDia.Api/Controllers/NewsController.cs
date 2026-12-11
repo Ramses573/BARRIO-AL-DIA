@@ -1,3 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -15,12 +20,42 @@ public class NewsController : ControllerBase
 {
     private readonly BarrioDbContext _context;
     private readonly IHubContext<ChatHub> _hubContext;
+    private readonly IHttpClientFactory _httpClientFactory;
 
-    public NewsController(BarrioDbContext context, IHubContext<ChatHub> hubContext)
+    private static readonly Dictionary<string, (DateTime ExpiresAt, List<ExternalNewsDto> Items)> _externalCache = new();
+    private static readonly object _cacheLock = new();
+
+    public NewsController(BarrioDbContext context, IHubContext<ChatHub> hubContext, IHttpClientFactory httpClientFactory)
     {
         _context = context;
         _hubContext = hubContext;
+        _httpClientFactory = httpClientFactory;
     }
+
+    private bool IsOfficialUser() =>
+        User?.Identity?.IsAuthenticated == true &&
+        User.HasClaim("userType", "Official");
+
+    private static NewsDto MapToDto(NewsArticle n) => new()
+    {
+        Id = n.Id,
+        Title = n.Title,
+        Summary = n.Summary,
+        Content = n.Content,
+        Category = n.Category,
+        Canton = n.Canton,
+        District = n.District,
+        AuthorEntity = n.AuthorEntity,
+        PublishedAt = n.PublishedAt,
+        IsUrgent = n.IsUrgent,
+        ImageUrl = n.ImageUrl,
+        VideoUrl = n.VideoUrl,
+        OfficialLink = n.OfficialLink,
+        Lat = n.Lat,
+        Lng = n.Lng,
+        IsApproved = n.IsApproved,
+        SubmittedBy = n.SubmittedBy
+    };
 
     // GET: api/news
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -33,7 +68,7 @@ public class NewsController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         Response.Headers["Pragma"] = "no-cache";
         Response.Headers["Expires"] = "0";
-        var query = _context.NewsArticles.AsQueryable();
+        var query = _context.NewsArticles.Where(n => n.IsApproved).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(canton) && canton != "todos")
         {
@@ -54,27 +89,114 @@ public class NewsController : ControllerBase
         var list = await query
             .OrderByDescending(n => n.IsUrgent)
             .ThenByDescending(n => n.PublishedAt)
-            .Select(n => new NewsDto
-            {
-                Id = n.Id,
-                Title = n.Title,
-                Summary = n.Summary,
-                Content = n.Content,
-                Category = n.Category,
-                Canton = n.Canton,
-                District = n.District,
-                AuthorEntity = n.AuthorEntity,
-                PublishedAt = n.PublishedAt,
-                IsUrgent = n.IsUrgent,
-                ImageUrl = n.ImageUrl,
-                VideoUrl = n.VideoUrl,
-                OfficialLink = n.OfficialLink,
-                Lat = n.Lat,
-                Lng = n.Lng
-            })
+            .Select(n => MapToDto(n))
             .ToListAsync();
 
         return Ok(list);
+    }
+
+    // GET: api/news/pending
+    [Authorize(Policy = "OfficialOnly")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("pending")]
+    public async Task<IActionResult> GetPendingNews()
+    {
+        var list = await _context.NewsArticles
+            .Where(n => !n.IsApproved)
+            .OrderByDescending(n => n.PublishedAt)
+            .Select(n => MapToDto(n))
+            .ToListAsync();
+
+        return Ok(list);
+    }
+
+    // GET: api/news/external?canton=todos
+    [HttpGet("external")]
+    public async Task<IActionResult> GetExternalLocalNews([FromQuery] string? canton = "todos")
+    {
+        var key = string.IsNullOrWhiteSpace(canton) ? "todos" : canton.Trim().ToLowerInvariant();
+        lock (_cacheLock)
+        {
+            if (_externalCache.TryGetValue(key, out var cached) && cached.ExpiresAt > DateTime.UtcNow)
+            {
+                return Ok(cached.Items);
+            }
+        }
+
+        var targets = key switch
+        {
+            "cartago" => new[] { ("Cartago", "Cartago Costa Rica") },
+            "turrialba" => new[] { ("Turrialba", "Turrialba Costa Rica") },
+            "tarrazú" or "tarrazu" => new[] { ("Tarrazú", "Tarrazu Costa Rica") },
+            _ => new[]
+            {
+                ("Cartago", "Cartago Costa Rica"),
+                ("Turrialba", "Turrialba Costa Rica"),
+                ("Tarrazú", "Tarrazu Costa Rica")
+            }
+        };
+
+        var results = new List<ExternalNewsDto>();
+        var client = _httpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(8);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; BarrioAlDia/1.0)");
+
+        foreach (var (cantonName, queryText) in targets)
+        {
+            try
+            {
+                var rssUrl = $"https://news.google.com/rss/search?q={Uri.EscapeDataString(queryText)}&hl=es-419&gl=CR&ceid=CR:es-419";
+                var xml = await client.GetStringAsync(rssUrl);
+                var doc = XDocument.Parse(xml);
+                var items = doc.Descendants("item").Take(targets.Length == 1 ? 12 : 5);
+
+                foreach (var item in items)
+                {
+                    var title = WebUtility.HtmlDecode(item.Element("title")?.Value ?? "").Trim();
+                    var link = (item.Element("link")?.Value ?? "").Trim();
+                    var pubRaw = item.Element("pubDate")?.Value;
+                    var source = WebUtility.HtmlDecode(item.Element("source")?.Value ?? "Google Noticias CR").Trim();
+                    var descRaw = WebUtility.HtmlDecode(item.Element("description")?.Value ?? "");
+                    var cleanSummary = Regex.Replace(descRaw, "<.*?>", " ").Trim();
+                    cleanSummary = Regex.Replace(cleanSummary, @"\s+", " ");
+                    if (cleanSummary.Length > 220) cleanSummary = cleanSummary[..217] + "...";
+
+                    if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(link)) continue;
+
+                    DateTime.TryParse(pubRaw, out var pubDate);
+                    if (pubDate == default) pubDate = DateTime.UtcNow;
+
+                    results.Add(new ExternalNewsDto
+                    {
+                        Id = $"ext-{Math.Abs(link.GetHashCode())}",
+                        Title = title,
+                        Summary = string.IsNullOrWhiteSpace(cleanSummary) ? title : cleanSummary,
+                        Link = link,
+                        Source = source,
+                        Canton = cantonName,
+                        PublishedAt = pubDate.ToUniversalTime()
+                    });
+                }
+            }
+            catch
+            {
+                // Ignorar fallo temporal de un feed RSS
+            }
+        }
+
+        var ordered = results
+            .GroupBy(x => x.Link)
+            .Select(g => g.First())
+            .OrderByDescending(x => x.PublishedAt)
+            .Take(18)
+            .ToList();
+
+        lock (_cacheLock)
+        {
+            _externalCache[key] = (DateTime.UtcNow.AddMinutes(10), ordered);
+        }
+
+        return Ok(ordered);
     }
 
     // GET: api/news/{id}
@@ -108,7 +230,7 @@ public class NewsController : ControllerBase
     }
 
     // POST: api/news
-    [Authorize(Policy = "OfficialOnly")]
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateNews([FromBody] CreateNewsDto dto)
     {
@@ -116,6 +238,10 @@ public class NewsController : ControllerBase
         {
             return BadRequest(ModelState);
         }
+
+        var isOfficial = IsOfficialUser();
+        var username = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name ?? "usuario";
+        var fullName = User.FindFirstValue("fullName") ?? username;
 
         var article = new NewsArticle
         {
@@ -125,39 +251,48 @@ public class NewsController : ControllerBase
             Category = dto.Category,
             Canton = dto.Canton,
             District = dto.District,
-            AuthorEntity = dto.AuthorEntity,
+            AuthorEntity = isOfficial
+                ? dto.AuthorEntity
+                : $"Aporte Vecinal • {fullName}",
             PublishedAt = DateTime.UtcNow,
-            IsUrgent = dto.IsUrgent,
+            IsUrgent = isOfficial && dto.IsUrgent,
             ImageUrl = dto.ImageUrl,
             VideoUrl = dto.VideoUrl,
             OfficialLink = dto.OfficialLink,
             Lat = dto.Lat,
-            Lng = dto.Lng
+            Lng = dto.Lng,
+            IsApproved = isOfficial,
+            SubmittedBy = username
         };
 
         _context.NewsArticles.Add(article);
         await _context.SaveChangesAsync();
 
-        await _hubContext.Clients.All.SendAsync("NewsUpdated");
-
-        return CreatedAtAction(nameof(GetNewsById), new { id = article.Id }, new NewsDto
+        if (article.IsApproved)
         {
-            Id = article.Id,
-            Title = article.Title,
-            Summary = article.Summary,
-            Content = article.Content,
-            Category = article.Category,
-            Canton = article.Canton,
-            District = article.District,
-            AuthorEntity = article.AuthorEntity,
-            PublishedAt = article.PublishedAt,
-            IsUrgent = article.IsUrgent,
-            ImageUrl = article.ImageUrl,
-            VideoUrl = article.VideoUrl,
-            OfficialLink = article.OfficialLink,
-            Lat = article.Lat,
-            Lng = article.Lng
-        });
+            await _hubContext.Clients.All.SendAsync("NewsUpdated");
+        }
+
+        return CreatedAtAction(nameof(GetNewsById), new { id = article.Id }, MapToDto(article));
+    }
+
+    // POST: api/news/{id}/approve
+    [Authorize(Policy = "OfficialOnly")]
+    [HttpPost("{id}/approve")]
+    public async Task<IActionResult> ApproveNews(int id)
+    {
+        var article = await _context.NewsArticles.FindAsync(id);
+        if (article == null)
+        {
+            return NotFound(new { message = $"Noticia con ID {id} no encontrada." });
+        }
+
+        article.IsApproved = true;
+        article.PublishedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("NewsUpdated");
+        return Ok(MapToDto(article));
     }
 
     // POST: api/news/wipe

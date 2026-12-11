@@ -49,4 +49,9 @@ public class NewsArticle
 
     public double? Lat { get; set; }
     public double? Lng { get; set; }
+
+    public bool IsApproved { get; set; } = true;
+
+    [MaxLength(100)]
+    public string? SubmittedBy { get; set; }
 }

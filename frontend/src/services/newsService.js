@@ -126,3 +126,42 @@ export const deleteNews = async (id) => {
   }
   return await res.json().catch(() => ({ deleted: true }))
 }
+
+export const fetchPendingNews = async () => {
+  try {
+    const res = await fetch(`${getApiBase()}/news/pending`, {
+      headers: getAuthHeaders()
+    })
+    if (res.ok) {
+      const data = await res.json()
+      return Array.isArray(data) ? data : []
+    }
+  } catch {
+    // Fallback
+  }
+  return []
+}
+
+export const approveNews = async (id) => {
+  const res = await fetch(`${getApiBase()}/news/${encodeURIComponent(id)}/approve`, {
+    method: 'POST',
+    headers: getAuthHeaders()
+  })
+  if (!res.ok) {
+    throw new Error('No se pudo aprobar la noticia')
+  }
+  return await res.json()
+}
+
+export const fetchExternalNews = async (canton = 'todos') => {
+  try {
+    const res = await fetch(`${getApiBase()}/news/external?canton=${encodeURIComponent(canton || 'todos')}`)
+    if (res.ok) {
+      const data = await res.json()
+      return Array.isArray(data) ? data : []
+    }
+  } catch {
+    // Fallback
+  }
+  return []
+}

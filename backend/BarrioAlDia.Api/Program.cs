@@ -223,6 +223,8 @@ using (var scope = app.Services.CreateScope())
             IF COL_LENGTH('OfficialUsers', 'VerificationCode') IS NULL ALTER TABLE OfficialUsers ADD VerificationCode NVARCHAR(20) NULL;
             IF COL_LENGTH('OfficialUsers', 'VerificationExpiresAt') IS NULL ALTER TABLE OfficialUsers ADD VerificationExpiresAt DATETIME2 NULL;
             IF COL_LENGTH('OfficialUsers', 'MustChangePassword') IS NULL ALTER TABLE OfficialUsers ADD MustChangePassword BIT NOT NULL DEFAULT 0;
+            IF COL_LENGTH('NewsArticles', 'IsApproved') IS NULL ALTER TABLE NewsArticles ADD IsApproved BIT NOT NULL DEFAULT 1;
+            IF COL_LENGTH('NewsArticles', 'SubmittedBy') IS NULL ALTER TABLE NewsArticles ADD SubmittedBy NVARCHAR(100) NULL;
         ");
     }
     catch (Exception ex)
