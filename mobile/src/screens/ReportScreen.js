@@ -18,7 +18,7 @@ import * as Location from 'expo-location'
 import * as ImagePicker from 'expo-image-picker'
 import * as ImageManipulator from 'expo-image-manipulator'
 import { colors, useAppTheme } from '../theme/colors'
-import { addIncident } from '../services/incidentService'
+import { addIncident, uploadIncidentPhoto } from '../services/incidentService'
 import { getWebMapUrl } from '../config'
 import { getCurrentUser, getRegisteredCitizens } from '../services/authService'
 
@@ -262,6 +262,16 @@ export default function ReportScreen({ navigation, route }) {
 
     setSubmitting(true)
     try {
+      const uploadedPhotos = await Promise.all(
+        photos.map(async (p, idx) => {
+          const serverUrl = await uploadIncidentPhoto(p.uri)
+          return {
+            name: `evidencia_${idx + 1}.jpg`,
+            preview: serverUrl || p.uri
+          }
+        })
+      )
+
       const item = await addIncident({
         title: `${category} en ${location.split(',')[0]}`,
         category,
@@ -272,8 +282,8 @@ export default function ReportScreen({ navigation, route }) {
         lng: lng || -83.9194,
         gpsAccuracy,
         description: description.trim(),
-        photos: photos.map(p => ({ uri: p.uri })),
-        photo: photos[0] ? photos[0].uri : null,
+        photos: uploadedPhotos,
+        photo: uploadedPhotos[0] ? uploadedPhotos[0].preview : null,
         video: video ? { uri: video.uri, duration: video.duration } : null,
         isAnonymous,
         reporterName: reporter

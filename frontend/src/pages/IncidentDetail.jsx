@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { getIncidentById, fetchIncidentByIdFromApi, voteIncidentOnApi } from '../services/incidentService'
+import { getIncidentById, fetchIncidentByIdFromApi, voteIncidentOnApi, resolveIncidentPhotoUrl } from '../services/incidentService'
 import { isOfficialUser } from '../services/authService'
 import { useToast } from '../components/Toast'
 import StreetViewModal from '../components/StreetViewModal'
@@ -330,8 +330,8 @@ export default function IncidentDetail() {
             {/* Fotografía o Galería de Evidencia */}
             <div className="detail-evidence-box">
               {incident.image ? (
-                <div className="evidence-main-preview" onClick={() => setLightboxImage(incident.image)}>
-                  <img src={incident.image} alt={incident.title} className="detail-evidence-img" />
+                <div className="evidence-main-preview" onClick={() => setLightboxImage(resolveIncidentPhotoUrl(incident.image))}>
+                  <img src={resolveIncidentPhotoUrl(incident.image)} alt={incident.title} className="detail-evidence-img" />
                   <span className="expand-hint">
                     <Maximize2 size={13} className="inline-icon" /> Clic para ampliar
                   </span>
@@ -355,10 +355,10 @@ export default function IncidentDetail() {
                     <div
                       key={idx}
                       className="strip-thumb-item"
-                      onClick={() => setLightboxImage(p.preview)}
+                      onClick={() => setLightboxImage(resolveIncidentPhotoUrl(p.preview))}
                       title={`Ver foto #${idx + 1}`}
                     >
-                      <img src={p.preview} alt={`Foto #${idx + 1}`} />
+                      <img src={resolveIncidentPhotoUrl(p.preview)} alt={`Foto #${idx + 1}`} />
                       <span className="strip-idx">#{idx + 1}</span>
                     </div>
                   ))}

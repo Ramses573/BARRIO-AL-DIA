@@ -25,7 +25,7 @@ import {
   Video,
   Film
 } from 'lucide-react'
-import { addIncident } from '../services/incidentService'
+import { addIncident, uploadIncidentPhoto } from '../services/incidentService'
 import { isAuthenticated } from '../services/authService'
 import { compressImageFile } from '../utils/imageUtils'
 import { useToast } from '../components/Toast'
@@ -279,6 +279,7 @@ export default function ReportIncident() {
           id: Date.now() + Math.random(),
           name: res.file.name,
           preview: res.previewUrl,
+          file: res.file,
           sizeKb: res.sizeKb
         }))
 
@@ -353,7 +354,7 @@ export default function ReportIncident() {
     addToast('Video de evidencia eliminado', 'info')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     if (!form.location || form.location.trim().length < 5) {
@@ -372,7 +373,17 @@ export default function ReportIncident() {
     const defaultLat = 9.8644 + (Math.random() - 0.5) * 0.015
     const defaultLng = -83.9194 + (Math.random() - 0.5) * 0.015
 
-    const primaryPhoto = form.photos[0] || null
+    const uploadedPhotos = await Promise.all(
+      form.photos.map(async (p) => {
+        if (p.file) {
+          const serverUrl = await uploadIncidentPhoto(p.file)
+          if (serverUrl) return { name: p.name, preview: serverUrl }
+        }
+        return { name: p.name, preview: p.preview }
+      })
+    )
+
+    const primaryPhoto = uploadedPhotos[0] || null
 
     const created = addIncident({
       title: `${form.category} reportado en ${form.location.split(',')[0]}`,
@@ -382,9 +393,9 @@ export default function ReportIncident() {
       lng: form.lng ? Number(form.lng) : defaultLng,
       description: form.description,
       date: new Date().toISOString().split('T')[0],
-      photo: primaryPhoto ? primaryPhoto.name : null,
+      photo: primaryPhoto ? primaryPhoto.preview : null,
       image: primaryPhoto ? primaryPhoto.preview : null,
-      photos: form.photos.map(p => ({ name: p.name, preview: p.preview })),
+      photos: uploadedPhotos,
       video: form.video ? { name: form.video.name, preview: form.video.preview, sizeMb: form.video.sizeMb } : null,
       urgency: form.urgency,
       gpsAccuracy: form.gpsAccuracy,
