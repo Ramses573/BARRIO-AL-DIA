@@ -367,7 +367,7 @@ public class NewsController : ControllerBase
             Content = dto.Content.Trim(),
             Category = dto.Category,
             Canton = dto.Canton,
-            District = dto.District,
+            District = dto.District ?? string.Empty,
             AuthorEntity = isOfficial
                 ? dto.AuthorEntity
                 : $"Aporte Vecinal • {fullName}",
