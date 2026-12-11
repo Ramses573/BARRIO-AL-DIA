@@ -17,9 +17,11 @@ import {
   UserCheck,
   LogOut,
   Search,
-  Trash2
+  Trash2,
+  Newspaper
 } from 'lucide-react'
 import { getIncidents, updateIncidentStatus, fetchIncidentsFromApi, wipeIncidents } from '../services/incidentService'
+import { createNews } from '../services/newsService'
 import { getCurrentOfficial } from '../services/authService'
 import { subscribeToHubEvent } from '../utils/signalRHelper'
 import { useToast } from '../components/Toast'
@@ -41,6 +43,44 @@ export default function AdminDashboard() {
   const { addToast } = useToast()
 
   const [isLoading, setIsLoading] = useState(true)
+  const [publishingNewsId, setPublishingNewsId] = useState(null)
+
+  const handlePublishAsNews = async (item) => {
+    if (!item || publishingNewsId) return
+    setPublishingNewsId(item.id)
+    try {
+      const loc = (item.location || '').toLowerCase()
+      const canton = loc.includes('turrialba')
+        ? 'Turrialba'
+        : (loc.includes('tarrazú') || loc.includes('tarrazu') || loc.includes('marcos'))
+          ? 'Tarrazú'
+          : 'Cartago'
+
+      let category = 'Comunitario'
+      if (item.category === 'Inundación' || item.category === 'Incendio') category = 'Alerta CNE'
+      else if (item.category === 'Poste sin luz') category = 'Electricidad'
+      else if (item.category === 'Calles dañadas' || item.category === 'Accidente') category = 'Vial'
+
+      await createNews({
+        title: item.title,
+        summary: `${item.ticketCode ? `[${item.ticketCode}] ` : ''}${item.location || ''}`.trim(),
+        content: `${item.description || item.title}${item.institutionalNote ? `\n\nNota municipal: ${item.institutionalNote}` : ''}`,
+        category,
+        canton,
+        district: item.location || '',
+        authorEntity: activeOfficial?.entity || `Municipalidad de ${canton}`,
+        isUrgent: item.urgency === 'Riesgo Alto' || item.urgency === 'Alta',
+        imageUrl: item.photos?.[0]?.photoUrl || item.photoUrl || null,
+        lat: item.lat,
+        lng: item.lng
+      })
+      addToast('Reporte publicado como noticia en el Boletín Cantonal.', 'success')
+    } catch (err) {
+      addToast(err?.message || 'No se pudo publicar el reporte como noticia.', 'error')
+    } finally {
+      setPublishingNewsId(null)
+    }
+  }
 
   const reloadData = () => {
     fetchIncidentsFromApi()
@@ -551,6 +591,14 @@ export default function AdminDashboard() {
                         title="Cerrar como solucionado"
                       >
                         <CheckCircle2 size={12} className="inline-icon" /> Resolver
+                      </button>
+                      <button
+                        className="btn-state"
+                        onClick={() => handlePublishAsNews(item)}
+                        disabled={publishingNewsId === item.id}
+                        title="Publicar este reporte como noticia en el Boletín Cantonal"
+                      >
+                        <Newspaper size={12} className="inline-icon" /> {publishingNewsId === item.id ? 'Publicando...' : 'Noticia'}
                       </button>
                     </div>
                   </td>
