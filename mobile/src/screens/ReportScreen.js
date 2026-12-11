@@ -830,15 +830,15 @@ export default function ReportScreen({ navigation, route }) {
                 <TouchableOpacity
                   style={styles.btnModalMap}
                   onPress={() => {
-                    const lat = createdTicket.lat || 9.8644
-                    const lng = createdTicket.lng || -83.9194
-                    const title = createdTicket.title || 'Reporte'
+                    const targetLat = createdTicket.lat || 9.8644
+                    const targetLng = createdTicket.lng || -83.9194
+                    const targetTitle = createdTicket.title || 'Reporte'
                     resetForm()
-                    Linking.openURL(getWebMapUrl(lat, lng, title))
+                    navigation.navigate('Mapa', { lat: targetLat, lng: targetLng, title: targetTitle })
                   }}
                 >
                   <Ionicons name="map" size={16} color="#ffffff" />
-                  <Text style={styles.btnModalMapText}>Ver en Mapa Web</Text>
+                  <Text style={styles.btnModalMapText}>Ver en Mapa</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.btnModalNew} onPress={resetForm}>
