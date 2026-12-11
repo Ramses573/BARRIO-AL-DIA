@@ -64,6 +64,6 @@ powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8081 -State List
 echo Escanea el codigo QR con la Camara de tu iPhone.
 echo.
 pushd mobile
-call npx expo start --tunnel -c
+call npx expo start --tunnel=ngrok -c
 popd
 pause
