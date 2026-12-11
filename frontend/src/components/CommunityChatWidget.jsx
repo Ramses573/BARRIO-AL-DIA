@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import * as signalR from '@microsoft/signalr'
 import {
   MessageSquare,
@@ -31,9 +32,15 @@ import './CommunityChatWidget.css'
 
 export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
   const { addToast } = useToast()
+  const location = useLocation()
+  const [authTick, setAuthTick] = useState(0)
   const isAuth = isAuthenticated()
   const isOfficial = isOfficialUser()
   const currentOfficial = isAuth ? getCurrentOfficial() : null
+
+  useEffect(() => {
+    setAuthTick(t => t + 1)
+  }, [location.pathname])
 
   const [isOpen, setIsOpen] = useState(false)
   const isOpenRef = useRef(isOpen)
@@ -120,7 +127,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
         setAllTickets(tickets)
       }
     }).catch(() => {})
-  }, [])
+  }, [authTick, isAuth])
 
   useEffect(() => {
     let isSubscribed = true
@@ -172,7 +179,7 @@ export default function CommunityChatWidget({ defaultTicketCode = 'GENERAL' }) {
         .withUrl(hubUrl, {
           accessTokenFactory: () => {
             try {
-              return localStorage.getItem('barrio_auth_token') || localStorage.getItem('token') || ''
+              return sessionStorage.getItem('barrio_auth_token') || localStorage.getItem('barrio_auth_token') || sessionStorage.getItem('token') || localStorage.getItem('token') || ''
             } catch {
               return ''
             }

@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useAppTheme } from '../theme/colors'
 import { getIncidentByTicket, getMyChatTickets } from '../services/incidentService'
 import { getCurrentUser } from '../services/authService'
-import { getWebMapUrl } from '../config'
+import { getWebMapUrl, PUBLIC_HTTPS_URL } from '../config'
 
 const STAGES = [
   { id: 'Recibido', label: '1. Recibido' },
@@ -29,7 +29,7 @@ const STAGES = [
 export default function TrackScreen({ route, navigation }) {
   const { colors, shadows } = useAppTheme()
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
-  const initialCode = route?.params?.code || ''
+  const initialCode = route?.params?.ticketCode || route?.params?.code || ''
   const [ticketInput, setTicketInput] = useState(initialCode)
   const [incident, setIncident] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -89,18 +89,27 @@ export default function TrackScreen({ route, navigation }) {
   }
 
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'Resuelto': return colors.urgencyLow
-      case 'En Proceso': return colors.urgencyMedium
-      default: return colors.urgencyHigh
+    const norm = (status || '').toLowerCase()
+    if (norm === 'resuelto') return colors.urgencyLow
+    if (norm === 'en atención' || norm === 'en atencion' || norm === 'en proceso' || norm === 'en evaluación' || norm === 'cuadrilla despachada') {
+      return colors.urgencyMedium
     }
+    return colors.urgencyHigh
   }
 
   const getStageIndex = (stageName) => {
-    if (stageName === 'Resuelto') return 3
-    if (stageName === 'Cuadrilla Despachada') return 2
-    if (stageName === 'En Evaluación') return 1
+    const norm = (stageName || '').toLowerCase()
+    if (norm === 'resuelto') return 3
+    if (norm === 'cuadrilla despachada') return 2
+    if (norm === 'en evaluación' || norm === 'en atención' || norm === 'en atencion' || norm === 'en proceso') return 1
     return 0
+  }
+
+  const resolveMediaUri = (raw) => {
+    if (!raw || typeof raw !== 'string') return null
+    if (raw.startsWith('http') || raw.startsWith('data:') || raw.startsWith('file:')) return raw
+    const base = (PUBLIC_HTTPS_URL || '').replace(/\/$/, '')
+    return `${base}${raw.startsWith('/') ? raw : `/${raw}`}`
   }
 
   const currentStageIdx = incident ? getStageIndex(incident.status) : 0
@@ -293,10 +302,10 @@ export default function TrackScreen({ route, navigation }) {
           </View>
 
           {/* Fotografía de evidencia si existe */}
-          {((incident.photos && incident.photos.length > 0) || incident.photo) && (
+          {resolveMediaUri(incident.photos?.[0]?.preview || incident.photos?.[0]?.uri || incident.photo || incident.image) && (
             <View style={styles.trackEvidenceWrap}>
               <Image
-                source={{ uri: (incident.photos && incident.photos[0]?.uri) || (typeof incident.photo === 'string' ? incident.photo : null) }}
+                source={{ uri: resolveMediaUri(incident.photos?.[0]?.preview || incident.photos?.[0]?.uri || incident.photo || incident.image) }}
                 style={styles.trackEvidenceImage}
                 resizeMode="cover"
               />

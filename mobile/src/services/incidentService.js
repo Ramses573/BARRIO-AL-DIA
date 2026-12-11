@@ -33,10 +33,10 @@ export const getIncidents = async (filters = {}) => {
     let list = raw ? JSON.parse(raw) : INITIAL_INCIDENTS
 
     if (filters.status && filters.status !== 'todos') {
-      list = list.filter(i => i.status.toLowerCase() === filters.status.toLowerCase())
+      list = list.filter(i => (i.status || '').toLowerCase() === filters.status.toLowerCase())
     }
     if (filters.category && filters.category !== 'todos') {
-      list = list.filter(i => i.category.toLowerCase() === filters.category.toLowerCase())
+      list = list.filter(i => (i.category || '').toLowerCase() === filters.category.toLowerCase())
     }
     if (filters.search) {
       const q = filters.search.toLowerCase()

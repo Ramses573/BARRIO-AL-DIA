@@ -91,7 +91,7 @@ export const addNotification = (item) => {
   const updated = [newNotif, ...current]
   saveNotifications(updated)
 
-  // Sincronizar con backend .NET 9 en segundo plano
+  // Sincronizar con backend .NET 9 y actualizar con el ID real de SQL Server
   try {
     fetch(`${API_BASE}/notifications`, {
       method: 'POST',
@@ -100,7 +100,15 @@ export const addNotification = (item) => {
         ...getAuthHeaders()
       },
       body: JSON.stringify(newNotif)
-    }).catch(() => {})
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(created => {
+        if (created?.id) {
+          const latest = getNotifications()
+          saveNotifications([created, ...latest.filter(n => n.id !== newNotif.id && n.id !== created.id)])
+        }
+      })
+      .catch(() => {})
   } catch {
     // Fallback offline
   }

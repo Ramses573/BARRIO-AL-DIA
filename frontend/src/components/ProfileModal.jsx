@@ -92,7 +92,7 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
         workSchedule: workSchedule.trim(),
         bio: bio.trim(),
         avatarUrl: avatarUrl || official?.avatarUrl || '',
-        userType: 'Official'
+        userType: official?.userType || 'Official'
       }
 
       if (newPassword.trim()) {

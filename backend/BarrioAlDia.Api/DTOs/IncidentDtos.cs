@@ -53,9 +53,11 @@ public class UpdateIncidentStatusDto
 
 public class CreateCommentDto
 {
-    public string Author { get; set; } = "Vecino anónimo";
+    [MaxLength(100)]
+    public string? Author { get; set; }
 
     [Required]
+    [MaxLength(1000)]
     public string Text { get; set; } = string.Empty;
 
     public string? Photo { get; set; }

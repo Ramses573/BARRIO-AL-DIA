@@ -64,14 +64,6 @@ export default function MapScreen({ navigation, route }) {
   const dotPulse = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
-    const pLat = Number(route?.params?.lat)
-    const pLng = Number(route?.params?.lng)
-    if (Number.isFinite(pLat) && Number.isFinite(pLng) && webViewRef.current) {
-      webViewRef.current.injectJavaScript(`if(window.map){window.map.setView([${pLat},${pLng}],17);}true;`)
-    }
-  }, [route?.params?.lat, route?.params?.lng])
-
-  useEffect(() => {
     const anim = Animated.loop(
       Animated.sequence([
         Animated.timing(dotPulse, { toValue: 0.35, duration: 750, useNativeDriver: true }),
@@ -84,6 +76,15 @@ export default function MapScreen({ navigation, route }) {
 
   const [incidents, setIncidents] = useState([])
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (loading) return
+    const pLat = Number(route?.params?.lat)
+    const pLng = Number(route?.params?.lng)
+    if (Number.isFinite(pLat) && Number.isFinite(pLng) && webViewRef.current) {
+      webViewRef.current.injectJavaScript(`if(window.map){window.map.setView([${pLat},${pLng}],17);}true;`)
+    }
+  }, [loading, route?.params?.lat, route?.params?.lng])
   const [refreshing, setRefreshing] = useState(false)
   const [activeCategory, setActiveCategory] = useState('Todos')
   const [timeFilter, setTimeFilter] = useState('todos')
