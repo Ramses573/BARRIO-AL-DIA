@@ -44,7 +44,7 @@ export const getMessagesByTicket = async (ticketCode) => {
   try {
     const res = await fetch(`${apiBase}/chat/ticket/${encodeURIComponent(code)}?_t=${Date.now()}`, {
       cache: 'no-store',
-      headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+      headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache', ...getAuthHeaders() }
     })
     if (res.ok) {
       const data = await res.json()
@@ -120,8 +120,11 @@ export const uploadChatAudio = async (audioBlob, ticketCode, durationSeconds, fi
     formData.append('ticketCode', code)
     formData.append('durationSeconds', String(durationSeconds || 3))
 
+    const audioHeaders = { ...getAuthHeaders() }
+    delete audioHeaders['Content-Type']
     const res = await fetch(`${apiBase}/chat/upload-audio`, {
       method: 'POST',
+      headers: audioHeaders,
       body: formData
     })
 
@@ -176,14 +179,14 @@ export const sendChatMessage = async ({ ticketCode, senderName, senderRole, mess
   try {
     let res = await fetch(`${apiBase}/chat/send`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(payload)
     })
     if (!res.ok) {
       await new Promise(r => setTimeout(r, 400))
       res = await fetch(`${apiBase}/chat/send`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify(payload)
       })
     }
@@ -227,7 +230,7 @@ export const markMessagesAsRead = async (ticketCode, readerName = '') => {
   try {
     await fetch(`${getApiBase()}/chat/mark-read`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ ticketCode: code, readerName: readerName || '' })
     })
   } catch {
