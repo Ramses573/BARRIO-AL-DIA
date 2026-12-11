@@ -75,6 +75,13 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (newPassword.trim()) {
+      const cleanPass = newPassword.trim()
+      if (cleanPass.length < 8 || !/[A-Za-z]/.test(cleanPass) || !/[0-9]/.test(cleanPass)) {
+        addToast('La nueva contraseña debe tener al menos 8 caracteres, una letra y un número.', 'warning')
+        return
+      }
+    }
     setLoading(true)
 
     try {
@@ -416,7 +423,15 @@ export default function ProfileModal({ official, isOpen, onClose, onProfileUpdat
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Dejar vacío para no cambiar"
               />
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem', display: 'block' }}>
+                {newPassword.trim()
+                  ? (newPassword.trim().length >= 8 && /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword)
+                    ? '✓ Cumple: mínimo 8 caracteres, letra y número'
+                    : 'Debe tener mínimo 8 caracteres, al menos 1 letra y 1 número')
+                  : 'Si la cambias: mínimo 8 caracteres, al menos 1 letra y 1 número'}
+              </span>
             </div>
           </div>
 

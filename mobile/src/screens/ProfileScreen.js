@@ -500,7 +500,12 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={true}
+    >
       {/* Pestañas Superiores */}
       <View style={styles.tabsRow}>
         <TouchableOpacity
@@ -1085,11 +1090,15 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
           <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
           <TextInput
             style={styles.input}
+            placeholder="Mín. 8 caracteres, 1 letra y 1 número"
             placeholderTextColor={colors.textMuted}
             secureTextEntry
             value={newPersonalPass}
             onChangeText={setNewPersonalPass}
           />
+          <Text style={{ fontSize: 11.5, color: colors.textMuted, marginTop: -6, marginBottom: 10 }}>
+            Requisitos: mínimo 8 caracteres, al menos 1 letra y 1 número.
+          </Text>
 
           <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
           <TextInput
@@ -1155,11 +1164,15 @@ export default function ProfileScreen({ navigation, onAuthChange }) {
               <Text style={styles.inputLabel}>Nueva Contraseña (*):</Text>
               <TextInput
                 style={styles.input}
+                placeholder="Mín. 8 caracteres, 1 letra y 1 número"
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry
                 value={forgotNewPass}
                 onChangeText={setForgotNewPass}
               />
+              <Text style={{ fontSize: 11.5, color: colors.textMuted, marginTop: -6, marginBottom: 10 }}>
+                Requisitos: mínimo 8 caracteres, al menos 1 letra y 1 número.
+              </Text>
 
               <Text style={styles.inputLabel}>Confirmar Nueva Contraseña (*):</Text>
               <TextInput

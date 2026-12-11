@@ -73,36 +73,52 @@ export default function ChangePassword() {
         <form onSubmit={handleSubmit} className="login-form">
           <div className="login-input-group">
             <label htmlFor="curr-pass">
-              <KeyRound size={14} className="inline-icon text-blue" /> Contraseña Temporal Actual
+              <KeyRound size={14} className="inline-icon text-blue" /> Contraseña Temporal Actual *
             </label>
             <input
               id="curr-pass"
               type="password"
               value={currentPassword}
+              placeholder="Ingresa la contraseña temporal recibida"
               onChange={(e) => setCurrentPassword(e.target.value)}              required
             />
           </div>
 
           <div className="login-input-group">
             <label htmlFor="new-pass">
-              <Lock size={14} className="inline-icon text-blue" /> Nueva Contraseña
+              <Lock size={14} className="inline-icon text-blue" /> Nueva Contraseña *
             </label>
             <input
               id="new-pass"
               type="password"
               value={newPassword}
+              placeholder="Mín. 8 caracteres, 1 letra y 1 número"
               onChange={(e) => setNewPassword(e.target.value)}              required
             />
+            <span
+              className={`field-validation-hint ${
+                !newPassword
+                  ? ''
+                  : (newPassword.trim().length >= 8 && /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword)
+                    ? 'is-valid'
+                    : 'is-warn')
+              }`}
+            >
+              {newPassword && newPassword.trim().length >= 8 && /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword)
+                ? '✓ Cumple con los requisitos de seguridad'
+                : 'Requisitos: mínimo 8 caracteres, al menos 1 letra y 1 número'}
+            </span>
           </div>
 
           <div className="login-input-group">
             <label htmlFor="conf-pass">
-              <Lock size={14} className="inline-icon text-blue" /> Confirmar Nueva Contraseña
+              <Lock size={14} className="inline-icon text-blue" /> Confirmar Nueva Contraseña *
             </label>
             <input
               id="conf-pass"
               type="password"
               value={confirmPassword}
+              placeholder="Repite tu nueva contraseña"
               onChange={(e) => setConfirmPassword(e.target.value)}              required
             />
           </div>

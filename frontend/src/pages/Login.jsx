@@ -171,7 +171,7 @@ export default function Login() {
             <form onSubmit={handleLoginSubmit} className="login-form">
               <div className="login-input-group">
                 <label htmlFor="username">
-                  <User size={14} className="inline-icon text-blue" /> Usuario o Correo Municipal
+                  <User size={14} className="inline-icon text-blue" /> Usuario o Correo Municipal *
                 </label>
                 <input
                   id="username"
@@ -186,7 +186,7 @@ export default function Login() {
 
               <div className="login-input-group">
                 <label htmlFor="password">
-                  <Lock size={14} className="inline-icon text-blue" /> Contraseña de Seguridad
+                  <Lock size={14} className="inline-icon text-blue" /> Contraseña de Seguridad *
                 </label>
                 <input
                   id="password"
@@ -262,6 +262,7 @@ export default function Login() {
                   value={regEntity}
                   onChange={(e) => setRegEntity(e.target.value)}
                   className="login-select"
+                  required
                 >
                   <option value="Municipalidad de Cartago">Municipalidad de Cartago</option>
                   <option value="Municipalidad de Turrialba">Municipalidad de Turrialba</option>
@@ -300,8 +301,12 @@ export default function Login() {
                 type="email"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
+                placeholder="Ej. usuario@gmail.com o nombre@outlook.com"
                 required
               />
+              <span className="field-validation-hint">
+                Usa un correo real (Gmail, Outlook, iCloud, CUC, etc.) para recibir tu código.
+              </span>
             </div>
 
             <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', background: 'var(--bg-page)', padding: '0.65rem 0.85rem', borderRadius: 8, border: '1px solid var(--border-color)' }}>

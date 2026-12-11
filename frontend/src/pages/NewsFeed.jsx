@@ -785,6 +785,7 @@ export default function NewsFeed() {
                       style={{ width: '100%' }}
                       value={newCanton}
                       onChange={(e) => setNewCanton(e.target.value)}
+                      required
                     >
                       <option value="Cartago">Cartago</option>
                       <option value="Turrialba">Turrialba</option>
@@ -799,6 +800,7 @@ export default function NewsFeed() {
                       style={{ width: '100%' }}
                       value={newCategory}
                       onChange={(e) => setNewCategory(e.target.value)}
+                      required
                     >
                       <option value="Comunitario">Gestión Comunitaria</option>
                       <option value="Vial">Obras Viales / Cierres</option>
