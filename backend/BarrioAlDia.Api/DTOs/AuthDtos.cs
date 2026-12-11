@@ -48,26 +48,26 @@ public class RegisterOfficialDto
 
     public string? Password { get; set; }
 
-    public string FullName { get; set; } = string.Empty;
-    public string Role { get; set; } = string.Empty;
-    public string Entity { get; set; } = string.Empty;
+    public string? FullName { get; set; } = string.Empty;
+    public string? Role { get; set; } = string.Empty;
+    public string? Entity { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string BadgeNumber { get; set; } = string.Empty;
+    public string? BadgeNumber { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
-    public string PhoneNumber { get; set; } = string.Empty;
-    public string Canton { get; set; } = string.Empty;
-    public string District { get; set; } = string.Empty;
-    public string Neighborhood { get; set; } = string.Empty;
-    public string Bio { get; set; } = string.Empty;
-    public string WorkSchedule { get; set; } = string.Empty;
-    public string EmergencyContact { get; set; } = string.Empty;
-    public string UserType { get; set; } = "Official";
+    public string? PhoneNumber { get; set; } = string.Empty;
+    public string? Canton { get; set; } = string.Empty;
+    public string? District { get; set; } = string.Empty;
+    public string? Neighborhood { get; set; } = string.Empty;
+    public string? Bio { get; set; } = string.Empty;
+    public string? WorkSchedule { get; set; } = string.Empty;
+    public string? EmergencyContact { get; set; } = string.Empty;
+    public string? UserType { get; set; } = "Official";
 }
 
 public class UpdateProfileDto
 {
     public int? Id { get; set; }
-    public string Username { get; set; } = string.Empty;
+    public string? Username { get; set; }
     public string? FullName { get; set; }
     public string? Role { get; set; }
     public string? Entity { get; set; }

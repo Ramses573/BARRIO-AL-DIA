@@ -19,8 +19,14 @@ import {
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Audio } from 'expo-av'
-import * as Speech from 'expo-speech'
+import {
+  useAudioPlayer,
+  useAudioRecorder,
+  RecordingPresets,
+  createAudioPlayer,
+  setAudioModeAsync,
+  requestRecordingPermissionsAsync
+} from 'expo-audio'
 import { useAppTheme } from '../theme/colors'
 import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
@@ -62,6 +68,14 @@ export default function ChatScreen({ route, navigation }) {
   const initialTicket = route?.params?.ticketCode || 'GENERAL'
   const [chatMode, setChatMode] = useState(route?.params?.ticketCode ? 'community' : 'thor')
   const [ticketCode, setTicketCode] = useState(initialTicket)
+
+  useEffect(() => {
+    const paramTicket = route?.params?.ticketCode
+    if (paramTicket) {
+      setChatMode('community')
+      setTicketCode(paramTicket)
+    }
+  }, [route?.params?.ticketCode])
   const [messages, setMessages] = useState([])
   const [inputText, setInputText] = useState('')
   const [loading, setLoading] = useState(true)
@@ -106,7 +120,6 @@ export default function ChatScreen({ route, navigation }) {
   const [thorLoading, setThorLoading] = useState(false)
   const [isRecordingThor, setIsRecordingThor] = useState(false)
   const [isTranscribingThor, setIsTranscribingThor] = useState(false)
-  const thorRecordingRef = useRef(null)
   const thorScrollRef = useRef(null)
   const thorInputRef = useRef(null)
   const livePulse = useRef(new Animated.Value(1)).current
@@ -122,7 +135,6 @@ export default function ChatScreen({ route, navigation }) {
     })()
     return () => {
       mounted = false
-      Speech.stop()
     }
   }, [])
 
@@ -130,25 +142,22 @@ export default function ChatScreen({ route, navigation }) {
     saveThorHistory(currentUser, thorMessages)
   }, [thorMessages, currentUser])
 
+  const barkPlayer = useAudioPlayer(require('../assets/thor-bark.mp3'))
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
+
   const handleClearThorHistory = async () => {
-    Speech.stop()
     setThorMessages([THOR_WELCOME_MSG])
     await clearThorHistory(currentUser)
   }
 
   const handleSpeakThor = async () => {
     try {
-      await Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
       })
-      const { sound } = await Audio.Sound.createAsync(require('../assets/thor-bark.mp3'))
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (status?.didJustFinish) {
-          sound.unloadAsync().catch(() => {})
-        }
-      })
-      await sound.playAsync()
+      await barkPlayer.seekTo(0)
+      barkPlayer.play()
     } catch {
       // ignore bark playback errors
     }
@@ -242,11 +251,15 @@ export default function ChatScreen({ route, navigation }) {
         const fresh = await getMessagesByTicket(ticketCode)
         if (Array.isArray(fresh)) {
           setMessages(prev => {
+            const pendingOnly = prev.filter(
+              pm => pm.isLocalPending && !fresh.some(fm => fm.content === pm.content && fm.senderName === pm.senderName)
+            )
+            const merged = [...fresh, ...pendingOnly]
             const prevSig = prev.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
-            const freshSig = fresh.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
-            if (prevSig !== freshSig) {
+            const mergedSig = merged.map(m => `${m.id}-${m.sentAt}-${Boolean(m.isRead)}`).join('|')
+            if (prevSig !== mergedSig) {
               setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 50)
-              return fresh
+              return merged
             }
             return prev
           })
@@ -315,11 +328,15 @@ export default function ChatScreen({ route, navigation }) {
         }
       })
 
+      const joinCurrentTicketGroup = () => {
+        const cleanCode = (ticketCode || 'GENERAL').replace(/^#/, '').trim().toUpperCase()
+        connection.invoke('JoinTicketChat', cleanCode).catch(() => {})
+      }
+
+      connection.onreconnected(joinCurrentTicketGroup)
+
       connection.start()
-        .then(() => {
-          const cleanCode = (ticketCode || 'GENERAL').replace(/^#/, '').trim().toUpperCase()
-          connection.invoke('JoinTicketChat', cleanCode).catch(() => {})
-        })
+        .then(joinCurrentTicketGroup)
         .catch(() => {})
     } catch {
       // Silencioso
@@ -387,25 +404,24 @@ export default function ChatScreen({ route, navigation }) {
     }
   }
 
-  // Iniciar grabación de audio nativa con expo-av
+  // Iniciar grabación de audio nativa con expo-audio
   const startRecording = async () => {
     try {
-      const perm = await Audio.requestPermissionsAsync()
+      const perm = await requestRecordingPermissionsAsync()
       if (perm.status !== 'granted') {
         Alert.alert('Permiso requerido', 'Se requiere acceso al micrófono para grabar notas de voz.')
         return
       }
 
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true
       })
 
-      const { recording: newRecording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      )
+      await audioRecorder.prepareToRecordAsync()
+      audioRecorder.record()
 
-      setRecording(newRecording)
+      setRecording(audioRecorder)
       setIsRecording(true)
       setRecordingSeconds(0)
 
@@ -421,16 +437,14 @@ export default function ChatScreen({ route, navigation }) {
     if (isTranscribingThor || thorLoading) return
     if (!isRecordingThor) {
       try {
-        const perm = await Audio.requestPermissionsAsync()
+        const perm = await requestRecordingPermissionsAsync()
         if (perm.status !== 'granted') {
           Alert.alert('Permiso requerido', 'Se requiere acceso al micrófono para dictarle a Thor.')
           return
         }
-        await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true })
-        const { recording: newRec } = await Audio.Recording.createAsync(
-          Audio.RecordingOptionsPresets.HIGH_QUALITY
-        )
-        thorRecordingRef.current = newRec
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
+        await audioRecorder.prepareToRecordAsync()
+        audioRecorder.record()
         setIsRecordingThor(true)
       } catch {
         Alert.alert('Error', 'No se pudo iniciar la grabación de voz para Thor.')
@@ -441,14 +455,8 @@ export default function ChatScreen({ route, navigation }) {
     setIsRecordingThor(false)
     setIsTranscribingThor(true)
     try {
-      const rec = thorRecordingRef.current
-      thorRecordingRef.current = null
-      if (!rec) {
-        setIsTranscribingThor(false)
-        return
-      }
-      await rec.stopAndUnloadAsync()
-      const uri = rec.getURI()
+      await audioRecorder.stop()
+      const uri = audioRecorder.uri
       if (!uri) {
         setIsTranscribingThor(false)
         return
@@ -480,12 +488,12 @@ export default function ChatScreen({ route, navigation }) {
     setIsRecording(false)
 
     try {
-      await recording.stopAndUnloadAsync()
-      const uri = recording.getURI()
+      await audioRecorder.stop()
+      const uri = audioRecorder.uri
       const duration = recordingSeconds
       setRecording(null)
 
-      if (duration < 1) {
+      if (duration < 1 || !uri) {
         Alert.alert('Audio muy corto', 'La nota de voz debe durar al menos 1 segundo.')
         return
       }
@@ -561,10 +569,11 @@ export default function ChatScreen({ route, navigation }) {
       const kind = mode === 'video' || asset.type === 'video' ? 'Video' : 'Photo'
 
       setIsSendingMedia(true)
+      const senderName = currentUser?.fullName || currentUser?.username || 'Vecino Comunitario'
       const uploaded = await uploadChatMedia(asset.uri, ticketCode, kind)
       const sent = await sendChatMessage({
         ticketCode,
-        senderName: citizenName,
+        senderName,
         senderRole: currentUser?.userType === 'Official' ? 'Cuadrilla Municipal' : 'Ciudadano',
         messageType: uploaded.mediaType || kind,
         content: uploaded.url
@@ -594,12 +603,12 @@ export default function ChatScreen({ route, navigation }) {
     )
   }
 
-  // Reproducir nota de voz
+  // Reproducir nota de voz con expo-audio
   const playAudio = async (msgId, uri) => {
     try {
       if (sound) {
-        await sound.stopAsync()
-        await sound.unloadAsync()
+        sound.pause()
+        sound.remove()
         setSound(null)
         if (playingId === msgId) {
           setPlayingId(null)
@@ -620,35 +629,36 @@ export default function ChatScreen({ route, navigation }) {
         return
       }
 
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        playsInSilentModeIOS: true
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true
       })
 
       setPlayProgress(0)
       setPlayCurrentSec(0)
 
-      const { sound: newSound } = await Audio.Sound.createAsync(
-        { uri: resolvedUri },
-        { shouldPlay: true, progressUpdateIntervalMillis: 100 }
-      )
-      setSound(newSound)
+      const newPlayer = createAudioPlayer({ uri: resolvedUri }, { updateInterval: 100 })
+      setSound(newPlayer)
       setPlayingId(msgId)
 
-      newSound.setOnPlaybackStatusUpdate(status => {
-        if (status.isLoaded) {
-          if (status.durationMillis && status.durationMillis > 0) {
-            const pct = Math.min(100, Math.round((status.positionMillis / status.durationMillis) * 100))
+      newPlayer.addListener('playbackStatusUpdate', status => {
+        if (status?.isLoaded) {
+          if (status.duration && status.duration > 0) {
+            const pct = Math.min(100, Math.round(((status.currentTime || 0) / status.duration) * 100))
             setPlayProgress(pct)
           }
-          setPlayCurrentSec(Math.floor((status.positionMillis || 0) / 1000))
+          setPlayCurrentSec(Math.floor(status.currentTime || 0))
         }
-        if (status.didJustFinish) {
+        if (status?.didJustFinish) {
           setPlayingId(null)
           setPlayProgress(0)
           setPlayCurrentSec(0)
+          newPlayer.remove()
+          setSound(null)
         }
       })
+
+      newPlayer.play()
     } catch {
       setPlayingId(null)
       setPlayProgress(0)
@@ -887,8 +897,9 @@ export default function ChatScreen({ route, navigation }) {
                 ref={thorInputRef}
                 style={styles.chatTextInput}
                 value={thorInput}
+                onChangeText={setThorInput}
                 placeholder="Pregúntale a Thor o usa el micrófono..."
-                onChangeText={setThorInput}                placeholderTextColor={colors.textLight}
+                placeholderTextColor={colors.textLight}
                 multiline
                 editable={!thorLoading}
               />
@@ -966,19 +977,31 @@ export default function ChatScreen({ route, navigation }) {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.chatChipsRow}
-          contentContainerStyle={{ gap: 6, paddingVertical: 4 }}
+          contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingRight: 16 }}
         >
-          {DIRECT_CHANNELS.map((ch, idx) => (
-            <TouchableOpacity
-              key={`chat-chip-dir-${ch.code}-${idx}`}
-              style={[styles.chatChipBtn, ticketCode === ch.code && styles.chatChipBtnActive]}
-              onPress={() => setTicketCode(ch.code)}
-            >
-              <Text style={[styles.chatChipText, ticketCode === ch.code && styles.chatChipTextActive]}>
-                {ch.code === 'GENERAL' ? '📢 General' : ch.code.replace('EMERGENCIA-', '🚨 ')}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {DIRECT_CHANNELS.map((ch, idx) => {
+            const shortLabel = ch.code === 'GENERAL'
+              ? '📢 General'
+              : ch.code === 'EMERGENCIA-CARTAGO'
+                ? '🚨 Cartago'
+                : ch.code === 'EMERGENCIA-TURRIALBA'
+                  ? '🚨 Turrialba'
+                  : '🚨 Tarrazú'
+            return (
+              <TouchableOpacity
+                key={`chat-chip-dir-${ch.code}-${idx}`}
+                style={[styles.chatChipBtn, ticketCode === ch.code && styles.chatChipBtnActive]}
+                onPress={() => setTicketCode(ch.code)}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[styles.chatChipText, ticketCode === ch.code && styles.chatChipTextActive]}
+                >
+                  {shortLabel}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
           {allTickets.slice(0, 3).map((t, idx) => {
             const code = t.ticketCode || `#${t.id || idx}`
             return (
@@ -1093,7 +1116,17 @@ export default function ChatScreen({ route, navigation }) {
           contentContainerStyle={styles.messagesContent}
           onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: false })}
         >
-          {messages.map((msg, idx) => {
+          {messages.length === 0 ? (
+            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 48, paddingHorizontal: 24 }}>
+              <Ionicons name="chatbubbles-outline" size={40} color={colors.textMuted} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.textMain, marginTop: 10 }}>
+                Sin mensajes aún
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 }}>
+                Escribe abajo o adjunta una foto, video o audio para iniciar la conversación en {ticketCode}.
+              </Text>
+            </View>
+          ) : messages.map((msg, idx) => {
             const isCitizen = msg.senderRole === 'Ciudadano'
             const isAudio = msg.messageType === 'Audio'
 
@@ -1270,7 +1303,8 @@ export default function ChatScreen({ route, navigation }) {
             <TextInput
               style={styles.chatTextInput}
               value={inputText}
-              onChangeText={setInputText}              placeholderTextColor={colors.textLight}
+              onChangeText={setInputText}
+              placeholderTextColor={colors.textLight}
               multiline
             />
 
