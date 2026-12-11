@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -114,6 +116,7 @@ public class IncidentsController : ControllerBase
             i.Status,
             i.IsAnonymous,
             i.ReporterName,
+            ReporterUsername = i.IsAnonymous ? null : i.ReporterUsername,
             i.TicketCode,
             i.Video,
             i.GpsAccuracy,
@@ -127,6 +130,41 @@ public class IncidentsController : ControllerBase
         });
 
         return Ok(result);
+    }
+
+    // GET: api/incidents/my-tickets (para selector de chat: admins ven todos, vecinos solo sus propios reportes)
+    [Authorize]
+    [HttpGet("my-tickets")]
+    public async Task<IActionResult> GetMyTickets()
+    {
+        var isOfficial = string.Equals(User.FindFirstValue("userType"), "Official", StringComparison.OrdinalIgnoreCase);
+        var currentUsername = (User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.Identity?.Name ?? string.Empty).Trim().ToLowerInvariant();
+        var currentFullName = (User.FindFirstValue("fullName") ?? string.Empty).Trim().ToLowerInvariant();
+
+        var query = _context.Incidents.AsQueryable();
+        if (!isOfficial)
+        {
+            query = query.Where(i =>
+                (!string.IsNullOrEmpty(i.ReporterUsername) && i.ReporterUsername.ToLower() == currentUsername) ||
+                (string.IsNullOrEmpty(i.ReporterUsername) && !string.IsNullOrEmpty(i.ReporterName) && !string.IsNullOrEmpty(currentFullName) && i.ReporterName.ToLower() == currentFullName));
+        }
+
+        var list = await query
+            .OrderByDescending(i => i.Id)
+            .Select(i => new
+            {
+                i.Id,
+                i.TicketCode,
+                i.Title,
+                i.Category,
+                i.Status,
+                i.IsAnonymous,
+                i.ReporterName,
+                i.ReporterUsername
+            })
+            .ToListAsync();
+
+        return Ok(list);
     }
 
     // GET: api/incidents/5
@@ -268,7 +306,8 @@ public class IncidentsController : ControllerBase
             GpsAccuracy = dto.GpsAccuracy,
             Photo = dto.Photo,
             TicketCode = dto.TicketCode ?? $"TKT-CART-{Random.Shared.Next(1000, 9999)}",
-            ReporterName = dto.IsAnonymous ? null : (dto.ReporterName ?? "Ramsés Solano Calvo"),
+            ReporterName = dto.IsAnonymous ? null : (dto.ReporterName ?? User?.FindFirstValue("fullName") ?? "Ramsés Solano Calvo"),
+            ReporterUsername = (User?.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User?.Identity?.Name)?.Trim(),
             Video = dto.Video,
             Votes = 1,
             CreatedAt = DateTime.UtcNow
