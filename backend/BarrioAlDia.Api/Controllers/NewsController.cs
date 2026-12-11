@@ -153,25 +153,61 @@ public class NewsController : ControllerBase
 
                 foreach (var item in items)
                 {
-                    var title = WebUtility.HtmlDecode(item.Element("title")?.Value ?? "").Trim();
+                    var rawTitle = WebUtility.HtmlDecode(item.Element("title")?.Value ?? "").Trim();
                     var link = (item.Element("link")?.Value ?? "").Trim();
                     var pubRaw = item.Element("pubDate")?.Value;
                     var source = WebUtility.HtmlDecode(item.Element("source")?.Value ?? "Google Noticias CR").Trim();
                     var descRaw = WebUtility.HtmlDecode(item.Element("description")?.Value ?? "");
+
+                    if (string.IsNullOrWhiteSpace(rawTitle) || string.IsNullOrWhiteSpace(link)) continue;
+
+                    // Limpiar sufijo " - Fuente" del titular ya que mostramos la fuente en su propio chip
+                    var title = rawTitle;
+                    if (!string.IsNullOrWhiteSpace(source))
+                    {
+                        var dashSuffix = $" - {source}";
+                        var pipeSuffix = $" | {source}";
+                        if (title.EndsWith(dashSuffix, StringComparison.OrdinalIgnoreCase))
+                        {
+                            title = title[..^dashSuffix.Length].Trim();
+                        }
+                        else if (title.EndsWith(pipeSuffix, StringComparison.OrdinalIgnoreCase))
+                        {
+                            title = title[..^pipeSuffix.Length].Trim();
+                        }
+                    }
+
                     var cleanSummary = Regex.Replace(descRaw, "<.*?>", " ").Trim();
                     cleanSummary = Regex.Replace(cleanSummary, @"\s+", " ");
-                    if (cleanSummary.Length > 220) cleanSummary = cleanSummary[..217] + "...";
 
-                    if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(link)) continue;
+                    // Google News RSS suele repetir el titular + fuente dentro de <description>; evitar duplicarlo
+                    var normTitle = Regex.Replace(title, @"[\W_]+", "").ToLowerInvariant();
+                    var normRawTitle = Regex.Replace(rawTitle, @"[\W_]+", "").ToLowerInvariant();
+                    var normSummary = Regex.Replace(cleanSummary, @"[\W_]+", "").ToLowerInvariant();
+                    if (string.IsNullOrWhiteSpace(cleanSummary) ||
+                        normSummary == normTitle ||
+                        normSummary == normRawTitle ||
+                        normSummary.StartsWith(normTitle, StringComparison.Ordinal))
+                    {
+                        cleanSummary = string.Empty;
+                    }
+                    else if (cleanSummary.Length > 200)
+                    {
+                        cleanSummary = cleanSummary[..197] + "...";
+                    }
 
                     DateTime.TryParse(pubRaw, out var pubDate);
                     if (pubDate == default) pubDate = DateTime.UtcNow;
 
+                    var idHash = Convert.ToHexString(
+                        System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(link))
+                    )[..12].ToLowerInvariant();
+
                     results.Add(new ExternalNewsDto
                     {
-                        Id = $"ext-{Math.Abs(link.GetHashCode())}",
+                        Id = $"ext-{idHash}",
                         Title = title,
-                        Summary = string.IsNullOrWhiteSpace(cleanSummary) ? title : cleanSummary,
+                        Summary = cleanSummary,
                         Link = link,
                         Source = source,
                         Canton = cantonName,
@@ -186,7 +222,7 @@ public class NewsController : ControllerBase
         }
 
         var ordered = results
-            .GroupBy(x => x.Link)
+            .GroupBy(x => Regex.Replace(x.Title, @"[\W_]+", "").ToLowerInvariant())
             .Select(g => g.First())
             .OrderByDescending(x => x.PublishedAt)
             .Take(18)

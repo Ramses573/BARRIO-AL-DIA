@@ -360,19 +360,43 @@ export default function NewsFeed() {
               externalNews.map((ext) => (
                 <article
                   key={ext.id}
-                  className="news-card"
+                  className="news-card news-card--press"
                   onClick={() => window.open(ext.link, '_blank', 'noopener,noreferrer')}
                 >
-                  <div className="news-card-body">
-                    <div className="news-card-tags">
-                      <span className="news-canton-tag">{ext.canton}</span>
-                      <span className="news-cat-tag">📰 {ext.source}</span>
+                  <div className="news-card-body-content">
+                    <div className="news-card-header">
+                      <div className="news-tags-row">
+                        <span className="news-canton-chip">
+                          <MapPin size={11} /> {ext.canton}
+                        </span>
+                        <span className="news-source-chip" title={ext.source}>
+                          <Globe size={11} />
+                          <span className="news-source-label">{ext.source}</span>
+                        </span>
+                      </div>
+                      <span className="news-date">
+                        <Calendar size={12} className="inline-icon" />{' '}
+                        {new Date(ext.publishedAt).toLocaleDateString('es-CR', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric'
+                        })}
+                      </span>
                     </div>
-                    <h3>{ext.title}</h3>
-                    <p>{ext.summary}</p>
+
+                    <h3 className="news-title news-press-title">{ext.title}</h3>
+                    {ext.summary && ext.summary.trim() !== '' ? (
+                      <p className="news-summary news-press-summary">{ext.summary}</p>
+                    ) : (
+                      <div className="news-press-spacer" />
+                    )}
+
                     <div className="news-card-footer">
-                      <span>{new Date(ext.publishedAt).toLocaleDateString('es-CR')}</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-color)', fontWeight: 700 }}>
+                      <span className="news-author">
+                        <Newspaper size={13} className="inline-icon text-blue" />
+                        <span>Prensa Nacional CR</span>
+                      </span>
+                      <span className="btn-press-read">
                         Leer nota <ExternalLink size={12} />
                       </span>
                     </div>

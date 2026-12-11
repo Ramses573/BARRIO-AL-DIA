@@ -361,20 +361,41 @@ export default function NewsFeedScreen() {
               externalNews.map((ext) => (
                 <TouchableOpacity
                   key={ext.id}
-                  style={styles.newsCard}
+                  style={[styles.newsCard, { borderTopWidth: 3, borderTopColor: colors.primary }]}
                   activeOpacity={0.85}
                   onPress={() => Linking.openURL(ext.link)}
                 >
                   <View style={{ padding: 14 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>{ext.canton}</Text>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>📰 {ext.source}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                        <View style={{ backgroundColor: colors.bgSubtle, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>{ext.canton}</Text>
+                        </View>
+                        <View style={{ backgroundColor: colors.bgSubtle, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, flexShrink: 1 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textMain }} numberOfLines={1}>
+                            📰 {ext.source}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                        {new Date(ext.publishedAt).toLocaleDateString('es-CR', { day: 'numeric', month: 'short' })}
+                      </Text>
                     </View>
-                    <Text style={{ fontSize: 15, fontWeight: '800', color: colors.textMain, marginBottom: 4 }}>{ext.title}</Text>
-                    <Text style={{ fontSize: 12.5, color: colors.textMuted }} numberOfLines={3}>{ext.summary}</Text>
-                    <Text style={{ fontSize: 11.5, color: colors.primary, fontWeight: '700', marginTop: 8 }}>
-                      Leer nota completa →
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: colors.textMain, lineHeight: 21, marginBottom: ext.summary ? 6 : 12 }}>
+                      {ext.title}
                     </Text>
+                    {!!ext.summary && (
+                      <Text style={{ fontSize: 12.5, color: colors.textMuted, lineHeight: 18, marginBottom: 12 }} numberOfLines={3}>
+                        {ext.summary}
+                      </Text>
+                    )}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+                      <Text style={{ fontSize: 11.5, color: colors.textMuted, fontWeight: '600' }}>Prensa Nacional CR</Text>
+                      <View style={{ backgroundColor: colors.bgSubtle, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Text style={{ fontSize: 11.5, color: colors.primary, fontWeight: '800' }}>Leer nota</Text>
+                        <Ionicons name="open-outline" size={12} color={colors.primary} />
+                      </View>
+                    </View>
                   </View>
                 </TouchableOpacity>
               ))
