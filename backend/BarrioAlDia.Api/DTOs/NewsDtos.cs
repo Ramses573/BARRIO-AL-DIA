@@ -19,6 +19,8 @@ public class NewsDto
     public string? OfficialLink { get; set; }
     public double? Lat { get; set; }
     public double? Lng { get; set; }
+    public bool IsApproved { get; set; }
+    public string? SubmittedBy { get; set; }
 }
 
 public class CreateNewsDto
@@ -55,4 +57,15 @@ public class CreateNewsDto
     public string? OfficialLink { get; set; }
     public double? Lat { get; set; }
     public double? Lng { get; set; }
+}
+
+public class ExternalNewsDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Summary { get; set; } = string.Empty;
+    public string Link { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public string Canton { get; set; } = string.Empty;
+    public DateTime PublishedAt { get; set; }
 }

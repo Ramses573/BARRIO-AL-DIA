@@ -18,7 +18,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import * as signalR from '@microsoft/signalr'
 import { useAppTheme } from '../theme/colors'
-import { getNews, createNews, deleteNews } from '../services/newsService'
+import { getNews, createNews, deleteNews, getPendingNews, approveNews, getExternalNews } from '../services/newsService'
 import { getCurrentUser } from '../services/authService'
 import { getWebMapUrl, DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
@@ -44,6 +44,10 @@ export default function NewsFeedScreen() {
   const [newSummary, setNewSummary] = useState('')
   const [newContent, setNewContent] = useState('')
   const [newIsUrgent, setNewIsUrgent] = useState(false)
+  const [feedTab, setFeedTab] = useState('cantonal') // 'cantonal' | 'prensa'
+  const [pendingNews, setPendingNews] = useState([])
+  const [externalNews, setExternalNews] = useState([])
+  const [loadingExternal, setLoadingExternal] = useState(false)
 
   useFocusEffect(
     useCallback(() => {
@@ -61,12 +65,34 @@ export default function NewsFeedScreen() {
         urgentOnly
       })
       setNews(data)
+      if (isAdmin) {
+        const pend = await getPendingNews()
+        setPendingNews(pend)
+      } else {
+        setPendingNews([])
+      }
     } catch {
       // Ignorar error
     } finally {
       setLoading(false)
     }
-  }, [selectedCanton, urgentOnly])
+  }, [selectedCanton, urgentOnly, isAdmin])
+
+  const loadExternal = useCallback(async () => {
+    setLoadingExternal(true)
+    try {
+      const items = await getExternalNews(selectedCanton)
+      setExternalNews(items)
+    } finally {
+      setLoadingExternal(false)
+    }
+  }, [selectedCanton])
+
+  useEffect(() => {
+    if (feedTab === 'prensa') {
+      loadExternal()
+    }
+  }, [feedTab, loadExternal])
 
   useEffect(() => {
     fetchNews()
@@ -142,7 +168,7 @@ export default function NewsFeedScreen() {
           })}
         </ScrollView>
 
-        {/* Filtro Urgente + Botón Publicar para Admins */}
+        {/* Filtro Urgente + Botón Publicar/Proponer */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <TouchableOpacity
             style={[styles.urgentFilterToggle, urgentOnly && styles.urgentFilterToggleActive]}
@@ -155,11 +181,11 @@ export default function NewsFeedScreen() {
               color={urgentOnly ? '#ffffff' : colors.cne}
             />
             <Text style={[styles.urgentFilterText, urgentOnly && styles.urgentFilterTextActive]}>
-              Solo Alertas Urgentes
+              Solo Urgentes
             </Text>
           </TouchableOpacity>
 
-          {isAdmin && (
+          {currentUser && (
             <TouchableOpacity
               style={{
                 flexDirection: 'row',
@@ -174,14 +200,161 @@ export default function NewsFeedScreen() {
               activeOpacity={0.8}
             >
               <Ionicons name="add-circle" size={16} color="#ffffff" />
-              <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12.5 }}>Publicar</Text>
+              <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12.5 }}>
+                {isAdmin ? 'Publicar' : 'Proponer'}
+              </Text>
             </TouchableOpacity>
           )}
         </View>
+
+        {/* Selector Boletín Cantonal vs Prensa Local (CR) */}
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+          <TouchableOpacity
+            onPress={() => setFeedTab('cantonal')}
+            style={{
+              flex: 1,
+              paddingVertical: 7,
+              borderRadius: 10,
+              alignItems: 'center',
+              backgroundColor: feedTab === 'cantonal' ? colors.primary : colors.bgSubtle,
+              borderWidth: 1,
+              borderColor: feedTab === 'cantonal' ? colors.primary : colors.border,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: feedTab === 'cantonal' ? '#ffffff' : colors.textMain }}>
+              📢 Boletín ({news.length})
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setFeedTab('prensa')}
+            style={{
+              flex: 1,
+              paddingVertical: 7,
+              borderRadius: 10,
+              alignItems: 'center',
+              backgroundColor: feedTab === 'prensa' ? colors.primary : colors.bgSubtle,
+              borderWidth: 1,
+              borderColor: feedTab === 'prensa' ? colors.primary : colors.border,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: feedTab === 'prensa' ? '#ffffff' : colors.textMain }}>
+              🌐 Prensa Local (CR)
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Listado de Noticias */}
-      {loading && !refreshing ? (
+      {/* Bandeja de Moderación (Solo Administradores) */}
+      {isAdmin && pendingNews.length > 0 && feedTab === 'cantonal' && (
+        <View style={{
+          marginHorizontal: 14,
+          marginTop: 10,
+          padding: 12,
+          borderRadius: 12,
+          backgroundColor: colors.bgCard,
+          borderWidth: 1.5,
+          borderColor: '#f59e0b',
+        }}>
+          <Text style={{ color: '#d97706', fontWeight: '800', fontSize: 13, marginBottom: 8 }}>
+            🛡️ Pendientes de Aprobación ({pendingNews.length})
+          </Text>
+          {pendingNews.map((p) => (
+            <View
+              key={`mob-pend-${p.id}`}
+              style={{
+                padding: 10,
+                borderRadius: 10,
+                backgroundColor: colors.bgSubtle,
+                borderWidth: 1,
+                borderColor: colors.border,
+                marginBottom: 8,
+              }}
+            >
+              <Text style={{ color: colors.textMain, fontWeight: '700', fontSize: 13 }}>{p.title}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
+                {p.authorEntity} • {p.canton} • {p.category}
+              </Text>
+              <Text style={{ color: colors.textMain, fontSize: 12, marginTop: 4 }} numberOfLines={3}>
+                {p.content}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <TouchableOpacity
+                  onPress={async () => {
+                    const ok = await approveNews(p.id)
+                    if (ok) {
+                      Alert.alert('Aprobada', 'La noticia vecinal fue aprobada y publicada.')
+                      fetchNews()
+                    } else {
+                      Alert.alert('Error', 'No se pudo aprobar la noticia.')
+                    }
+                  }}
+                  style={{ flex: 1, backgroundColor: '#10b981', paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
+                >
+                  <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>✓ Aprobar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={async () => {
+                    const ok = await deleteNews(p.id)
+                    if (ok) {
+                      fetchNews()
+                    } else {
+                      Alert.alert('Error', 'No se pudo rechazar la noticia.')
+                    }
+                  }}
+                  style={{ flex: 1, backgroundColor: '#dc2626', paddingVertical: 8, borderRadius: 8, alignItems: 'center' }}
+                >
+                  <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 12 }}>✕ Rechazar</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {feedTab === 'prensa' ? (
+        loadingExternal ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.loadingText}>Cargando prensa local de Costa Rica...</Text>
+          </View>
+        ) : (
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ padding: 14, gap: 12 }}
+            refreshControl={<RefreshControl refreshing={loadingExternal} onRefresh={loadExternal} colors={[colors.primary]} />}
+          >
+            {externalNews.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Ionicons name="globe-outline" size={38} color={colors.textMuted} />
+                <Text style={styles.emptyTitle}>Sin noticias externas disponibles</Text>
+                <Text style={styles.emptyDesc}>Desliza hacia abajo para reintentar o cambia el cantón.</Text>
+              </View>
+            ) : (
+              externalNews.map((ext) => (
+                <TouchableOpacity
+                  key={ext.id}
+                  style={styles.newsCard}
+                  activeOpacity={0.85}
+                  onPress={() => Linking.openURL(ext.link)}
+                >
+                  <View style={{ padding: 14 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>{ext.canton}</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>📰 {ext.source}</Text>
+                    </View>
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: colors.textMain, marginBottom: 4 }}>{ext.title}</Text>
+                    <Text style={{ fontSize: 12.5, color: colors.textMuted }} numberOfLines={3}>{ext.summary}</Text>
+                    <Text style={{ fontSize: 11.5, color: colors.primary, fontWeight: '700', marginTop: 8 }}>
+                      Leer nota completa →
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
+          </ScrollView>
+        )
+      ) : (
+        loading && !refreshing ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Sincronizando boletín cantonal...</Text>
@@ -262,7 +435,7 @@ export default function NewsFeedScreen() {
             })
           )}
         </ScrollView>
-      )}
+      ))}
 
       {/* Modal de Detalle de Noticia */}
       {selectedArticle && (
@@ -379,9 +552,12 @@ export default function NewsFeedScreen() {
           <View style={{ backgroundColor: colors.bgCard, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%', padding: 18 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16.5, fontWeight: '800', color: colors.textMain }}>Publicar Comunicado Oficial</Text>
+                <Text style={{ fontSize: 16.5, fontWeight: '800', color: colors.textMain }}>
+                  {isAdmin ? 'Publicar Comunicado Oficial' : 'Proponer Noticia Vecinal'}
+                </Text>
                 <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                  Emisor: {currentUser?.entity || `Municipalidad de ${newCanton}`}
+                  Emisor: {isAdmin ? (currentUser?.entity || `Municipalidad de ${newCanton}`) : `Aporte Vecinal • ${currentUser?.fullName || currentUser?.username}`}
+                  {!isAdmin ? ' (espera aprobación)' : ''}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setShowCreateModal(false)} style={{ padding: 6 }}>
@@ -461,13 +637,15 @@ export default function NewsFeedScreen() {
                 onChangeText={setNewContent}
               />
 
-              <TouchableOpacity
-                onPress={() => setNewIsUrgent(!newIsUrgent)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}
-              >
-                <Ionicons name={newIsUrgent ? 'checkbox' : 'square-outline'} size={20} color={newIsUrgent ? '#dc2626' : colors.textMuted} />
-                <Text style={{ color: colors.textMain, fontWeight: '700', fontSize: 13 }}>Marcar como aviso URGENTE</Text>
-              </TouchableOpacity>
+              {isAdmin && (
+                <TouchableOpacity
+                  onPress={() => setNewIsUrgent(!newIsUrgent)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}
+                >
+                  <Ionicons name={newIsUrgent ? 'checkbox' : 'square-outline'} size={20} color={newIsUrgent ? '#dc2626' : colors.textMuted} />
+                  <Text style={{ color: colors.textMain, fontWeight: '700', fontSize: 13 }}>Marcar como aviso URGENTE</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
                 disabled={publishing}
@@ -485,8 +663,10 @@ export default function NewsFeedScreen() {
                       category: newCategory,
                       canton: newCanton,
                       district: 'Todo el cantón',
-                      authorEntity: currentUser?.entity || `Municipalidad de ${newCanton}`,
-                      isUrgent: newIsUrgent
+                      authorEntity: isAdmin
+                        ? (currentUser?.entity || `Municipalidad de ${newCanton}`)
+                        : `Aporte Vecinal • ${currentUser?.fullName || currentUser?.username}`,
+                      isUrgent: isAdmin ? newIsUrgent : false
                     })
                     if (created) {
                       setNewTitle('')
@@ -494,9 +674,15 @@ export default function NewsFeedScreen() {
                       setNewContent('')
                       setNewIsUrgent(false)
                       setShowCreateModal(false)
+                      Alert.alert(
+                        isAdmin ? 'Publicado' : 'Enviado a revisión',
+                        isAdmin
+                          ? 'El comunicado oficial ya está publicado.'
+                          : 'Tu aporte vecinal fue enviado y aparecerá al ser aprobado por un administrador.'
+                      )
                       fetchNews()
                     } else {
-                      Alert.alert('Error', 'No se pudo publicar la noticia. Verifica tu sesión de administrador.')
+                      Alert.alert('Error', 'No se pudo enviar la noticia. Inicia sesión e intenta de nuevo.')
                     }
                   } finally {
                     setPublishing(false)

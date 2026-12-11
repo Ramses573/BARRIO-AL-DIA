@@ -17,17 +17,35 @@ import {
   PlusCircle,
   X,
   Navigation,
-  Trash2
+  Trash2,
+  Check,
+  ExternalLink,
+  Globe
 } from 'lucide-react'
-import { fetchNewsFromApi, getNews, createNews, deleteNews } from '../services/newsService'
-import { isOfficialUser, getCurrentOfficial } from '../services/authService'
+import {
+  fetchNewsFromApi,
+  getNews,
+  createNews,
+  deleteNews,
+  fetchPendingNews,
+  approveNews,
+  fetchExternalNews
+} from '../services/newsService'
+import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
+import { useToast } from '../components/Toast'
 import './NewsFeed.css'
 
 export default function NewsFeed() {
   const navigate = useNavigate()
+  const { addToast } = useToast()
+  const isAuth = isAuthenticated()
   const isAdmin = isOfficialUser()
-  const currentOfficial = isAdmin ? getCurrentOfficial() : null
+  const currentUser = isAuth ? getCurrentOfficial() : null
   const [news, setNews] = useState(getNews())
+  const [pendingNews, setPendingNews] = useState([])
+  const [externalNews, setExternalNews] = useState([])
+  const [feedTab, setFeedTab] = useState('cantonal') // 'cantonal' | 'prensa'
+  const [loadingExternal, setLoadingExternal] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [selectedCanton, setSelectedCanton] = useState('todos')
   const [selectedCategory, setSelectedCategory] = useState('todos')
@@ -56,12 +74,32 @@ export default function NewsFeed() {
       if (Array.isArray(data)) {
         setNews(data)
       }
+      if (isAdmin) {
+        const pending = await fetchPendingNews()
+        setPendingNews(pending)
+      }
     } catch {
       // Fallback a caché
     } finally {
       setIsLoading(false)
     }
-  }, [selectedCanton, selectedCategory, urgentOnly])
+  }, [selectedCanton, selectedCategory, urgentOnly, isAdmin])
+
+  const loadExternal = useCallback(async () => {
+    setLoadingExternal(true)
+    try {
+      const items = await fetchExternalNews(selectedCanton)
+      setExternalNews(items)
+    } finally {
+      setLoadingExternal(false)
+    }
+  }, [selectedCanton])
+
+  useEffect(() => {
+    if (feedTab === 'prensa') {
+      loadExternal()
+    }
+  }, [feedTab, loadExternal])
 
   useEffect(() => {
     loadNews()
@@ -169,7 +207,7 @@ export default function NewsFeed() {
               <span>Solo avisos urgentes</span>
             </label>
 
-            {isAdmin && (
+            {isAuth && (
               <button
                 type="button"
                 className="btn-modal-map-link"
@@ -179,13 +217,168 @@ export default function NewsFeed() {
                   setShowCreateModal(true)
                 }}
               >
-                <PlusCircle size={15} className="inline-icon" /> Publicar Noticia
+                <PlusCircle size={15} className="inline-icon" /> {isAdmin ? 'Publicar Noticia' : 'Proponer Noticia'}
               </button>
             )}
           </div>
+
+          {/* Selector Boletín Cantonal vs Prensa Local (RSS) */}
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="news-select"
+              onClick={() => setFeedTab('cantonal')}
+              style={{
+                cursor: 'pointer',
+                fontWeight: 700,
+                background: feedTab === 'cantonal' ? 'var(--primary-color)' : 'var(--bg-card)',
+                color: feedTab === 'cantonal' ? '#ffffff' : 'var(--text-main)',
+                borderColor: feedTab === 'cantonal' ? 'var(--primary-color)' : 'var(--border-color)'
+              }}
+            >
+              📢 Boletín Cantonal ({news.length})
+            </button>
+            <button
+              type="button"
+              className="news-select"
+              onClick={() => setFeedTab('prensa')}
+              style={{
+                cursor: 'pointer',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                background: feedTab === 'prensa' ? 'var(--primary-color)' : 'var(--bg-card)',
+                color: feedTab === 'prensa' ? '#ffffff' : 'var(--text-main)',
+                borderColor: feedTab === 'prensa' ? 'var(--primary-color)' : 'var(--border-color)'
+              }}
+            >
+              <Globe size={14} /> Prensa Local (CR)
+            </button>
+          </div>
         </header>
 
-        {/* Listado de Noticias */}
+        {/* Bandeja de Moderación (Solo Administradores) */}
+        {isAdmin && pendingNews.length > 0 && feedTab === 'cantonal' && (
+          <section style={{
+            background: 'var(--bg-card)',
+            border: '1.5px solid #f59e0b',
+            borderRadius: '14px',
+            padding: '1rem 1.25rem',
+            marginBottom: '1.25rem',
+            boxShadow: 'var(--shadow-sm)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+              <strong style={{ color: '#d97706', fontSize: '0.95rem' }}>
+                🛡️ Noticias Vecinales Pendientes de Aprobación ({pendingNews.length})
+              </strong>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {pendingNews.map((p) => (
+                <div
+                  key={`pending-${p.id}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.85rem',
+                    flexWrap: 'wrap',
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '10px',
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--border-color)'
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: '220px' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.92rem' }}>{p.title}</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                      {p.authorEntity} • {p.canton} • {p.category}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-main)', marginTop: '0.25rem' }}>{p.content}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.45rem' }}>
+                    <button
+                      type="button"
+                      className="btn-modal-map-link"
+                      style={{ background: '#10b981', padding: '0.45rem 0.85rem', fontSize: '0.8rem' }}
+                      onClick={async () => {
+                        try {
+                          await approveNews(p.id)
+                          addToast('Noticia vecinal aprobada y publicada.', 'success')
+                          loadNews()
+                        } catch {
+                          addToast('No se pudo aprobar la noticia.', 'error')
+                        }
+                      }}
+                    >
+                      <Check size={14} /> Aprobar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-modal-map-link"
+                      style={{ background: '#dc2626', padding: '0.45rem 0.85rem', fontSize: '0.8rem' }}
+                      onClick={async () => {
+                        try {
+                          await deleteNews(p.id)
+                          addToast('Noticia rechazada y eliminada.', 'info')
+                          loadNews()
+                        } catch {
+                          addToast('No se pudo rechazar la noticia.', 'error')
+                        }
+                      }}
+                    >
+                      <Trash2 size={14} /> Rechazar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {feedTab === 'prensa' ? (
+          <div className="news-grid">
+            {loadingExternal ? (
+              [1, 2, 3].map((n) => (
+                <div key={`ext-skel-${n}`} className="skeleton-card" aria-hidden="true">
+                  <div className="skeleton-line skeleton-line--title skeleton-shimmer" />
+                  <div className="skeleton-line skeleton-shimmer" />
+                  <div className="skeleton-line skeleton-line--short skeleton-shimmer" />
+                </div>
+              ))
+            ) : externalNews.length === 0 ? (
+              <div className="news-empty-card">
+                <Globe size={36} className="text-muted" />
+                <h3>Sin noticias externas disponibles</h3>
+                <p>Intenta de nuevo en unos momentos o cambia el filtro de cantón.</p>
+              </div>
+            ) : (
+              externalNews.map((ext) => (
+                <article
+                  key={ext.id}
+                  className="news-card"
+                  onClick={() => window.open(ext.link, '_blank', 'noopener,noreferrer')}
+                >
+                  <div className="news-card-body">
+                    <div className="news-card-tags">
+                      <span className="news-canton-tag">{ext.canton}</span>
+                      <span className="news-cat-tag">📰 {ext.source}</span>
+                    </div>
+                    <h3>{ext.title}</h3>
+                    <p>{ext.summary}</p>
+                    <div className="news-card-footer">
+                      <span>{new Date(ext.publishedAt).toLocaleDateString('es-CR')}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-color)', fontWeight: 700 }}>
+                        Leer nota <ExternalLink size={12} />
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        ) : (
+        /* Listado de Noticias */
         <div className="news-grid">
           {isLoading && news.length === 0 ? (
             [1, 2, 3].map((n) => (
@@ -284,6 +477,7 @@ export default function NewsFeed() {
             ))
           )}
         </div>
+        )}
 
         {/* Modal de Lectura de Comunicado Completo */}
         {selectedArticle && (
@@ -401,8 +595,8 @@ export default function NewsFeed() {
           </div>
         )}
 
-        {/* Modal Publicar Noticia (Solo Administradores) */}
-        {showCreateModal && isAdmin && (
+        {/* Modal Publicar / Proponer Noticia */}
+        {showCreateModal && isAuth && (
           <div className="news-modal-overlay" onClick={() => setShowCreateModal(false)}>
             <div className="news-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
               <button
@@ -413,9 +607,12 @@ export default function NewsFeed() {
               >
                 <X size={20} />
               </button>
-              <h2 style={{ marginTop: 0 }}>Publicar Noticia / Comunicado Oficial</h2>
+              <h2 style={{ marginTop: 0 }}>
+                {isAdmin ? 'Publicar Noticia / Comunicado Oficial' : 'Proponer Noticia Vecinal'}
+              </h2>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', marginTop: '-0.35rem', marginBottom: '1rem' }}>
-                Emisor: <strong>{currentOfficial?.entity || `Municipalidad de ${newCanton}`}</strong>
+                Emisor: <strong>{isAdmin ? (currentUser?.entity || `Municipalidad de ${newCanton}`) : `Aporte Vecinal • ${currentUser?.fullName || currentUser?.username}`}</strong>
+                {!isAdmin && ' — Se publicará cuando un administrador la apruebe.'}
               </p>
 
               {createError && (
@@ -441,8 +638,10 @@ export default function NewsFeed() {
                       category: newCategory,
                       canton: newCanton,
                       district: 'Todo el cantón',
-                      authorEntity: currentOfficial?.entity || `Municipalidad de ${newCanton}`,
-                      isUrgent: newIsUrgent,
+                      authorEntity: isAdmin
+                        ? (currentUser?.entity || `Municipalidad de ${newCanton}`)
+                        : `Aporte Vecinal • ${currentUser?.fullName || currentUser?.username}`,
+                      isUrgent: isAdmin ? newIsUrgent : false,
                       officialLink: newOfficialLink.trim() || null
                     })
                     setNewTitle('')
@@ -451,6 +650,12 @@ export default function NewsFeed() {
                     setNewOfficialLink('')
                     setNewIsUrgent(false)
                     setShowCreateModal(false)
+                    addToast(
+                      isAdmin
+                        ? 'Comunicado publicado en vivo.'
+                        : 'Tu aporte vecinal fue enviado y espera aprobación del administrador.',
+                      'success'
+                    )
                     loadNews()
                   } catch (err) {
                     setCreateError(err?.message || 'Error al publicar la noticia.')
@@ -548,14 +753,16 @@ export default function NewsFeed() {
                   />
                 </div>
 
-                <label className="checkbox-urgent-label" style={{ alignSelf: 'flex-start' }}>
-                  <input
-                    type="checkbox"
-                    checked={newIsUrgent}
-                    onChange={(e) => setNewIsUrgent(e.target.checked)}
-                  />
-                  <span>Marcar como aviso URGENTE</span>
-                </label>
+                {isAdmin && (
+                  <label className="checkbox-urgent-label" style={{ alignSelf: 'flex-start' }}>
+                    <input
+                      type="checkbox"
+                      checked={newIsUrgent}
+                      onChange={(e) => setNewIsUrgent(e.target.checked)}
+                    />
+                    <span>Marcar como aviso URGENTE</span>
+                  </label>
+                )}
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.35rem' }}>
                   <button
