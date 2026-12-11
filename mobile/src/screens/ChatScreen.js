@@ -276,6 +276,7 @@ export default function ChatScreen({ route, navigation }) {
             }
           }
         })
+        .configureLogging(signalR.LogLevel.None)
         .withAutomaticReconnect([0, 1000, 2000, 5000])
         .build()
 
