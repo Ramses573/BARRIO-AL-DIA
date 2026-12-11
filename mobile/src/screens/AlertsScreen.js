@@ -18,7 +18,7 @@ import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
 
 const RISK_FILTERS = ['Todas', 'RIESGO ALTO', 'RIESGO MEDIO', 'RIESGO BAJO']
 
-export default function AlertsScreen() {
+export default function AlertsScreen({ navigation }) {
   const { colors, shadows } = useAppTheme()
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows])
 
@@ -55,6 +55,10 @@ export default function AlertsScreen() {
   useEffect(() => {
     loadAlerts()
 
+    const unsubscribeFocus = navigation?.addListener?.('focus', () => {
+      loadAlerts()
+    })
+
     let connection = null
     try {
       const hubUrl = PUBLIC_HTTPS_URL
@@ -66,10 +70,13 @@ export default function AlertsScreen() {
       connection = new signalR.HubConnectionBuilder()
         .withUrl(hubUrl)
         .configureLogging(signalR.LogLevel.None)
-        .withAutomaticReconnect([0, 1000, 2000, 5000])
+        .withAutomaticReconnect([0, 1000, 2000, 5000, 10000])
         .build()
 
       connection.on('NotificationsUpdated', () => {
+        loadAlerts()
+      })
+      connection.onreconnected(() => {
         loadAlerts()
       })
 
@@ -79,11 +86,12 @@ export default function AlertsScreen() {
     }
 
     return () => {
+      if (typeof unsubscribeFocus === 'function') unsubscribeFocus()
       if (connection) {
         connection.stop().catch(() => {})
       }
     }
-  }, [loadAlerts])
+  }, [loadAlerts, navigation])
 
   const onRefresh = async () => {
     setRefreshing(true)

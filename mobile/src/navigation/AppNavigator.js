@@ -62,6 +62,22 @@ export default function AppNavigator() {
     let active = true
     let connection = null
 
+    const checkLatestNotifications = async () => {
+      try {
+        const list = await getNotifications()
+        if (!active || !Array.isArray(list) || list.length === 0) return
+        const latest = list[0]
+        const latestId = Number(latest?.id) || 0
+        if (latestId > lastAlertIdRef.current) {
+          lastAlertIdRef.current = latestId
+          setUnreadAlerts((c) => c + 1)
+          await triggerLocalAlertNotification(latest)
+        }
+      } catch {
+        // Ignorar fallos temporales
+      }
+    }
+
     setupLocalNotificationsAsync().catch(() => {})
 
     getNotifications()
@@ -82,32 +98,22 @@ export default function AppNavigator() {
       connection = new signalR.HubConnectionBuilder()
         .withUrl(hubUrl)
         .configureLogging(signalR.LogLevel.None)
-        .withAutomaticReconnect([0, 1000, 2000, 5000])
+        .withAutomaticReconnect([0, 1000, 2000, 5000, 10000])
         .build()
 
-      connection.on('NotificationsUpdated', async () => {
-        try {
-          const list = await getNotifications()
-          if (!active || !Array.isArray(list) || list.length === 0) return
-          const latest = list[0]
-          const latestId = Number(latest?.id) || 0
-          if (latestId > lastAlertIdRef.current) {
-            lastAlertIdRef.current = latestId
-            setUnreadAlerts((c) => c + 1)
-            await triggerLocalAlertNotification(latest)
-          }
-        } catch {
-          // Ignorar fallos temporales
-        }
-      })
+      connection.on('NotificationsUpdated', checkLatestNotifications)
+      connection.onreconnected(checkLatestNotifications)
 
       connection.start().catch(() => {})
     } catch {
       // Silencioso en modo offline
     }
 
+    const pollInterval = setInterval(checkLatestNotifications, 8000)
+
     return () => {
       active = false
+      clearInterval(pollInterval)
       if (connection) {
         connection.stop().catch(() => {})
       }
