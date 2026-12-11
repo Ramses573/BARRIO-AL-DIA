@@ -63,6 +63,27 @@ export const getAllTrackableTickets = async () => {
   return Array.from(map.values())
 }
 
+export const getMyChatTickets = async (currentUser) => {
+  try {
+    const apiData = await apiGet('/incidents/my-tickets')
+    if (Array.isArray(apiData)) {
+      return apiData
+    }
+  } catch {
+    // Modo offline
+  }
+
+  const all = await getAllTrackableTickets()
+  if (currentUser?.userType === 'Official') return all
+  if (!currentUser) return []
+  const uName = (currentUser.username || '').trim().toLowerCase()
+  const fName = (currentUser.fullName || '').trim().toLowerCase()
+  return all.filter(i =>
+    (i.reporterUsername && i.reporterUsername.trim().toLowerCase() === uName) ||
+    (!i.reporterUsername && i.reporterName && fName && i.reporterName.trim().toLowerCase() === fName)
+  )
+}
+
 export const getIncidentByTicket = async (ticketCode) => {
   if (!ticketCode) return null
   const cleaned = ticketCode.trim().toUpperCase()
