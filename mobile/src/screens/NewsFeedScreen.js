@@ -241,32 +241,42 @@ export default function NewsFeedScreen() {
             onPress={() => setFeedTab('cantonal')}
             style={{
               flex: 1,
-              paddingVertical: 7,
+              paddingVertical: 8,
+              paddingHorizontal: 10,
               borderRadius: 10,
+              flexDirection: 'row',
               alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
               backgroundColor: feedTab === 'cantonal' ? colors.primary : colors.bgSubtle,
               borderWidth: 1,
               borderColor: feedTab === 'cantonal' ? colors.primary : colors.border,
             }}
           >
+            <Ionicons name={feedTab === 'cantonal' ? 'megaphone' : 'megaphone-outline'} size={15} color={feedTab === 'cantonal' ? '#ffffff' : colors.textMain} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: feedTab === 'cantonal' ? '#ffffff' : colors.textMain }}>
-              📢 Boletín ({news.length})
+              Boletín ({news.length})
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setFeedTab('prensa')}
             style={{
               flex: 1,
-              paddingVertical: 7,
+              paddingVertical: 8,
+              paddingHorizontal: 10,
               borderRadius: 10,
+              flexDirection: 'row',
               alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
               backgroundColor: feedTab === 'prensa' ? colors.primary : colors.bgSubtle,
               borderWidth: 1,
               borderColor: feedTab === 'prensa' ? colors.primary : colors.border,
             }}
           >
+            <Ionicons name={feedTab === 'prensa' ? 'globe' : 'globe-outline'} size={15} color={feedTab === 'prensa' ? '#ffffff' : colors.textMain} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: feedTab === 'prensa' ? '#ffffff' : colors.textMain }}>
-              🌐 Prensa Local (CR)
+              Prensa Local (CR)
             </Text>
           </TouchableOpacity>
         </View>

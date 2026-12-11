@@ -20,7 +20,8 @@ import {
   Trash2,
   Check,
   ExternalLink,
-  Globe
+  Globe,
+  Megaphone
 } from 'lucide-react'
 import {
   fetchNewsFromApi,
@@ -227,37 +228,34 @@ export default function NewsFeed() {
           </div>
 
           {/* Selector Boletín Cantonal vs Prensa Local (RSS) */}
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+          <div className="news-feed-tabs" role="tablist" aria-label="Tipo de noticias">
             <button
               type="button"
-              className="news-select"
+              role="tab"
+              aria-selected={feedTab === 'cantonal'}
+              className={`news-feed-tab ${feedTab === 'cantonal' ? 'is-active' : ''}`}
               onClick={() => setFeedTab('cantonal')}
-              style={{
-                cursor: 'pointer',
-                fontWeight: 700,
-                background: feedTab === 'cantonal' ? 'var(--primary-color)' : 'var(--bg-card)',
-                color: feedTab === 'cantonal' ? '#ffffff' : 'var(--text-main)',
-                borderColor: feedTab === 'cantonal' ? 'var(--primary-color)' : 'var(--border-color)'
-              }}
             >
-              📢 Boletín Cantonal ({news.length})
+              <span className="news-feed-tab-icon">
+                <Megaphone size={15} strokeWidth={2.3} />
+              </span>
+              <span>Boletín Cantonal</span>
+              <span className="news-feed-tab-badge">{news.length}</span>
             </button>
             <button
               type="button"
-              className="news-select"
+              role="tab"
+              aria-selected={feedTab === 'prensa'}
+              className={`news-feed-tab ${feedTab === 'prensa' ? 'is-active' : ''}`}
               onClick={() => setFeedTab('prensa')}
-              style={{
-                cursor: 'pointer',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                background: feedTab === 'prensa' ? 'var(--primary-color)' : 'var(--bg-card)',
-                color: feedTab === 'prensa' ? '#ffffff' : 'var(--text-main)',
-                borderColor: feedTab === 'prensa' ? 'var(--primary-color)' : 'var(--border-color)'
-              }}
             >
-              <Globe size={14} /> Prensa Local (CR)
+              <span className="news-feed-tab-icon">
+                <Globe size={15} strokeWidth={2.3} />
+              </span>
+              <span>Prensa Local (CR)</span>
+              {externalNews.length > 0 && (
+                <span className="news-feed-tab-badge">{externalNews.length}</span>
+              )}
             </button>
           </div>
         </header>
