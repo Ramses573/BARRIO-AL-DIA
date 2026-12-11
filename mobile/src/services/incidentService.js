@@ -104,6 +104,16 @@ export const getIncidentByTicket = async (ticketCode, currentUser = null) => {
   ) || null
 }
 
+export const uploadIncidentPhotoBase64 = async (base64, fileName = 'evidencia.jpg') => {
+  if (!base64) return null
+  try {
+    const data = await apiPost('/incidents/upload-photo-base64', { base64, fileName }, 25000)
+    return data?.photoUrl || null
+  } catch {
+    return null
+  }
+}
+
 export const uploadIncidentPhoto = async (uri) => {
   if (!uri) return null
   try {

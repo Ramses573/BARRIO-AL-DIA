@@ -139,7 +139,7 @@ export const apiGet = async (path, params = {}) => {
   }
 }
 
-export const apiPost = async (path, body = {}) => {
+export const apiPost = async (path, body = {}, timeoutMs = 8000) => {
   try {
     const base = await getApiBase()
     const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' })
@@ -147,7 +147,7 @@ export const apiPost = async (path, body = {}) => {
       method: 'POST',
       headers,
       body: JSON.stringify(body)
-    })
+    }, timeoutMs)
     if (!res.ok) return null
     notifyConnectionStatus(true)
     return await res.json()
