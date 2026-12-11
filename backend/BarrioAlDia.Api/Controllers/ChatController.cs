@@ -251,9 +251,9 @@ public class ChatController : ControllerBase
         var ext = (Path.GetExtension(file.FileName) ?? string.Empty).ToLowerInvariant();
         var contentType = (file.ContentType ?? string.Empty).ToLowerInvariant();
 
-        var imageExts = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
-        var videoExts = new[] { ".mp4", ".mov", ".m4v", ".webm" };
-        var audioExts = new[] { ".mp3", ".m4a", ".wav", ".ogg", ".aac" };
+        var imageExts = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".heif", ".avif", ".svg", ".tif", ".tiff", ".ico" };
+        var videoExts = new[] { ".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".3gp", ".wmv", ".flv", ".mpeg", ".mpg", ".ogv" };
+        var audioExts = new[] { ".mp3", ".m4a", ".wav", ".ogg", ".aac", ".opus", ".flac", ".wma", ".amr", ".3ga", ".caf", ".aiff" };
 
         string mediaType;
         if (imageExts.Contains(ext) || contentType.StartsWith("image/"))
@@ -273,7 +273,7 @@ public class ChatController : ControllerBase
         }
         else
         {
-            return BadRequest(new { message = "Formato no soportado. Usa imágenes, videos (MP4/MOV/WEBM) o audios." });
+            return BadRequest(new { message = $"Formato no soportado ({ext})." });
         }
 
         var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "chat");
