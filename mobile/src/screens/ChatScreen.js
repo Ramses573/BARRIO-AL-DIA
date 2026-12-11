@@ -13,8 +13,10 @@ import {
   Modal,
   ActivityIndicator,
   Image,
-  Animated
+  Animated,
+  Linking
 } from 'react-native'
+import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
@@ -28,7 +30,8 @@ import {
 import { useAppTheme } from '../theme/colors'
 import * as signalR from '@microsoft/signalr'
 import { DEV_PC_IP, PUBLIC_HTTPS_URL } from '../config'
-import { getMessagesByTicket, sendChatMessage, uploadChatAudio, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
+import { getMessagesByTicket, sendChatMessage, uploadChatAudio, uploadChatMedia, resolveAudioUrl, markMessagesAsRead } from '../services/chatService'
+import { getApiBase } from '../services/api'
 import { getAllTrackableTickets } from '../services/incidentService'
 import { getCurrentUser } from '../services/authService'
 import {
@@ -70,7 +73,16 @@ export default function ChatScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true)
   const [allTickets, setAllTickets] = useState([])
   const [showPicker, setShowPicker] = useState(false)
+  const [isSendingMedia, setIsSendingMedia] = useState(false)
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState(null)
+  const [apiOrigin, setApiOrigin] = useState('')
   const [currentUser, setCurrentUser] = useState(null)
+
+  useEffect(() => {
+    getApiBase()
+      .then((b) => setApiOrigin(String(b || '').replace(/\/api\/?$/, '')))
+      .catch(() => {})
+  }, [])
   const currentUserRef = useRef(null)
   useEffect(() => {
     currentUserRef.current = currentUser
@@ -497,6 +509,80 @@ export default function ChatScreen({ route, navigation }) {
     } catch {
       Alert.alert('Error', 'Fallo al procesar la nota de voz grabada')
     }
+  }
+
+  // Adjuntar foto o video como evidencia en el chat
+  const pickAndSendMedia = async (mode) => {
+    try {
+      let res = null
+      if (mode === 'camera') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync()
+        if (perm.status !== 'granted') {
+          Alert.alert('Permiso requerido', 'Necesitas dar permiso de cámara para tomar la foto.')
+          return
+        }
+        res = await ImagePicker.launchCameraAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          quality: 0.78
+        })
+      } else if (mode === 'video') {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
+        if (perm.status !== 'granted') {
+          Alert.alert('Permiso requerido', 'Necesitas dar permiso a tu galería para adjuntar videos.')
+          return
+        }
+        res = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+          quality: 0.7
+        })
+      } else {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
+        if (perm.status !== 'granted') {
+          Alert.alert('Permiso requerido', 'Necesitas dar permiso a tu galería para adjuntar fotos.')
+          return
+        }
+        res = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          quality: 0.78
+        })
+      }
+
+      if (!res || res.canceled || !res.assets?.[0]?.uri) return
+      const asset = res.assets[0]
+      const kind = mode === 'video' || asset.type === 'video' ? 'Video' : 'Photo'
+
+      setIsSendingMedia(true)
+      const uploaded = await uploadChatMedia(asset.uri, ticketCode, kind)
+      const sent = await sendChatMessage({
+        ticketCode,
+        senderName: citizenName,
+        senderRole: currentUser?.userType === 'Official' ? 'Cuadrilla Municipal' : 'Ciudadano',
+        messageType: uploaded.mediaType || kind,
+        content: uploaded.url
+      })
+      if (sent) {
+        setMessages(prev => (!prev.some(m => m.id === sent.id) ? [...prev, sent] : prev))
+        setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 50)
+      }
+    } catch (err) {
+      Alert.alert('Adjunto', err?.message || 'No se pudo subir el archivo adjunto.')
+    } finally {
+      setIsSendingMedia(false)
+    }
+  }
+
+  const handleOpenMediaMenu = () => {
+    if (isSendingMedia) return
+    Alert.alert(
+      'Adjuntar evidencia',
+      'Elige el tipo de prueba para enviar en el chat:',
+      [
+        { text: '📷 Tomar foto', onPress: () => pickAndSendMedia('camera') },
+        { text: '🖼️ Foto de galería', onPress: () => pickAndSendMedia('photo') },
+        { text: '🎥 Video de galería', onPress: () => pickAndSendMedia('video') },
+        { text: 'Cancelar', style: 'cancel' }
+      ]
+    )
   }
 
   // Reproducir nota de voz con expo-audio
@@ -1027,7 +1113,46 @@ export default function ChatScreen({ route, navigation }) {
                     </Text>
                   </View>
 
-                  {isAudio ? (
+                  {msg.messageType === 'Photo' ? (
+                    (() => {
+                      const raw = msg.content || ''
+                      const fullUrl = raw.startsWith('http') || raw.startsWith('file://') ? raw : `${apiOrigin}${raw}`
+                      return (
+                        <TouchableOpacity onPress={() => setPreviewPhotoUrl(fullUrl)} activeOpacity={0.9}>
+                          <Image
+                            source={{ uri: fullUrl }}
+                            style={{ width: 205, height: 155, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.12)' }}
+                            resizeMode="cover"
+                          />
+                        </TouchableOpacity>
+                      )
+                    })()
+                  ) : msg.messageType === 'Video' ? (
+                    (() => {
+                      const raw = msg.content || ''
+                      const fullUrl = raw.startsWith('http') || raw.startsWith('file://') ? raw : `${apiOrigin}${raw}`
+                      return (
+                        <TouchableOpacity
+                          onPress={() => Linking.openURL(fullUrl)}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            paddingVertical: 8,
+                            paddingHorizontal: 10,
+                            borderRadius: 10,
+                            backgroundColor: isCitizen ? 'rgba(255,255,255,0.18)' : 'rgba(2,132,199,0.12)'
+                          }}
+                        >
+                          <Ionicons name="videocam" size={20} color={isCitizen ? '#ffffff' : colors.primary} />
+                          <Text style={[{ fontSize: 12.5, fontWeight: '700' }, isCitizen ? styles.textWhite : { color: colors.textMain }]}>
+                            Ver video adjunto
+                          </Text>
+                          <Ionicons name="open-outline" size={14} color={isCitizen ? '#ffffff' : colors.primary} />
+                        </TouchableOpacity>
+                      )
+                    })()
+                  ) : isAudio ? (
                     <View style={styles.audioBubble}>
                       <TouchableOpacity
                         style={[styles.btnPlayAudio, isCitizen && { backgroundColor: '#ffffff' }]}
@@ -1123,6 +1248,18 @@ export default function ChatScreen({ route, navigation }) {
           </View>
         ) : (
           <View style={styles.inputRow}>
+            <TouchableOpacity
+              style={[styles.btnMic, { backgroundColor: colors.bgSubtle, borderWidth: 1, borderColor: colors.border }]}
+              onPress={handleOpenMediaMenu}
+              disabled={isSendingMedia}
+            >
+              {isSendingMedia ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Ionicons name="attach" size={20} color={colors.primary} />
+              )}
+            </TouchableOpacity>
+
             <TextInput
               style={styles.chatTextInput}
               value={inputText}
@@ -1145,6 +1282,30 @@ export default function ChatScreen({ route, navigation }) {
           </View>
         )}
       </View>
+
+      {/* Visor de foto ampliada */}
+      <Modal
+        visible={!!previewPhotoUrl}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewPhotoUrl(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+          <TouchableOpacity
+            onPress={() => setPreviewPhotoUrl(null)}
+            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, padding: 8 }}
+          >
+            <Ionicons name="close-circle" size={34} color="#ffffff" />
+          </TouchableOpacity>
+          {previewPhotoUrl && (
+            <Image
+              source={{ uri: previewPhotoUrl }}
+              style={{ width: '100%', height: '80%' }}
+              resizeMode="contain"
+            />
+          )}
+        </View>
+      </Modal>
         </>
       )}
     </KeyboardAvoidingView>

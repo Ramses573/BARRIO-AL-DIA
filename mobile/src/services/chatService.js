@@ -59,6 +59,45 @@ export const uploadChatAudio = async (fileUri, ticketCode, durationSeconds) => {
   return null
 }
 
+export const uploadChatMedia = async (fileUri, ticketCode, mediaKind = 'Photo') => {
+  if (!fileUri) return null
+  const code = (ticketCode || 'GENERAL').trim().toUpperCase()
+  const base = await getApiBase()
+  const isVideo = mediaKind === 'Video'
+  const extMatch = fileUri.split('?')[0].match(/\.([a-zA-Z0-9]+)$/)
+  const ext = extMatch ? extMatch[1].toLowerCase() : (isVideo ? 'mp4' : 'jpg')
+  const mime = isVideo ? `video/${ext === 'mov' ? 'quicktime' : 'mp4'}` : `image/${ext === 'png' ? 'png' : 'jpeg'}`
+
+  const formData = new FormData()
+  formData.append('file', {
+    uri: fileUri,
+    name: `chat_${Date.now()}.${ext}`,
+    type: mime
+  })
+  formData.append('ticketCode', code)
+
+  const headers = {}
+  try {
+    const token = await AsyncStorage.getItem('@barrio_auth_token')
+    if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+      headers.Authorization = `Bearer ${token}`
+    }
+  } catch { /* ignore */ }
+
+  const res = await fetch(`${base}/chat/upload-media`, {
+    method: 'POST',
+    headers,
+    body: formData
+  })
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || 'No se pudo subir el archivo adjunto.')
+  }
+
+  return await res.json()
+}
+
 const INITIAL_DEMO_MESSAGES = {}
 
 const cleanLegacyMobileChat = async () => {

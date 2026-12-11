@@ -198,6 +198,78 @@ public class ChatController : ControllerBase
         });
     }
 
+    // POST: api/chat/upload-media (Foto, Video o Audio adjunto como evidencia en chat)
+    [HttpPost("upload-media")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(26_214_400)]
+    public async Task<IActionResult> UploadMediaFile([FromForm] IFormFile? file, [FromForm] string ticketCode)
+    {
+        if (IsAdminChannel(ticketCode) && !IsOfficialUser())
+        {
+            return Forbid();
+        }
+
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Archivo no provisto o vacío." });
+        }
+
+        if (file.Length > 25 * 1024 * 1024)
+        {
+            return BadRequest(new { message = "El archivo supera el límite máximo de 25 MB." });
+        }
+
+        var ext = (Path.GetExtension(file.FileName) ?? string.Empty).ToLowerInvariant();
+        var contentType = (file.ContentType ?? string.Empty).ToLowerInvariant();
+
+        var imageExts = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+        var videoExts = new[] { ".mp4", ".mov", ".m4v", ".webm" };
+        var audioExts = new[] { ".mp3", ".m4a", ".wav", ".ogg", ".aac" };
+
+        string mediaType;
+        if (imageExts.Contains(ext) || contentType.StartsWith("image/"))
+        {
+            mediaType = "Photo";
+            if (string.IsNullOrEmpty(ext)) ext = ".jpg";
+        }
+        else if (audioExts.Contains(ext) || contentType.StartsWith("audio/"))
+        {
+            mediaType = "Audio";
+            if (string.IsNullOrEmpty(ext)) ext = ".m4a";
+        }
+        else if (videoExts.Contains(ext) || contentType.StartsWith("video/"))
+        {
+            mediaType = "Video";
+            if (string.IsNullOrEmpty(ext)) ext = ".mp4";
+        }
+        else
+        {
+            return BadRequest(new { message = "Formato no soportado. Usa imágenes, videos (MP4/MOV/WEBM) o audios." });
+        }
+
+        var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "chat");
+        if (!Directory.Exists(uploadsDir))
+        {
+            Directory.CreateDirectory(uploadsDir);
+        }
+
+        var fileName = $"chat_{mediaType.ToLowerInvariant()}_{DateTime.UtcNow.Ticks}_{Guid.NewGuid().ToString()[..6]}{ext}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        var url = $"/uploads/chat/{fileName}";
+        return Ok(new
+        {
+            url,
+            mediaType,
+            fileName
+        });
+    }
+
     // POST: api/chat/wipe
     [Authorize(Policy = "OfficialOnly")]
     [HttpPost("wipe")]
