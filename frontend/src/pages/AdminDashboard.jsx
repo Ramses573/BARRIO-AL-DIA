@@ -279,10 +279,18 @@ export default function AdminDashboard() {
       {/* Barra de Funcionario Activo */}
       <div className="admin-official-bar">
         <div className="official-session-info">
-          <div className="official-status-indicator"></div>
-          <UserCheck size={16} className="inline-icon text-blue" />
-          <span>
-            Funcionario Verificado: <strong>{activeOfficial?.fullName || activeOfficial?.name || 'Funcionario'}</strong> ({activeOfficial?.role || 'Gestión Municipal'} — <em>{activeOfficial?.entity || 'Municipalidad'}</em>)
+          <span className="official-verified-pill">
+            <span className="official-status-indicator" aria-hidden="true"></span>
+            <UserCheck size={14} className="inline-icon" />
+            <span>Funcionario Verificado</span>
+          </span>
+          <span className="official-identity-text">
+            <strong>{activeOfficial?.fullName || activeOfficial?.name || 'Funcionario'}</strong>
+            <span className="official-role-sep">•</span>
+            <span className="official-role-text">{activeOfficial?.role || 'Gestión Municipal'}</span>
+          </span>
+          <span className="official-entity-pill">
+            {activeOfficial?.entity || 'Municipalidad'}
           </span>
         </div>
       </div>
