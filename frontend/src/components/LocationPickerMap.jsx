@@ -36,6 +36,10 @@ export default function LocationPickerMap({ lat, lng, onSelectLocation }) {
     })
 
     const resolvedLocation = await reverseGeocodeLocation(newLat, newLng)
+    if (markerRef.current) {
+      const shortPlace = resolvedLocation.replace(/\s*\([^)]*\)\s*$/, '').trim()
+      markerRef.current.bindPopup(`<div style="font-size:12.5px;font-weight:700;color:#0f172a;">📍 ${shortPlace}</div>`).openPopup()
+    }
     if (resolvedLocation !== fallbackLabel) {
       onSelectRef.current({
         lat: newLat.toFixed(5),

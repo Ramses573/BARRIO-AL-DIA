@@ -120,6 +120,48 @@ export default function ReportScreen({ navigation, route }) {
     loadUser()
   }, [])
 
+  const resolvePlaceLabel = async (targetLat, targetLng, fallbackPrefix = 'Ubicación marcada en mapa') => {
+    const coordsSuffix = `(${targetLat.toFixed(4)}, ${targetLng.toFixed(4)})`
+    let resolvedLabel = `${fallbackPrefix} ${coordsSuffix}`
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 2200)
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${targetLat}&lon=${targetLng}&zoom=18&accept-language=es`,
+        { signal: controller.signal }
+      )
+      clearTimeout(timer)
+      if (res.ok) {
+        const data = await res.json()
+        const addr = data?.address || {}
+        const poiName = data?.name || addr.amenity || addr.shop || addr.building || addr.office || addr.tourism || addr.leisure || addr.healthcare
+        const street = addr.road || addr.pedestrian || addr.suburb || addr.neighbourhood || addr.hamlet
+        const locality = addr.city || addr.town || addr.village
+        const parts = [poiName, street, locality].filter((p, idx, arr) => Boolean(p) && arr.indexOf(p) === idx)
+        if (parts.length > 0) {
+          return `${parts.join(', ')} ${coordsSuffix}`
+        }
+      }
+    } catch {
+      // Intentar fallback nativo de expo-location
+    }
+
+    try {
+      const places = await Location.reverseGeocodeAsync({ latitude: targetLat, longitude: targetLng })
+      if (places && places.length > 0) {
+        const p = places[0]
+        const parts = [p.name, p.street || p.district, p.city || p.subregion || p.region]
+          .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
+        if (parts.length > 0) {
+          resolvedLabel = `${parts.join(', ')} ${coordsSuffix}`
+        }
+      }
+    } catch {
+      // Mantener fallback
+    }
+    return resolvedLabel
+  }
+
   useEffect(() => {
     const paramLat = Number(route?.params?.lat)
     const paramLng = Number(route?.params?.lng)
@@ -128,6 +170,7 @@ export default function ReportScreen({ navigation, route }) {
       setLng(paramLng)
       setGpsAccuracy(15)
       setLocation(`Ubicación marcada en mapa (${paramLat.toFixed(4)}, ${paramLng.toFixed(4)})`)
+      resolvePlaceLabel(paramLat, paramLng).then((label) => setLocation(label))
     }
   }, [route?.params?.lat, route?.params?.lng])
 
@@ -565,6 +608,7 @@ export default function ReportScreen({ navigation, route }) {
                 setLng(pickedLng)
                 setGpsAccuracy(10)
                 setLocation(`Ubicación marcada en mapa (${pickedLat.toFixed(4)}, ${pickedLng.toFixed(4)})`)
+                resolvePlaceLabel(pickedLat, pickedLng).then((label) => setLocation(label))
               }
             } catch { /* ignorar */ }
           }}
@@ -612,6 +656,7 @@ export default function ReportScreen({ navigation, route }) {
                   setGpsAccuracy(10)
                   setLocation(`Ubicación marcada en mapa (${pickedLat.toFixed(4)}, ${pickedLng.toFixed(4)})`)
                   syncMapPin(pickedLat, pickedLng)
+                  resolvePlaceLabel(pickedLat, pickedLng).then((label) => setLocation(label))
                 }
               } catch { /* ignorar */ }
             }}
