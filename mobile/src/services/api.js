@@ -98,6 +98,19 @@ const fetchWithTimeout = async (url, options = {}, timeoutMs = 5000) => {
   }
 }
 
+const buildAuthHeaders = async (extra = {}) => {
+  const headers = { ...extra }
+  try {
+    const token = await AsyncStorage.getItem('@barrio_auth_token')
+    if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
+      headers.Authorization = `Bearer ${token}`
+    }
+  } catch {
+    // Ignorar si AsyncStorage no responde
+  }
+  return headers
+}
+
 export const apiGet = async (path, params = {}) => {
   try {
     const base = await getApiBase()
@@ -109,12 +122,13 @@ export const apiGet = async (path, params = {}) => {
     })
     query.append('_t', String(Date.now()))
     const qs = query.toString() ? `?${query.toString()}` : ''
+    const headers = await buildAuthHeaders({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache'
+    })
     const res = await fetchWithTimeout(`${base}${path}${qs}`, {
       method: 'GET',
-      headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache'
-      }
+      headers
     })
     if (!res.ok) return null
     notifyConnectionStatus(true)
@@ -128,15 +142,7 @@ export const apiGet = async (path, params = {}) => {
 export const apiPost = async (path, body = {}) => {
   try {
     const base = await getApiBase()
-    const headers = { 'Content-Type': 'application/json' }
-    try {
-      const token = await AsyncStorage.getItem('@barrio_auth_token')
-      if (token && !token.startsWith('vecino-token-') && !token.startsWith('official-token-')) {
-        headers.Authorization = `Bearer ${token}`
-      }
-    } catch {
-      // Ignorar si AsyncStorage no responde
-    }
+    const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' })
     const res = await fetchWithTimeout(`${base}${path}`, {
       method: 'POST',
       headers,
