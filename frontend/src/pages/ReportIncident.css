@@ -688,16 +688,18 @@
 
 /* Mejoras de Craftsmanship L3: Borrador, GPS, Urgencia y Múltiples Fotos */
 .draft-alert-banner {
-  background: rgba(245, 158, 11, 0.12);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(217, 119, 6, 0.08));
   border: 1px solid rgba(245, 158, 11, 0.35);
-  border-radius: var(--radius-sm, 8px);
-  padding: 0.75rem 1.1rem;
+  border-left: 3px solid #f59e0b;
+  border-radius: 10px;
+  padding: 0.8rem 1.1rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
   font-size: 0.85rem;
   color: var(--text-main, #1a2332);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.1);
   flex-wrap: wrap;
   gap: 0.75rem;
 }
