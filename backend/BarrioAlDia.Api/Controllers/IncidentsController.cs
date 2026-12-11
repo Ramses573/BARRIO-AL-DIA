@@ -450,6 +450,12 @@ public class IncidentsController : ControllerBase
         }
 
         var previousStatus = incident.Status;
+        if (string.Equals(previousStatus, "Resuelto", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(dto.Status, "Resuelto", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { message = "Este reporte ya fue resuelto y no puede cambiar de estado." });
+        }
+
         incident.Status = dto.Status;
         if (!string.IsNullOrWhiteSpace(dto.InstitutionalNote))
         {
