@@ -178,6 +178,7 @@ export default function Login() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Ej. marco.solano o usuario@gmail.com"
                   required
                   autoFocus
                 />
@@ -192,6 +193,7 @@ export default function Login() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Ingresa tu contraseña"
                   required
                 />
               </div>
@@ -230,6 +232,7 @@ export default function Login() {
                 type="text"
                 value={regFullName}
                 onChange={(e) => setRegFullName(e.target.value)}
+                placeholder="Ej. María Fernanda Rojas"
                 required
                 autoFocus
               />
@@ -245,6 +248,7 @@ export default function Login() {
                   type="text"
                   value={regUsername}
                   onChange={(e) => setRegUsername(e.target.value)}
+                  placeholder="Ej. maria.rojas"
                   required
                 />
               </div>
