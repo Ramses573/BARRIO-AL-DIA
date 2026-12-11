@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import * as signalR from '@microsoft/signalr'
 import {
   WifiOff,
@@ -15,6 +16,7 @@ import { getCurrentOfficial, isOfficialUser } from '../services/authService'
 import './OfflineSyncBanner.css'
 
 export default function OfflineSyncBanner() {
+  const navigate = useNavigate()
   const { addToast } = useToast()
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   const [showReconnected, setShowReconnected] = useState(false)
@@ -40,12 +42,19 @@ export default function OfflineSyncBanner() {
 
     let connection = null
     let lastAlertAt = 0
-    const sendDesktopNotif = (title, body) => {
+    const sendDesktopNotif = (title, body, onClickAction) => {
       const now = Date.now()
       if (now - lastAlertAt < 3500) return
       lastAlertAt = now
       try {
-        new Notification(title, { body, icon: '/favicon.svg' })
+        const notif = new Notification(title, { body, icon: '/favicon.svg' })
+        if (typeof onClickAction === 'function') {
+          notif.onclick = () => {
+            try { window.focus() } catch { /* noop */ }
+            notif.close()
+            onClickAction()
+          }
+        }
       } catch {
         // Ignorar si el navegador bloquea en este contexto
       }
@@ -58,15 +67,27 @@ export default function OfflineSyncBanner() {
         .build()
 
       connection.on('IncidentsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Incidentes', 'Se registró o actualizó un reporte comunitario.')
+        sendDesktopNotif(
+          'Barrio al Día • Incidentes',
+          'Se registró o actualizó un reporte comunitario.',
+          () => navigate('/incidents')
+        )
       })
 
       connection.on('NotificationsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Alerta Cantonal', 'Hay una nueva alerta municipal o emergencia activa.')
+        sendDesktopNotif(
+          'Barrio al Día • Alerta Cantonal',
+          'Hay una nueva alerta municipal o emergencia activa.',
+          () => navigate('/notifications')
+        )
       })
 
       connection.on('NewsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Boletín Cantonal', 'Se publicó un nuevo comunicado municipal.')
+        sendDesktopNotif(
+          'Barrio al Día • Boletín Cantonal',
+          'Se publicó un nuevo comunicado municipal.',
+          () => navigate('/noticias')
+        )
       })
 
       connection.on('ReceiveMessage', (msg) => {
@@ -77,7 +98,11 @@ export default function OfflineSyncBanner() {
         const myName = current?.fullName || current?.username
         if (myName && msg.senderName === myName) return
         const preview = msg.messageType === 'Text' ? msg.content : `[${msg.messageType}]`
-        sendDesktopNotif(`Nuevo mensaje en ${code}`, `${msg.senderName || 'Usuario'}: ${preview}`)
+        sendDesktopNotif(
+          `Nuevo mensaje en ${code}`,
+          `${msg.senderName || 'Usuario'}: ${preview}`,
+          () => window.dispatchEvent(new CustomEvent('barrio:open-chat', { detail: { ticketCode: code } }))
+        )
       })
 
       connection.start().catch(() => {})
@@ -90,7 +115,7 @@ export default function OfflineSyncBanner() {
         connection.stop().catch(() => {})
       }
     }
-  }, [notifEnabled])
+  }, [notifEnabled, navigate])
 
   return () => clearTimeout(timer)
     }
@@ -120,12 +145,19 @@ export default function OfflineSyncBanner() {
 
     let connection = null
     let lastAlertAt = 0
-    const sendDesktopNotif = (title, body) => {
+    const sendDesktopNotif = (title, body, onClickAction) => {
       const now = Date.now()
       if (now - lastAlertAt < 3500) return
       lastAlertAt = now
       try {
-        new Notification(title, { body, icon: '/favicon.svg' })
+        const notif = new Notification(title, { body, icon: '/favicon.svg' })
+        if (typeof onClickAction === 'function') {
+          notif.onclick = () => {
+            try { window.focus() } catch { /* noop */ }
+            notif.close()
+            onClickAction()
+          }
+        }
       } catch {
         // Ignorar si el navegador bloquea en este contexto
       }
@@ -138,15 +170,27 @@ export default function OfflineSyncBanner() {
         .build()
 
       connection.on('IncidentsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Incidentes', 'Se registró o actualizó un reporte comunitario.')
+        sendDesktopNotif(
+          'Barrio al Día • Incidentes',
+          'Se registró o actualizó un reporte comunitario.',
+          () => navigate('/incidents')
+        )
       })
 
       connection.on('NotificationsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Alerta Cantonal', 'Hay una nueva alerta municipal o emergencia activa.')
+        sendDesktopNotif(
+          'Barrio al Día • Alerta Cantonal',
+          'Hay una nueva alerta municipal o emergencia activa.',
+          () => navigate('/notifications')
+        )
       })
 
       connection.on('NewsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Boletín Cantonal', 'Se publicó un nuevo comunicado municipal.')
+        sendDesktopNotif(
+          'Barrio al Día • Boletín Cantonal',
+          'Se publicó un nuevo comunicado municipal.',
+          () => navigate('/noticias')
+        )
       })
 
       connection.on('ReceiveMessage', (msg) => {
@@ -157,7 +201,11 @@ export default function OfflineSyncBanner() {
         const myName = current?.fullName || current?.username
         if (myName && msg.senderName === myName) return
         const preview = msg.messageType === 'Text' ? msg.content : `[${msg.messageType}]`
-        sendDesktopNotif(`Nuevo mensaje en ${code}`, `${msg.senderName || 'Usuario'}: ${preview}`)
+        sendDesktopNotif(
+          `Nuevo mensaje en ${code}`,
+          `${msg.senderName || 'Usuario'}: ${preview}`,
+          () => window.dispatchEvent(new CustomEvent('barrio:open-chat', { detail: { ticketCode: code } }))
+        )
       })
 
       connection.start().catch(() => {})
@@ -170,7 +218,7 @@ export default function OfflineSyncBanner() {
         connection.stop().catch(() => {})
       }
     }
-  }, [notifEnabled])
+  }, [notifEnabled, navigate])
 
   return () => {
       window.removeEventListener('online', handleOnline)
@@ -222,12 +270,19 @@ export default function OfflineSyncBanner() {
 
     let connection = null
     let lastAlertAt = 0
-    const sendDesktopNotif = (title, body) => {
+    const sendDesktopNotif = (title, body, onClickAction) => {
       const now = Date.now()
       if (now - lastAlertAt < 3500) return
       lastAlertAt = now
       try {
-        new Notification(title, { body, icon: '/favicon.svg' })
+        const notif = new Notification(title, { body, icon: '/favicon.svg' })
+        if (typeof onClickAction === 'function') {
+          notif.onclick = () => {
+            try { window.focus() } catch { /* noop */ }
+            notif.close()
+            onClickAction()
+          }
+        }
       } catch {
         // Ignorar si el navegador bloquea en este contexto
       }
@@ -240,15 +295,27 @@ export default function OfflineSyncBanner() {
         .build()
 
       connection.on('IncidentsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Incidentes', 'Se registró o actualizó un reporte comunitario.')
+        sendDesktopNotif(
+          'Barrio al Día • Incidentes',
+          'Se registró o actualizó un reporte comunitario.',
+          () => navigate('/incidents')
+        )
       })
 
       connection.on('NotificationsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Alerta Cantonal', 'Hay una nueva alerta municipal o emergencia activa.')
+        sendDesktopNotif(
+          'Barrio al Día • Alerta Cantonal',
+          'Hay una nueva alerta municipal o emergencia activa.',
+          () => navigate('/notifications')
+        )
       })
 
       connection.on('NewsUpdated', () => {
-        sendDesktopNotif('Barrio al Día • Boletín Cantonal', 'Se publicó un nuevo comunicado municipal.')
+        sendDesktopNotif(
+          'Barrio al Día • Boletín Cantonal',
+          'Se publicó un nuevo comunicado municipal.',
+          () => navigate('/noticias')
+        )
       })
 
       connection.on('ReceiveMessage', (msg) => {
@@ -259,7 +326,11 @@ export default function OfflineSyncBanner() {
         const myName = current?.fullName || current?.username
         if (myName && msg.senderName === myName) return
         const preview = msg.messageType === 'Text' ? msg.content : `[${msg.messageType}]`
-        sendDesktopNotif(`Nuevo mensaje en ${code}`, `${msg.senderName || 'Usuario'}: ${preview}`)
+        sendDesktopNotif(
+          `Nuevo mensaje en ${code}`,
+          `${msg.senderName || 'Usuario'}: ${preview}`,
+          () => window.dispatchEvent(new CustomEvent('barrio:open-chat', { detail: { ticketCode: code } }))
+        )
       })
 
       connection.start().catch(() => {})
@@ -272,7 +343,7 @@ export default function OfflineSyncBanner() {
         connection.stop().catch(() => {})
       }
     }
-  }, [notifEnabled])
+  }, [notifEnabled, navigate])
 
   return (
     <>
