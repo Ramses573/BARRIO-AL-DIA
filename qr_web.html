@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Web Pública — Barrio al Día</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      padding: 1.5rem;
+    }
+    .card {
+      background: rgba(22, 32, 50, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.9rem;
+    }
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+    p {
+      margin: 0 0 1.4rem;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .qr-wrap {
+      background: #ffffff;
+      padding: 1rem;
+      border-radius: 16px;
+      display: inline-block;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .qr-wrap img {
+      display: block;
+      width: 240px;
+      height: 240px;
+    }
+    .url-box {
+      background: #0b1120;
+      border: 1px solid #293852;
+      border-radius: 10px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      font-weight: 600;
+      word-break: break-all;
+      margin-bottom: 1rem;
+    }
+    .btn-row {
+      display: flex;
+      gap: 0.65rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    a.btn, button.btn {
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    a.btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+    }
+    button.btn-secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+    .btn:hover { transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">ACCESO WEB PÚBLICO</div>
+    <h1>Barrio al Día • Web</h1>
+    <p>Escanea este código QR con la cámara de cualquier celular para abrir la aplicación web pública:</p>
+    <div class="qr-wrap">
+      <img
+        src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=6&data=https://madrenzo.tail8f3798.ts.net"
+        alt="QR Barrio al Día Web"
+      />
+    </div>
+    <div class="url-box" id="web-url">https://madrenzo.tail8f3798.ts.net</div>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="https://madrenzo.tail8f3798.ts.net" target="_blank" rel="noopener">Abrir Página Web</a>
+      <button class="btn btn-secondary" onclick="navigator.clipboard.writeText('https://madrenzo.tail8f3798.ts.net'); this.textContent='¡Enlace copiado!'; setTimeout(() => this.textContent='Copiar Enlace', 2000);">Copiar Enlace</button>
+    </div>
+  </div>
+</body>
+</html>
