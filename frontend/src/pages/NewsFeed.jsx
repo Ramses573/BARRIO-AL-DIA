@@ -34,6 +34,7 @@ import {
   reactToNews
 } from '../services/newsService'
 import { isAuthenticated, isOfficialUser, getCurrentOfficial } from '../services/authService'
+import { resolveIncidentPhotoUrl } from '../services/incidentService'
 import { useToast } from '../components/Toast'
 import './NewsFeed.css'
 
@@ -466,7 +467,7 @@ export default function NewsFeed() {
                 {item.imageUrl && (
                   <div className="news-card-media-banner">
                     <img
-                      src={item.imageUrl}
+                      src={resolveIncidentPhotoUrl(item.imageUrl)}
                       alt={item.title}
                       className="news-card-media-img"
                       loading="lazy"
@@ -599,7 +600,7 @@ export default function NewsFeed() {
               {!selectedArticle.videoUrl && selectedArticle.imageUrl && (
                 <div className="news-modal-media-frame">
                   <img
-                    src={selectedArticle.imageUrl}
+                    src={resolveIncidentPhotoUrl(selectedArticle.imageUrl)}
                     alt={selectedArticle.title}
                     className="news-modal-photo-img"
                     onError={(e) => {

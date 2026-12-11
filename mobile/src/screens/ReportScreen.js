@@ -18,7 +18,7 @@ import * as Location from 'expo-location'
 import * as ImagePicker from 'expo-image-picker'
 import * as ImageManipulator from 'expo-image-manipulator'
 import { colors, useAppTheme } from '../theme/colors'
-import { addIncident, uploadIncidentPhoto } from '../services/incidentService'
+import { addIncident, uploadIncidentPhoto, uploadIncidentVideo } from '../services/incidentService'
 import { getWebMapUrl } from '../config'
 import { getCurrentUser, getRegisteredCitizens } from '../services/authService'
 
@@ -272,6 +272,8 @@ export default function ReportScreen({ navigation, route }) {
         })
       )
 
+      const uploadedVideoUrl = video?.uri ? await uploadIncidentVideo(video.uri) : null
+
       const item = await addIncident({
         title: `${category} en ${location.split(',')[0]}`,
         category,
@@ -284,7 +286,7 @@ export default function ReportScreen({ navigation, route }) {
         description: description.trim(),
         photos: uploadedPhotos,
         photo: uploadedPhotos[0] ? uploadedPhotos[0].preview : null,
-        video: video ? { uri: video.uri, duration: video.duration } : null,
+        video: uploadedVideoUrl || (video ? video.uri : null),
         isAnonymous,
         reporterName: reporter
       })
