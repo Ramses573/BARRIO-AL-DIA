@@ -1,17 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { StyleSheet, View, TouchableOpacity, Text, useWindowDimensions } from 'react-native'
-import { Video, ResizeMode, Audio } from 'expo-av'
+import { StyleSheet, View, TouchableOpacity, Text } from 'react-native'
+import { useVideoPlayer, VideoView } from 'expo-video'
+import { setAudioModeAsync } from 'expo-audio'
 import { SafeAreaView } from 'react-native-safe-area-context'
+
+const INTRO_VIDEO_SOURCE = require('../assets/intro.mp4')
 
 export default function IntroVideoOverlay({ onFinish }) {
   const finishedRef = useRef(false)
-  const { width, height } = useWindowDimensions()
-  const [resizeMode, setResizeMode] = useState(ResizeMode.COVER)
+  const [closing, setClosing] = useState(false)
+
+  const player = useVideoPlayer(INTRO_VIDEO_SOURCE, (p) => {
+    p.loop = false
+    p.muted = false
+    p.volume = 1.0
+    p.play()
+  })
 
   const handleDone = () => {
     if (finishedRef.current) return
     finishedRef.current = true
-    onFinish?.()
+    try {
+      player.pause()
+    } catch {
+      // Ignorar si ya fue liberado
+    }
+    setClosing(true)
+    setTimeout(() => {
+      onFinish?.()
+    }, 40)
   }
 
   useEffect(() => {
@@ -40,22 +57,14 @@ export default function IntroVideoOverlay({ onFinish }) {
 
   return (
     <View style={styles.container}>
-      <Video
-        source={require('../assets/intro.mp4')}
-        style={styles.video}
-        resizeMode={resizeMode}
-        shouldPlay
-        isLooping={false}
-        isMuted={false}
-        volume={1.0}
-        onReadyForDisplay={handleReadyForDisplay}
-        onPlaybackStatusUpdate={(status) => {
-          if (status?.didJustFinish) {
-            handleDone()
-          }
-        }}
-        onError={handleDone}
-      />
+      {!closing && (
+        <VideoView
+          player={player}
+          style={styles.video}
+          contentFit="contain"
+          nativeControls={false}
+        />
+      )}
 
       <SafeAreaView style={styles.overlayControls} pointerEvents="box-none">
         <TouchableOpacity style={styles.skipButton} onPress={handleDone} activeOpacity={0.85}>
