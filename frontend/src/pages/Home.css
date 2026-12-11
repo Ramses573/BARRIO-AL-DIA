@@ -151,10 +151,33 @@
 }
 
 .badge-pulse {
+  display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background-color: var(--primary-color, #0284c7);
+  animation: badgeDotBlink 1.3s ease-in-out infinite;
+}
+
+.badge-pulse--delay-1 {
+  animation-delay: 0.25s;
+}
+
+.badge-pulse--delay-2 {
+  animation-delay: 0.5s;
+}
+
+@keyframes badgeDotBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(0.75);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0);
+  }
 }
 
 .hero-academic-tag {
