@@ -293,7 +293,6 @@ public class IncidentsController : ControllerBase
     }
 
     // POST: api/incidents/upload-photo
-    [Authorize]
     [HttpPost("upload-photo")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(10_485_760)]
@@ -330,7 +329,6 @@ public class IncidentsController : ControllerBase
     }
 
     // POST: api/incidents/upload-video
-    [Authorize]
     [HttpPost("upload-video")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(26_214_400)]
