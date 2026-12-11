@@ -26,7 +26,7 @@ export const reverseGeocodeLocation = async (latVal, lngVal, timeoutMs = 2200) =
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latNum}&lon=${lngNum}&accept-language=es`,
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latNum}&lon=${lngNum}&zoom=18&accept-language=es`,
       { signal: controller.signal }
     )
     clearTimeout(timer)
@@ -34,9 +34,10 @@ export const reverseGeocodeLocation = async (latVal, lngVal, timeoutMs = 2200) =
     if (res.ok) {
       const data = await res.json()
       const addr = data?.address || {}
+      const poiName = data?.name || addr.amenity || addr.shop || addr.building || addr.office || addr.tourism || addr.leisure || addr.healthcare || addr.public_building
       const street = addr.road || addr.pedestrian || addr.suburb || addr.neighbourhood || addr.hamlet
       const locality = addr.city || addr.town || addr.village || canton
-      const parts = [street, locality].filter((p, idx, arr) => Boolean(p) && arr.indexOf(p) === idx)
+      const parts = [poiName, street, locality].filter((p, idx, arr) => Boolean(p) && arr.indexOf(p) === idx)
       if (parts.length > 0) {
         return `${parts.join(', ')} ${coordsText}`
       }
