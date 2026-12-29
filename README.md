@@ -2,6 +2,10 @@
 
 **Plataforma web y móvil para reportar y dar seguimiento a incidencias cantonales en Costa Rica.** Proyecto académico orientado a Cartago, Turrialba y Tarrazú.
 
+**[Abrir la demo web de Barrio al Día](https://barrio-al-dia.vercel.app)**
+
+![Pantalla de acceso con opciones para reportar una incidencia y consultar un ticket](docs/capturas/acceso-web.png)
+
 ## Qué problema resuelve
 
 Cuando un hueco, un poste sin luz o una fuga de agua se reporta por chats o mensajes aislados, cuesta ubicar el incidente y saber qué pasó después. Barrio al Día reúne el reporte, su ubicación y el seguimiento en un mismo flujo.
@@ -9,11 +13,9 @@ Cuando un hueco, un poste sin luz o una fuga de agua se reporta por chats o mens
 - **Vecinos:** pueden iniciar un reporte comunitario, adjuntar evidencia, indicar dónde ocurrió y consultar el estado con un código de seguimiento.
 - **Personal municipal:** puede revisar incidencias en el mapa o en el listado, identificar su prioridad y actualizar su estado.
 
-## Capturas
+## Vista móvil de la web
 
-| Acceso web y canal ciudadano | Web adaptada a pantallas pequeñas |
-| --- | --- |
-| <img src="docs/capturas/acceso-web.png" width="600" alt="Pantalla de acceso con opciones para reportar un incidente y consultar un ticket"> | <img src="docs/capturas/acceso-responsive.png" width="240" alt="Pantalla de acceso de Barrio al Día en una ventana estrecha"> |
+<img src="docs/capturas/acceso-responsive.png" width="240" alt="Pantalla de acceso de Barrio al Día en una ventana estrecha">
 
 ## Mi aporte · Ramses573
 
